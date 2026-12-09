@@ -59,6 +59,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid #67b9ad; outline-offs
   letter-spacing: 0;
   box-shadow: 0 4px 10px rgba(8, 126, 131, .2);
 }
+.install-app-button { min-height: 34px; padding: 7px 12px; border: 1px solid #bddbd4; border-radius: 8px; background: #f0f8f6; color: #176f70; cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; }
+.install-app-button:hover { background: #e4f3f0; }
+.install-help { margin: 12px 0 -18px; padding: 10px 12px; border: 1px solid #bddbd4; border-radius: 9px; background: #f0f8f6; color: #176f70; font-size: 12px; line-height: 1.5; }
+.install-help[hidden] { display: none; }
 .private-note { display: flex; gap: 8px; align-items: center; color: #687b81; font-size: 12px; }
 .privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: #25a27d; box-shadow: 0 0 0 3px rgba(37, 162, 125, .12); }
 
@@ -242,6 +246,8 @@ h1 span { color: var(--green); }
 .word-editor:empty::before { color: #91a1a1; content: "Your Word document preview will appear here."; }
 .conversion-content > .status-message { white-space: pre-line; }
 .footer-note { display: flex; align-items: center; justify-content: center; gap: 7px; padding-top: 21px; color: #718589; font-size: 11px; }
+.footer-note a { color: #176f70; text-decoration: underline; text-underline-offset: 2px; }
+.footer-note a:hover { color: #087e83; }
 .lock-icon { color: #27967f; font-size: 14px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .print-document { display: none; }
@@ -268,6 +274,9 @@ h1 span { color: var(--green); }
 
 @media (max-width: 540px) {
   .app-shell { width: min(100% - 30px, 460px); padding-top: max(19px, env(safe-area-inset-top)); }
+  .topbar { gap: 8px; }
+  .install-app-button { padding-inline: 8px; font-size: 10px; }
+  .private-note { gap: 5px; font-size: 10px; }
   .hero { padding: 54px 7px 25px; }
   h1 { font-size: clamp(38px, 10vw, 49px); }
   .intro { max-width: 350px; font-size: 13px; }

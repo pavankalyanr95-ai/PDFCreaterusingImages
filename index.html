@@ -5,12 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f7f5f0">
     <meta name="description" content="Convert images and documents to and from PDF and Word with KAI.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="KAI">
     <title>KAI — Document Converter</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
+    <link rel="apple-touch-icon" href="icons/kai-180.png">
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="app.js" defer></script>
+    <script src="pwa.js" defer></script>
   </head>
   <body>
     <main class="app-shell">
@@ -19,8 +26,10 @@
           <span class="brand-mark" aria-hidden="true">K</span>
           <span>KAI</span>
         </a>
+        <button id="install-app" class="install-app-button" type="button" hidden>Install app</button>
         <span class="private-note"><span class="privacy-dot"></span> Private by design</span>
       </header>
+      <p id="install-help" class="install-help" role="status" aria-live="polite" hidden></p>
 
       <section class="hero" aria-labelledby="page-title">
         <p class="eyebrow">YOUR FILES, YOUR FORMAT</p>
@@ -197,6 +206,7 @@
       <footer class="footer-note">
         <span class="lock-icon" aria-hidden="true">◈</span>
         Your files stay on your device. Nothing is uploaded.
+        <a href="https://github.com/pavankalyanr95-ai/PDFCreaterusingImages" target="_blank" rel="noopener noreferrer">GitHub repository</a>
       </footer>
     </main>
 

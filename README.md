@@ -12,6 +12,10 @@ python3 -m http.server 8000
 
 Then visit `http://localhost:8000`. Mobile devices can open the computer’s local network address on the same Wi-Fi. Conversion libraries load from jsDelivr, so an internet connection is needed the first time.
 
+## Install on mobile
+
+Deploy KAI over HTTPS (for example, Cloudflare Pages). On Android, open the site in Chrome and choose **Install app** or **Add to Home screen**. On iPhone or iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**. The app shell is cached for reopening; document conversion libraries still require an internet connection.
+
 ## Conversions
 
 - **Images to PDF:** select photos from a phone gallery or desktop. Each image gets one A4 page. **Optimize file size** is on by default: it removes expendable JPEG metadata and losslessly compresses raster pixels without setting a target size, resolution, or quality. JPEGs that need no cropping keep their original compressed image data; cropping does not set a new JPEG quality level. Lossless optimization cannot shrink every already-compressed photo.
