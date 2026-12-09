@@ -1257,9 +1257,33 @@ function restoreWordSelection() {
 function applyWordFormatting(command, value) {
   if (!wordWordPreviewReady) return;
   restoreWordSelection();
-  document.execCommand(command, false, value || null);
+  if (command === "fontName") {
+    applyWordInlineStyle("fontFamily", value);
+  } else if (command === "foreColor") {
+    applyWordInlineStyle("color", value);
+  } else {
+    document.execCommand(command, false, value || null);
+  }
   rememberWordSelection();
   wordEditStatus.textContent = "Formatting applied.";
+}
+
+function applyWordInlineStyle(property, value) {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || selection.isCollapsed) return;
+  const range = selection.getRangeAt(0);
+  const wrapper = document.createElement("span");
+  wrapper.style[property] = value;
+  try {
+    range.surroundContents(wrapper);
+  } catch {
+    wrapper.append(range.extractContents());
+    range.insertNode(wrapper);
+  }
+  selection.removeAllRanges();
+  const selected = document.createRange();
+  selected.selectNodeContents(wrapper);
+  selection.addRange(selected);
 }
 
 function applyWordFontSize(value) {
@@ -1496,7 +1520,7 @@ async function buildPdfPreview(pdfDocument, mode) {
           pdfStatus.textContent = `Preparing OCR for page ${pageNumber} of ${pdfDocument.numPages}…`;
         }
       });
-      const recognizedText = result.text.trim();
+      const recognizedText = result.data.text.trim();
       if (!recognizedText) {
         skipped += 1;
         scanned += 1;
@@ -1744,12 +1768,13 @@ function docxFontSize(element) {
 }
 
 function docxFontFamily(element) {
-  const family = element.style?.fontFamily?.split(",")[0]?.replace(/["']/g, "").trim();
+  const family = (element.style?.fontFamily || element.getAttribute?.("face") || "")
+    .split(",")[0].replace(/["']/g, "").trim();
   return family || undefined;
 }
 
 function docxTextColor(element) {
-  const color = element.style?.color;
+  const color = element.style?.color || element.getAttribute?.("color");
   if (!color) return undefined;
   const hex = color.match(/^#([0-9a-f]{6})$/i);
   if (hex) return hex[1].toUpperCase();
