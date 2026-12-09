@@ -49,6 +49,8 @@ const wordEditStatus = document.querySelector("#word-edit-status");
 let wordWordPreviewReady = false;
 let savedWordSelection;
 let ocrWorkerActive = false;
+let wordFontAliasSequence = 0;
+const wordFontFaceStates = new WeakMap();
 
 toolTabs.forEach((tab, index) => {
   tab.addEventListener("click", () => selectTool(tab));
@@ -82,6 +84,7 @@ createButton.addEventListener("click", createPdf);
 wordInput.addEventListener("change", () => {
   const file = wordInput.files?.[0];
   wordFileName.textContent = file?.name ?? "Choose a Word document";
+  clearWordFontFaces(wordEditor);
   wordConvertButton.disabled = !file;
   wordPreviewReady = false;
   wordPreviewWrap.hidden = true;
@@ -95,6 +98,7 @@ wordConvertButton.addEventListener("click", convertWordToPdf);
 wordWordInput.addEventListener("change", () => {
   const file = wordWordInput.files?.[0];
   wordWordFileName.textContent = file?.name ?? "Choose a Word document";
+  clearWordFontFaces(wordWordEditor);
   wordWordPreviewReady = false;
   wordWordPreviewWrap.hidden = true;
   resetSignatureOptions(wordWordEditor);
@@ -893,6 +897,7 @@ async function convertWordToPdf() {
       const previewNodes = sanitizeWordPreview(result.value);
       wordEditor.replaceChildren(...previewNodes);
       await applyWordParagraphLayout(file, wordEditor);
+      await applyWordFontInformation(file, wordEditor);
       removeTrailingEmptyBlocks(wordEditor);
       if (!wordEditor.textContent.trim() && !wordEditor.querySelector("img, table")) {
         throw new Error("No printable content was found in this Word document.");
@@ -902,8 +907,8 @@ async function convertWordToPdf() {
       wordConvertButton.innerHTML = 'Convert edited preview to PDF <span aria-hidden="true">→</span>';
       wordStatus.classList.add("is-success");
       wordStatus.textContent = result.messages.length
-        ? "Preview ready. Edit the document above, then convert. Some Word formatting may differ."
-        : "Preview ready. Edit the document above, then convert to PDF.";
+        ? "Preview ready. Embedded fonts are retained; fonts missing from the file and device may be substituted. Some Word formatting may differ."
+        : "Preview ready. Embedded fonts are retained; fonts missing from the file and device may be substituted.";
       wordPreviewWrap.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -1033,6 +1038,324 @@ async function applyWordParagraphLayout(file, editor) {
     sourceIndex = matchIndex + 1;
     applyWordParagraphProperties(block, sourceParagraphs[matchIndex].properties);
   }
+}
+
+function clearWordFontFaces(editor) {
+  const state = wordFontFaceStates.get(editor);
+  if (!state) return;
+  state.style.remove();
+  state.urls.forEach((url) => URL.revokeObjectURL(url));
+  wordFontFaceStates.delete(editor);
+}
+
+async function applyWordFontInformation(file, editor) {
+  if (!window.JSZip) throw new Error("The Word font reader could not load. Check your internet connection and reload.");
+  const zip = await window.JSZip.loadAsync(file);
+  const wordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const relationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const packageRelationshipNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const parser = new DOMParser();
+  const documentFile = zip.file("word/document.xml");
+  if (!documentFile) throw new Error("This Word file does not contain a readable document.");
+  const wordDocument = parser.parseFromString(await documentFile.async("string"), "application/xml");
+  if (wordDocument.querySelector("parsererror")) throw new Error("The Word document XML is invalid.");
+  await loadEmbeddedWordFonts(zip, parser, relationshipNamespace, packageRelationshipNamespace, wordNamespace, editor);
+  const fontAliases = wordFontFaceStates.get(editor)?.aliases ?? new Map();
+  const stylesFile = zip.file("word/styles.xml");
+  const stylesDocument = stylesFile
+    ? parser.parseFromString(await stylesFile.async("string"), "application/xml")
+    : null;
+  const styles = new Map();
+  Array.from(stylesDocument?.getElementsByTagNameNS(wordNamespace, "style") ?? [])
+    .forEach((style) => styles.set(style.getAttributeNS(wordNamespace, "styleId"), style));
+  const defaultRunProperties = stylesDocument?.getElementsByTagNameNS(wordNamespace, "rPrDefault")[0]
+    ?.getElementsByTagNameNS(wordNamespace, "rPr")[0];
+  const defaultFont = getWordFontFromProperties(defaultRunProperties, wordNamespace);
+  const sourceParagraphs = Array.from(wordDocument.getElementsByTagNameNS(wordNamespace, "p"));
+  const previewBlocks = Array.from(editor.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li"))
+    .filter((element) => !element.querySelector("p, h1, h2, h3, h4, h5, h6, li"));
+  let sourceIndex = 0;
+  for (const paragraph of sourceParagraphs) {
+    const sourceText = normalizeWordText(Array.from(paragraph.getElementsByTagNameNS(wordNamespace, "t"))
+      .map((textNode) => textNode.textContent).join(""));
+    if (!sourceText) continue;
+    let matchIndex = previewBlocks.findIndex((block, index) =>
+      index >= sourceIndex && normalizeWordText(block.textContent) === sourceText);
+    if (matchIndex === -1) {
+      matchIndex = previewBlocks.findIndex((block, index) => {
+        const previewText = normalizeWordText(block.textContent);
+        return index >= sourceIndex && previewText
+          && (sourceText.includes(previewText) || previewText.includes(sourceText));
+      });
+    }
+    if (matchIndex === -1) continue;
+    sourceIndex = matchIndex + 1;
+    const block = previewBlocks[matchIndex];
+    const inheritedFont = getWordParagraphFont(paragraph, wordNamespace, styles, defaultFont);
+    if (inheritedFont) setWordPreviewFont(block, inheritedFont, fontAliases);
+    applyWordRunFonts(paragraph, block, wordNamespace, inheritedFont, styles, fontAliases);
+  }
+}
+
+function setWordPreviewFont(element, family, aliases) {
+  element.dataset.kaiFontFamily = family;
+  const previewFamily = aliases.get(family) ?? family;
+  element.style.fontFamily = `"${previewFamily.replace(/["\\]/g, "")}"`;
+}
+
+function getWordFontFromProperties(properties, wordNamespace) {
+  const fonts = properties?.getElementsByTagNameNS(wordNamespace, "rFonts")[0];
+  return ["ascii", "hAnsi", "eastAsia", "cs"]
+    .map((name) => fonts?.getAttributeNS(wordNamespace, name))
+    .find(Boolean);
+}
+
+function getWordStyleFont(styleId, styles, wordNamespace, seen = new Set()) {
+  if (!styleId || seen.has(styleId)) return undefined;
+  seen.add(styleId);
+  const style = styles.get(styleId);
+  if (!style) return undefined;
+  const font = getWordFontFromProperties(
+    style.getElementsByTagNameNS(wordNamespace, "rPr")[0],
+    wordNamespace
+  );
+  if (font) return font;
+  const basedOn = style.getElementsByTagNameNS(wordNamespace, "basedOn")[0]
+    ?.getAttributeNS(wordNamespace, "val");
+  return getWordStyleFont(basedOn, styles, wordNamespace, seen);
+}
+
+function getWordParagraphFont(paragraph, wordNamespace, styles, defaultFont) {
+  const paragraphProperties = paragraph.getElementsByTagNameNS(wordNamespace, "pPr")[0];
+  const paragraphStyle = paragraphProperties?.getElementsByTagNameNS(wordNamespace, "pStyle")[0]
+    ?.getAttributeNS(wordNamespace, "val");
+  const runProperties = paragraphProperties?.getElementsByTagNameNS(wordNamespace, "rPr")[0];
+  return getWordFontFromProperties(runProperties, wordNamespace)
+    || getWordStyleFont(paragraphStyle, styles, wordNamespace)
+    || defaultFont;
+}
+
+function getWordRunFont(run, wordNamespace, inheritedFont, styles) {
+  const runProperties = Array.from(run.children).find((child) => child.localName === "rPr");
+  const characterStyle = runProperties?.getElementsByTagNameNS(wordNamespace, "rStyle")[0]
+    ?.getAttributeNS(wordNamespace, "val");
+  return getWordFontFromProperties(runProperties, wordNamespace)
+    || getWordStyleFont(characterStyle, styles, wordNamespace)
+    || inheritedFont;
+}
+
+function buildNormalizedTextMap(element) {
+  const nodes = [];
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) nodes.push(node);
+  const positions = [];
+  let text = "";
+  let previousWasSpace = true;
+  for (const textNode of nodes) {
+    for (let offset = 0; offset < textNode.data.length; offset += 1) {
+      const character = textNode.data[offset];
+      if (/\s/.test(character)) {
+        if (previousWasSpace) continue;
+        text += " ";
+        positions.push({ node: textNode, offset });
+        previousWasSpace = true;
+      } else {
+        text += character;
+        positions.push({ node: textNode, offset });
+        previousWasSpace = false;
+      }
+    }
+  }
+  if (text.endsWith(" ")) {
+    text = text.slice(0, -1);
+    positions.pop();
+  }
+  return { text, positions, nodes };
+}
+
+function applyWordRunFonts(paragraph, block, wordNamespace, inheritedFont, styles, aliases) {
+  const textMap = buildNormalizedTextMap(block);
+  const fontAssignments = new Map(textMap.nodes.map((node) => [node, new Array(node.data.length)]));
+  let cursor = 0;
+  const runs = Array.from(paragraph.getElementsByTagNameNS(wordNamespace, "r"));
+  for (const run of runs) {
+    if (run.parentElement?.localName === "del" || run.parentElement?.localName === "instrText") continue;
+    const runText = normalizeWordText(Array.from(run.getElementsByTagNameNS(wordNamespace, "t"))
+      .map((textNode) => textNode.textContent).join(""));
+    if (!runText) continue;
+    const family = getWordRunFont(run, wordNamespace, inheritedFont, styles);
+    const start = textMap.text.indexOf(runText, cursor);
+    if (start === -1) continue;
+    const end = start + runText.length;
+    if (family) {
+      for (let index = start; index < end; index += 1) {
+        const { node, offset } = textMap.positions[index];
+        fontAssignments.get(node)[offset] = family;
+      }
+    }
+    cursor = end;
+  }
+
+  for (const [node, assignments] of fontAssignments) {
+    let end = assignments.length;
+    while (end > 0) {
+      const family = assignments[end - 1];
+      let start = end - 1;
+      while (start > 0 && assignments[start - 1] === family) start -= 1;
+      if (family && node.isConnected) {
+        const suffix = node.splitText(end);
+        const text = node.splitText(start);
+        const span = document.createElement("span");
+        setWordPreviewFont(span, family, aliases);
+        text.replaceWith(span);
+        span.append(text);
+        node.parentNode.insertBefore(suffix, span.nextSibling);
+      }
+      end = start;
+    }
+  }
+}
+
+function wordRelationshipTarget(path) {
+  const segments = [];
+  for (const segment of path.split("/")) {
+    if (!segment || segment === ".") continue;
+    if (segment === "..") segments.pop();
+    else segments.push(segment);
+  }
+  return segments.join("/");
+}
+
+function deobfuscateWordFont(bytes, keyValue) {
+  const hex = keyValue.replace(/[{}-]/g, "");
+  if (!/^[\da-f]{32}$/i.test(hex)) return bytes;
+  const key = hex.match(/../g).map((part) => Number.parseInt(part, 16));
+  [key[0], key[3]] = [key[3], key[0]];
+  [key[1], key[2]] = [key[2], key[1]];
+  [key[4], key[5]] = [key[5], key[4]];
+  [key[6], key[7]] = [key[7], key[6]];
+  const output = new Uint8Array(bytes);
+  for (let index = 0; index < Math.min(32, output.length); index += 1) {
+    output[index] ^= key[index % key.length];
+  }
+  return output;
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function loadEmbeddedWordFonts(zip, parser, relationshipNamespace, packageRelationshipNamespace, wordNamespace, editor) {
+  const fontTableFile = zip.file("word/fontTable.xml");
+  if (!fontTableFile) return;
+  const fontTable = parser.parseFromString(await fontTableFile.async("string"), "application/xml");
+  if (fontTable.querySelector("parsererror")) return;
+  const relationshipsFile = zip.file("word/_rels/fontTable.xml.rels");
+  if (!relationshipsFile) return;
+  const relationships = parser.parseFromString(await relationshipsFile.async("string"), "application/xml");
+  const targets = new Map(Array.from(relationships.getElementsByTagNameNS(packageRelationshipNamespace, "Relationship"))
+    .map((relationship) => [
+      relationship.getAttribute("Id"),
+      wordRelationshipTarget(`word/${relationship.getAttribute("Target")}`)
+    ]));
+  const rules = [];
+  const aliases = new Map();
+  const urls = [];
+  for (const font of Array.from(fontTable.getElementsByTagNameNS(wordNamespace, "font"))) {
+    const family = font.getAttributeNS(wordNamespace, "name");
+    if (!family) continue;
+    let alias = aliases.get(family);
+    if (!alias) {
+      alias = `KaiEmbeddedFont${++wordFontAliasSequence}`;
+      aliases.set(family, alias);
+    }
+    for (const [elementName, weight, style] of [
+      ["embedRegular", "normal", "normal"],
+      ["embedBold", "bold", "normal"],
+      ["embedItalic", "normal", "italic"],
+      ["embedBoldItalic", "bold", "italic"]
+    ]) {
+      const embedded = font.getElementsByTagNameNS(wordNamespace, elementName)[0];
+      const target = targets.get(embedded?.getAttributeNS(relationshipNamespace, "id"));
+      if (!embedded || !target) continue;
+      const file = zip.file(target);
+      if (!file) continue;
+      const bytes = deobfuscateWordFont(await file.async("uint8array"),
+        embedded.getAttributeNS(wordNamespace, "fontKey") ?? "");
+      const format = bytes[0] === 0x4f && bytes[1] === 0x54 ? "opentype" : "truetype";
+      const url = URL.createObjectURL(new Blob([bytes], { type: format === "opentype" ? "font/otf" : "font/ttf" }));
+      urls.push(url);
+      rules.push(`@font-face{font-family:${JSON.stringify(alias)};src:url("${url}") format("${format}");font-weight:${weight};font-style:${style};}`);
+    }
+  }
+  if (rules.length) {
+    const styleElement = document.createElement("style");
+    styleElement.textContent = rules.join("\n");
+    document.head.append(styleElement);
+    wordFontFaceStates.set(editor, { style: styleElement, urls, aliases });
+    await Promise.all(Array.from(fontTable.getElementsByTagNameNS(wordNamespace, "font"))
+      .map((font) => font.getAttributeNS(wordNamespace, "name"))
+      .filter(Boolean)
+      .map((family) => document.fonts.load(`16px ${JSON.stringify(aliases.get(family) ?? family)}`)));
+  }
+}
+
+async function preserveEmbeddedWordFonts(outputBlob, sourceFile) {
+  const source = await window.JSZip.loadAsync(sourceFile);
+  const fontTable = source.file("word/fontTable.xml");
+  const relationships = source.file("word/_rels/fontTable.xml.rels");
+  const embeddedFiles = Object.keys(source.files)
+    .filter((path) => path.startsWith("word/fonts/") && !source.files[path].dir);
+  if (!fontTable || !relationships || embeddedFiles.length === 0) return outputBlob;
+
+  const output = await window.JSZip.loadAsync(outputBlob);
+  output.file("word/fontTable.xml", await fontTable.async("uint8array"));
+  output.file("word/_rels/fontTable.xml.rels", await relationships.async("uint8array"));
+  for (const path of embeddedFiles) {
+    output.file(path, await source.file(path).async("uint8array"));
+  }
+  const parser = new DOMParser();
+  const sourceTypes = parser.parseFromString(await source.file("[Content_Types].xml").async("string"), "application/xml");
+  const outputTypesFile = output.file("[Content_Types].xml");
+  if (!outputTypesFile) throw new Error("The generated Word document has no content type definitions.");
+  const outputTypes = parser.parseFromString(await outputTypesFile.async("string"), "application/xml");
+  const contentTypes = outputTypes.documentElement;
+  const namespace = "http://schemas.openxmlformats.org/package/2006/content-types";
+  const existingDefaults = new Set(Array.from(contentTypes.children)
+    .filter((child) => child.localName === "Default")
+    .map((child) => child.getAttribute("Extension").toLowerCase()));
+  Array.from(sourceTypes.documentElement.children)
+    .filter((child) => child.localName === "Default"
+      && !existingDefaults.has(child.getAttribute("Extension").toLowerCase()))
+    .forEach((sourceDefault) => {
+      const definition = outputTypes.createElementNS(namespace, "Default");
+      definition.setAttribute("Extension", sourceDefault.getAttribute("Extension"));
+      definition.setAttribute("ContentType", sourceDefault.getAttribute("ContentType"));
+      contentTypes.append(definition);
+    });
+  if (!Array.from(contentTypes.children).some((child) =>
+    child.localName === "Override" && child.getAttribute("PartName") === "/word/fontTable.xml")) {
+    const override = outputTypes.createElementNS(namespace, "Override");
+    override.setAttribute("PartName", "/word/fontTable.xml");
+    override.setAttribute("ContentType", "application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml");
+    contentTypes.append(override);
+  }
+  output.file("[Content_Types].xml", new XMLSerializer().serializeToString(outputTypes));
+  const settingsFile = output.file("word/settings.xml");
+  if (settingsFile) {
+    const settings = parser.parseFromString(await settingsFile.async("string"), "application/xml");
+    const settingsNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    if (!settings.getElementsByTagNameNS(settingsNamespace, "embedTrueTypeFonts").length) {
+      settings.documentElement.append(settings.createElementNS(settingsNamespace, "w:embedTrueTypeFonts"));
+    }
+    output.file("word/settings.xml", new XMLSerializer().serializeToString(settings));
+  }
+  return output.generateAsync({ type: "blob" });
 }
 
 function getWordParagraphStyle(paragraph, wordNamespace, styles, seen) {
@@ -1203,6 +1526,7 @@ async function convertWordToWord() {
       const previewNodes = sanitizeWordPreview(result.value);
       wordWordEditor.replaceChildren(...previewNodes);
       await applyWordParagraphLayout(file, wordWordEditor);
+      await applyWordFontInformation(file, wordWordEditor);
       removeTrailingEmptyBlocks(wordWordEditor);
       if (!wordWordEditor.textContent.trim() && !wordWordEditor.querySelector("img, table")) {
         throw new Error("No editable content was found in this Word document.");
@@ -1214,8 +1538,8 @@ async function convertWordToWord() {
       wordWordConvertButton.innerHTML = 'Download edited Word file <span aria-hidden="true">→</span>';
       wordWordStatus.classList.add("is-success");
       wordWordStatus.textContent = result.messages.length
-        ? "Preview ready. Edit the document above, then download. Some original Word formatting may differ."
-        : "Preview ready. Edit the document above, then download the updated Word file.";
+        ? "Preview ready. Embedded fonts are retained; fonts missing from the file and device may be substituted. Some original Word formatting may differ."
+        : "Preview ready. Embedded fonts are retained; fonts missing from the file and device may be substituted.";
       wordWordPreviewWrap.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -1224,8 +1548,9 @@ async function convertWordToWord() {
     if (sections.length === 0) throw new Error("The preview is empty. Add content before creating a Word file.");
     const documentFile = createDocxDocument(sections);
     const blob = await window.docx.Packer.toBlob(documentFile);
+    const fontPreservedBlob = await preserveEmbeddedWordFonts(blob, file);
     const outputName = `${file.name.replace(/\.docx$/i, "")}-edited.docx`;
-    downloadBlob(blob, outputName);
+    downloadBlob(fontPreservedBlob, outputName);
     wordWordStatus.classList.add("is-success");
     wordWordStatus.textContent = `Downloaded ${outputName} with your edits.`;
   } catch (error) {
@@ -1415,7 +1740,7 @@ async function loadPdfJs() {
   return pdfJsPromise;
 }
 
-function extractPdfLines(items) {
+function extractPdfLines(items, styles = {}) {
   const textItems = items
     .filter((item) => typeof item.str === "string" && item.str.trim())
     .map((item) => {
@@ -1425,7 +1750,8 @@ function extractPdfLines(items) {
         x: item.transform[4],
         y: item.transform[5],
         width: Number.isFinite(item.width) ? item.width : item.str.length * fontSize * 0.5,
-        fontSize
+        fontSize,
+        fontFamily: styles[item.fontName]?.fontFamily
       };
     })
     .sort((left, right) => right.y - left.y || left.x - right.x);
@@ -1435,7 +1761,13 @@ function extractPdfLines(items) {
     const previous = lines[lines.length - 1];
     const baselineTolerance = Math.max(2, Math.min(5, item.fontSize * 0.35));
     if (!previous || Math.abs(previous.y - item.y) > baselineTolerance) {
-      lines.push({ text: item.text, y: item.y, endX: item.x + item.width, fontSize: item.fontSize });
+      lines.push({
+        text: item.text,
+        y: item.y,
+        endX: item.x + item.width,
+        fontSize: item.fontSize,
+        fontFamily: item.fontFamily
+      });
       continue;
     }
 
@@ -1446,6 +1778,7 @@ function extractPdfLines(items) {
     previous.text += item.text;
     previous.endX = Math.max(previous.endX, item.x + item.width);
     previous.fontSize = Math.max(previous.fontSize, item.fontSize);
+    previous.fontFamily ||= item.fontFamily;
   }
   return lines.filter((line) => line.text.trim());
 }
@@ -1535,7 +1868,7 @@ async function buildPdfPreview(pdfDocument, mode) {
       canvas.height = 0;
     } else {
       const content = await page.getTextContent();
-      const lines = extractPdfLines(content.items);
+      const lines = extractPdfLines(content.items, content.styles);
       if (lines.length === 0) {
         skipped += 1;
         scanned += 1;
@@ -1545,6 +1878,7 @@ async function buildPdfPreview(pdfDocument, mode) {
         const paragraph = document.createElement("p");
         paragraph.textContent = line.text;
         paragraph.style.fontSize = `${Math.max(9, Math.min(36, line.fontSize * 1.15))}px`;
+        if (line.fontFamily) paragraph.style.fontFamily = `"${line.fontFamily.replace(/["\\]/g, "")}"`;
         pageElement.append(paragraph);
       });
     }
@@ -1624,7 +1958,11 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
       : Number.isFinite(importedFontSize)
         ? Math.max(12, Math.min(72, Math.round(importedFontSize * 1.5)))
         : undefined;
-    const runs = await createDocxRuns(node.childNodes, { fontSize }, landscape);
+    const runs = await createDocxRuns(node.childNodes, {
+      fontSize,
+      font: docxFontFamily(node),
+      color: docxTextColor(node)
+    }, landscape);
     if (runs.length === 0) continue;
     const paragraphOptions = {
       children: runs,
@@ -1768,7 +2106,7 @@ function docxFontSize(element) {
 }
 
 function docxFontFamily(element) {
-  const family = (element.style?.fontFamily || element.getAttribute?.("face") || "")
+  const family = (element.dataset?.kaiFontFamily || element.style?.fontFamily || element.getAttribute?.("face") || "")
     .split(",")[0].replace(/["']/g, "").trim();
   return family || undefined;
 }

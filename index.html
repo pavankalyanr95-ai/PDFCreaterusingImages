@@ -327,6 +327,51 @@
             </div>
             <p id="manage-pdf-status" class="status-message" role="status" aria-live="polite"></p>
           </section>
+
+          <section class="pdf-tool-card pdf-tool-card-wide" aria-labelledby="pdf-to-pdf-title">
+            <h3 id="pdf-to-pdf-title">PDF to PDF</h3>
+            <p class="conversion-note">Process one or more PDFs by optimizing, resizing pages, adding a watermark, or flattening pages to images. Downloads are bundled in a ZIP; your originals stay unchanged.</p>
+            <label class="file-picker compact-picker" for="pdf-to-pdf-input">
+              <strong id="pdf-to-pdf-file-name">Choose PDF files</strong>
+              <small id="pdf-to-pdf-info">Choose one or more PDFs to process.</small>
+              <span class="primary-button">Choose PDF files</span>
+            </label>
+            <label class="pdf-output-name" for="pdf-to-pdf-operation">
+              <span>PDF operation</span>
+              <select id="pdf-to-pdf-operation">
+                <option value="compress">Compress PDF (best effort)</option>
+                <option value="resize">Resize pages to paper size</option>
+                <option value="watermark">Add a text watermark</option>
+                <option value="flatten">Flatten pages to images</option>
+              </select>
+            </label>
+            <label id="pdf-to-pdf-size-control" class="pdf-output-name" hidden>
+              <span>Paper size</span>
+              <select id="pdf-to-pdf-paper-size">
+                <option value="A4">A4</option>
+                <option value="Letter">Letter</option>
+                <option value="Legal">Legal</option>
+              </select>
+            </label>
+            <label id="pdf-to-pdf-watermark-control" class="pdf-output-name" hidden>
+              <span>Watermark text</span>
+              <input id="pdf-to-pdf-watermark" type="text" maxlength="80" placeholder="CONFIDENTIAL">
+            </label>
+            <label id="pdf-to-pdf-quality-control" class="pdf-output-name" hidden>
+              <span>Flatten quality</span>
+              <select id="pdf-to-pdf-quality">
+                <option value="0.72">Smaller file</option>
+                <option value="0.88" selected>Balanced</option>
+                <option value="0.96">Higher quality</option>
+              </select>
+            </label>
+            <label class="pdf-output-name" for="pdf-to-pdf-name">
+              <span>Output filename</span>
+              <input id="pdf-to-pdf-name" type="text" value="converted-document" maxlength="100">
+            </label>
+            <button id="pdf-to-pdf-button" class="create-button conversion-button" type="button" disabled>Process PDFs <span aria-hidden="true">→</span></button>
+            <p id="pdf-to-pdf-status" class="status-message" role="status" aria-live="polite"></p>
+          </section>
         </div>
       </section>
 
@@ -343,6 +388,7 @@
     <input id="merge-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" multiple>
     <input id="split-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
     <input id="manage-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
+    <input id="pdf-to-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" multiple>
     <div id="print-document" class="print-document" hidden></div>
   </body>
 </html>
