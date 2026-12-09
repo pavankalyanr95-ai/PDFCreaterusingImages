@@ -1,9 +1,20 @@
-# KAI — Images to PDF
+# KAI — Document Converter
 
-KAI is a lightweight, mobile-friendly web app that turns selected images into a PDF. Select photos from your phone’s gallery or choose image files on desktop. Selected images are processed in your browser and are never uploaded.
+KAI is a lightweight, mobile-friendly document converter. It converts gallery images to PDF, Word documents (`.docx`) to PDF or edited Word documents, and PDF files to Word documents. All document processing happens in your browser; your files are never uploaded.
 
 ## Run
 
-Open `index.html` in a modern browser. No installation, build step, or server is required. On mobile, tap **Choose images** to open the device’s photo picker.
+Serve this folder over HTTP and open it in a modern browser:
 
-Each selected image becomes one A4 portrait page in the downloaded `kai-images.pdf`. Images are fitted to A4 proportions with white padding as needed, so no photo content is cut off to force the page shape. **Auto-crop paper edges** is on by default and attempts to trim the background around light-colored paper; turn it off to keep the full photo. Images that cannot be confidently detected are included without cropping.
+```sh
+python3 -m http.server 8000
+```
+
+Then visit `http://localhost:8000`. Mobile devices can open the computer’s local network address on the same Wi-Fi. Conversion libraries load from jsDelivr, so an internet connection is needed the first time.
+
+## Conversions
+
+- **Images to PDF:** select photos from a phone gallery or desktop. Each image gets one A4 page. **Optimize file size** is on by default: it removes expendable JPEG metadata and losslessly compresses raster pixels without setting a target size, resolution, or quality. JPEGs that need no cropping keep their original compressed image data; cropping does not set a new JPEG quality level. Lossless optimization cannot shrink every already-compressed photo.
+- **Word to PDF:** choose a `.docx` file, edit the in-browser preview, optionally add a handwritten signature with a stylus, finger, or mouse, then drag to position and adjust width/height with sliders or exact pixel values; delete it if no longer needed. Use the browser print dialog’s **Save as PDF** option when ready. Formatting is converted to printable HTML and may differ from Microsoft Word.
+- **Word to Word:** choose a `.docx` file, edit the in-browser preview, optionally add and position a handwritten signature, set its width and height with sliders or exact pixel values, or delete it, then download a new `.docx` with your changes. Paragraph indentation and editable table structure/column widths are retained where available; complex Word-specific formatting may differ.
+- **PDF to Word:** choose editable text or full-page images, review and edit the preview, optionally add a handwritten signature, adjust its width and height with sliders or exact pixel values, or delete it, then download the Word document. Both modes skip blank pages. Text mode needs selectable text and does not OCR scans. Image mode preserves the appearance of nonblank pages, but text inside page images is not editable.

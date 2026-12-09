@@ -11,10 +11,53 @@ const clearButton = document.querySelector("#clear-button");
 const createButton = document.querySelector("#create-button");
 const statusMessage = document.querySelector("#status-message");
 const autoCrop = document.querySelector("#auto-crop");
+const optimizeSize = document.querySelector("#optimize-size");
+const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
+const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
+const wordInput = document.querySelector("#word-input");
+const wordFileName = document.querySelector("#word-file-name");
+const wordConvertButton = document.querySelector("#word-convert-button");
+const wordStatus = document.querySelector("#word-status");
+const wordPreviewWrap = document.querySelector("#word-preview-wrap");
+const wordEditor = document.querySelector("#word-editor");
+const pdfInput = document.querySelector("#pdf-input");
+const pdfFileName = document.querySelector("#pdf-file-name");
+const pdfFileInfo = document.querySelector("#pdf-file-info");
+const pdfConvertButton = document.querySelector("#pdf-convert-button");
+const pdfStatus = document.querySelector("#pdf-status");
+const pdfPreviewWrap = document.querySelector("#pdf-preview-wrap");
+const pdfPreviewNote = document.querySelector("#pdf-preview-note");
+const pdfEditor = document.querySelector("#pdf-editor");
+const printDocument = document.querySelector("#print-document");
 
 /** @type {{file: File, url: string}[]} */
 let images = [];
+let pdfJsPromise;
+let printCleanupTimer;
+let wordPreviewReady = false;
+let pdfPreviewReady = false;
+let pdfPreviewMode = "editable";
+const pdfPreviewImageData = new WeakMap();
+let pdfPreviewUrls = [];
+const wordWordInput = document.querySelector("#word-word-input");
+const wordWordFileName = document.querySelector("#word-word-file-name");
+const wordWordPreviewWrap = document.querySelector("#word-word-preview-wrap");
+const wordWordEditor = document.querySelector("#word-word-editor");
+const wordWordConvertButton = document.querySelector("#word-word-convert-button");
+const wordWordStatus = document.querySelector("#word-word-status");
+let wordWordPreviewReady = false;
 
+toolTabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTool(tab));
+  tab.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const next = toolTabs[(index + direction + toolTabs.length) % toolTabs.length];
+    selectTool(next);
+    next.focus();
+  });
+});
 chooseButton.addEventListener("click", openImagePicker);
 addMoreButton.addEventListener("click", openImagePicker);
 imageInput.addEventListener("change", () => {
@@ -32,6 +75,321 @@ clearButton.addEventListener("click", () => {
   renderImages();
 });
 createButton.addEventListener("click", createPdf);
+
+wordInput.addEventListener("change", () => {
+  const file = wordInput.files?.[0];
+  wordFileName.textContent = file?.name ?? "Choose a Word document";
+  wordConvertButton.disabled = !file;
+  wordPreviewReady = false;
+  wordPreviewWrap.hidden = true;
+  resetSignatureOptions(wordEditor);
+  wordEditor.replaceChildren();
+  wordConvertButton.innerHTML = 'Preview Word document <span aria-hidden="true">→</span>';
+  wordStatus.textContent = "";
+  wordStatus.classList.remove("is-success");
+});
+wordConvertButton.addEventListener("click", convertWordToPdf);
+wordWordInput.addEventListener("change", () => {
+  const file = wordWordInput.files?.[0];
+  wordWordFileName.textContent = file?.name ?? "Choose a Word document";
+  wordWordPreviewReady = false;
+  wordWordPreviewWrap.hidden = true;
+  resetSignatureOptions(wordWordEditor);
+  wordWordEditor.replaceChildren();
+  wordWordConvertButton.disabled = !file;
+  wordWordConvertButton.innerHTML = 'Preview Word document <span aria-hidden="true">→</span>';
+  wordWordStatus.textContent = "";
+  wordWordStatus.classList.remove("is-success");
+});
+wordWordConvertButton.addEventListener("click", convertWordToWord);
+pdfInput.addEventListener("change", () => {
+  const file = pdfInput.files?.[0];
+  pdfFileName.textContent = file?.name ?? "Choose a PDF";
+  pdfFileInfo.textContent = file ? `${formatBytes(file.size)} · Processed on this device` : "PDF pages will be processed on this device.";
+  pdfConvertButton.disabled = !file;
+  resetPdfPreview();
+  pdfConvertButton.innerHTML = 'Preview PDF conversion <span aria-hidden="true">→</span>';
+  pdfStatus.textContent = "";
+  pdfStatus.classList.remove("is-success");
+});
+document.querySelectorAll('input[name="pdf-output"]').forEach((input) => {
+  input.addEventListener("change", () => {
+    resetPdfPreview();
+    pdfConvertButton.innerHTML = 'Preview PDF conversion <span aria-hidden="true">→</span>';
+    pdfStatus.textContent = "";
+    pdfStatus.classList.remove("is-success");
+  });
+});
+pdfConvertButton.addEventListener("click", convertPdfToWord);
+document.querySelectorAll("[data-signature-for]").forEach((button) => {
+  const editor = document.getElementById(button.dataset.signatureFor);
+  if (!editor) throw new Error(`Missing signature editor: ${button.dataset.signatureFor}`);
+  button.addEventListener("click", () => addSignaturePad(editor));
+});
+window.addEventListener("afterprint", cleanupPrintDocument);
+
+function selectTool(selectedTab) {
+  toolTabs.forEach((tab) => {
+    const active = tab === selectedTab;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  toolPanels.forEach((panel) => {
+    panel.hidden = panel.id !== selectedTab.dataset.panel;
+  });
+}
+
+function addSignaturePad(editor) {
+  if (editor.querySelector(".signature-pad")) return;
+  const pages = Array.from(editor.children).filter((child) =>
+    child.classList.contains("document-page"));
+  const host = pages[pages.length - 1] ?? editor;
+  const pad = document.createElement("div");
+  pad.className = "signature-pad";
+  pad.contentEditable = "false";
+  const canvas = document.createElement("canvas");
+  canvas.className = "signature-canvas";
+  canvas.width = 840;
+  canvas.height = 240;
+  canvas.setAttribute("aria-label", "Signature drawing area. Draw with a stylus, finger, or mouse.");
+  const actions = document.createElement("div");
+  actions.className = "signature-actions";
+  const clearButton = document.createElement("button");
+  clearButton.className = "signature-action";
+  clearButton.type = "button";
+  clearButton.textContent = "Clear";
+  const saveButton = document.createElement("button");
+  saveButton.className = "signature-action signature-save";
+  saveButton.type = "button";
+  saveButton.textContent = "Use signature";
+  const hint = document.createElement("span");
+  hint.textContent = "Draw above, then use your signature.";
+  actions.append(hint, clearButton, saveButton);
+  pad.append(canvas, actions);
+  host.append(pad);
+
+  const context = canvas.getContext("2d");
+  if (!context) {
+    pad.remove();
+    throw new Error("Could not start the signature drawing area.");
+  }
+  context.scale(2, 2);
+  context.strokeStyle = "#183b66";
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  let drawing = false;
+  let signed = false;
+  let previousPoint;
+  const pointFromEvent = (event) => {
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) * (canvas.width / bounds.width),
+      y: (event.clientY - bounds.top) * (canvas.height / bounds.height),
+      pressure: event.pointerType === "mouse" ? 0.5 : event.pressure
+    };
+  };
+  canvas.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    drawing = true;
+    signed = true;
+    previousPoint = pointFromEvent(event);
+    context.beginPath();
+    context.arc(previousPoint.x / 2, previousPoint.y / 2, 1, 0, Math.PI * 2);
+    context.fillStyle = "#183b66";
+    context.fill();
+    context.beginPath();
+    context.moveTo(previousPoint.x / 2, previousPoint.y / 2);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!drawing) return;
+    event.preventDefault();
+    const point = pointFromEvent(event);
+    context.lineWidth = 1.1 + Math.max(0, point.pressure) * 1.6;
+    context.lineTo(point.x / 2, point.y / 2);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(point.x / 2, point.y / 2);
+    previousPoint = point;
+  });
+  const finishStroke = () => {
+    drawing = false;
+    previousPoint = undefined;
+  };
+  canvas.addEventListener("pointerup", finishStroke);
+  canvas.addEventListener("pointercancel", finishStroke);
+  clearButton.addEventListener("click", () => {
+    context.clearRect(0, 0, canvas.width / 2, canvas.height / 2);
+    signed = false;
+  });
+  saveButton.addEventListener("click", () => {
+    if (!signed) {
+      hint.textContent = "Draw your signature before using it.";
+      return;
+    }
+    const signature = document.createElement("img");
+    signature.className = "document-signature";
+    signature.alt = "Handwritten signature";
+    signature.width = 420;
+    signature.height = 120;
+    signature.tabIndex = 0;
+    signature.draggable = false;
+    signature.setAttribute("aria-label", "Handwritten signature. Drag to move it or use the arrow keys.");
+    signature.dataset.signatureX = "0.55";
+    signature.dataset.signatureY = "0.75";
+    signature.style.width = "240px";
+    signature.style.height = "69px";
+    signature.src = canvas.toDataURL("image/png");
+    pad.replaceWith(signature);
+    setSignaturePosition(signature, 0.55, 0.75);
+    enableSignatureMovement(signature);
+    selectSignature(editor, signature);
+  });
+  pad.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function selectSignature(editor, signature) {
+  editor.querySelectorAll(".document-signature").forEach((item) => {
+    item.classList.toggle("is-selected", item === signature);
+  });
+  let controls = editor.parentElement.querySelector(".signature-options");
+  if (!controls) {
+    controls = document.createElement("div");
+    controls.className = "signature-options";
+    controls.setAttribute("aria-label", "Selected signature options");
+    controls.innerHTML = `
+      <label class="signature-size-control">
+        <span>Width <output>240 px</output></span>
+        <input type="range" min="40" max="300" step="1" value="240" data-signature-size="width" aria-label="Signature width">
+        <input class="signature-size-number" type="number" min="40" max="300" step="1" value="240" data-signature-size="width" aria-label="Signature width in pixels">
+      </label>
+      <label class="signature-size-control">
+        <span>Height <output>69 px</output></span>
+        <input type="range" min="20" max="140" step="1" value="69" data-signature-size="height" aria-label="Signature height">
+        <input class="signature-size-number" type="number" min="20" max="140" step="1" value="69" data-signature-size="height" aria-label="Signature height in pixels">
+      </label>
+      <button class="signature-delete" type="button">Delete signature</button>`;
+    editor.parentElement.querySelector(".signature-toolbar").append(controls);
+    controls.querySelectorAll("[data-signature-size]").forEach((input) => {
+      input.addEventListener("input", () => {
+        const selected = editor.querySelector(".document-signature.is-selected");
+        if (!selected || input.value === "") return;
+        updateSignatureSize(controls, selected, input.dataset.signatureSize, input.value);
+      });
+      input.addEventListener("change", () => {
+        const selected = editor.querySelector(".document-signature.is-selected");
+        if (!selected) return;
+        updateSignatureSize(controls, selected, input.dataset.signatureSize, input.value);
+      });
+    });
+    controls.querySelector(".signature-delete").addEventListener("click", () => {
+      const selected = editor.querySelector(".document-signature.is-selected");
+      if (!selected) return;
+      selected.remove();
+      const remaining = editor.querySelector(".document-signature");
+      if (remaining) {
+        selectSignature(editor, remaining);
+      } else {
+        controls.hidden = true;
+      }
+    });
+  }
+  controls.hidden = false;
+  for (const input of controls.querySelectorAll("[data-signature-size]")) {
+    const dimension = input.dataset.signatureSize;
+    const value = Math.round(Number.parseFloat(signature.style[dimension]));
+    input.value = String(value);
+  }
+  controls.querySelectorAll(".signature-size-control").forEach((control) => {
+    const numberInput = control.querySelector(".signature-size-number");
+    control.querySelector("output").value = `${numberInput.value} px`;
+  });
+}
+
+function updateSignatureSize(controls, signature, dimension, rawValue) {
+  const inputs = Array.from(controls.querySelectorAll("[data-signature-size]"))
+    .filter((input) => input.dataset.signatureSize === dimension);
+  const min = Number(inputs[0].min);
+  const max = Number(inputs[0].max);
+  const parsedValue = Number(rawValue);
+  const value = Math.max(min, Math.min(max, Number.isFinite(parsedValue) ? parsedValue : min));
+  signature.style[dimension] = `${value}px`;
+  inputs.forEach((input) => {
+    input.value = String(value);
+  });
+  inputs[0].parentElement.querySelector("output").value = `${value} px`;
+}
+
+function resetSignatureOptions(editor) {
+  const controls = editor.parentElement.querySelector(".signature-options");
+  if (controls) controls.hidden = true;
+}
+
+function setSignaturePosition(signature, x, y) {
+  const left = Math.max(0, Math.min(1, x));
+  const top = Math.max(0, Math.min(1, y));
+  signature.dataset.signatureX = String(left);
+  signature.dataset.signatureY = String(top);
+  signature.style.left = `${left * 100}%`;
+  signature.style.top = `${top * 100}%`;
+  signature.style.transform = `translate(${-left * 100}%, ${-top * 100}%)`;
+}
+
+function enableSignatureMovement(signature) {
+  let dragStart;
+  const editor = signature.closest(".document-editor");
+  signature.addEventListener("focus", () => selectSignature(editor, signature));
+  signature.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    selectSignature(editor, signature);
+    event.preventDefault();
+    signature.setPointerCapture(event.pointerId);
+    dragStart = {
+      pointerId: event.pointerId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      x: Number(signature.dataset.signatureX),
+      y: Number(signature.dataset.signatureY)
+    };
+    signature.classList.add("is-moving");
+  });
+  signature.addEventListener("pointermove", (event) => {
+    if (!dragStart || event.pointerId !== dragStart.pointerId) return;
+    event.preventDefault();
+    const page = signature.parentElement;
+    const availableWidth = Math.max(1, page.clientWidth - signature.offsetWidth);
+    const availableHeight = Math.max(1, page.clientHeight - signature.offsetHeight);
+    setSignaturePosition(
+      signature,
+      dragStart.x + (event.clientX - dragStart.clientX) / availableWidth,
+      dragStart.y + (event.clientY - dragStart.clientY) / availableHeight
+    );
+  });
+  const finishMoving = (event) => {
+    if (!dragStart || event.pointerId !== dragStart.pointerId) return;
+    dragStart = undefined;
+    signature.classList.remove("is-moving");
+  };
+  signature.addEventListener("pointerup", finishMoving);
+  signature.addEventListener("pointercancel", finishMoving);
+  signature.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 0.05 : 0.01;
+    const movement = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step]
+    }[event.key];
+    if (!movement) return;
+    event.preventDefault();
+    setSignaturePosition(
+      signature,
+      Number(signature.dataset.signatureX) + movement[0],
+      Number(signature.dataset.signatureY) + movement[1]
+    );
+  });
+}
 
 function openImagePicker() {
   imageInput.click();
@@ -92,11 +450,10 @@ async function createPdf() {
   try {
     const pages = [];
     for (const { file } of images) {
-      pages.push(await imageToPdfPage(file, autoCrop.checked));
+      pages.push(await imageToPdfPage(file, autoCrop.checked, optimizeSize.checked));
     }
 
-    const pdf = buildPdf(pages);
-    const blob = new Blob([pdf], { type: "application/pdf" });
+    const blob = buildPdf(pages);
     const downloadUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = downloadUrl;
@@ -115,42 +472,168 @@ async function createPdf() {
   }
 }
 
-async function imageToPdfPage(file, shouldAutoCrop) {
+async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize) {
   const image = await loadImage(file);
   const crop = shouldAutoCrop ? detectPaperCrop(image) : null;
   const sourceX = crop?.x ?? 0;
   const sourceY = crop?.y ?? 0;
   const sourceWidth = crop?.width ?? image.naturalWidth;
   const sourceHeight = crop?.height ?? image.naturalHeight;
-  const pageAspect = 210 / 297;
+
+  if (!crop && file.type === "image/jpeg") {
+    const original = new Uint8Array(await file.arrayBuffer());
+    if (hasNormalJpegOrientation(original)) {
+      return {
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        data: shouldOptimizeSize ? stripJpegMetadata(original) : original,
+        filter: "DCTDecode"
+      };
+    }
+  }
+
   const canvas = document.createElement("canvas");
-  canvas.width = sourceWidth > sourceHeight * pageAspect
-    ? sourceWidth
-    : Math.ceil(sourceHeight * pageAspect);
-  canvas.height = sourceHeight > sourceWidth / pageAspect
-    ? sourceHeight
-    : Math.ceil(sourceWidth / pageAspect);
+  canvas.width = sourceWidth;
+  canvas.height = sourceHeight;
 
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Your browser could not process an image.");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  const offsetX = Math.floor((canvas.width - sourceWidth) / 2);
-  const offsetY = Math.floor((canvas.height - sourceHeight) / 2);
   context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight,
-    offsetX, offsetY, sourceWidth, sourceHeight);
+    0, 0, sourceWidth, sourceHeight);
 
-  const jpeg = await new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error(`Could not process ${file.name}.`));
-    }, "image/jpeg", 0.92);
-  });
+  if (shouldOptimizeSize && typeof CompressionStream === "undefined") {
+    throw new Error("Lossless image compression is not supported by this browser. Update your browser and try again.");
+  }
+
+  const data = await encodeCanvasRgb(context, sourceWidth, sourceHeight, shouldOptimizeSize);
   return {
-    width: canvas.width,
-    height: canvas.height,
-    data: new Uint8Array(await jpeg.arrayBuffer())
+    width: sourceWidth,
+    height: sourceHeight,
+    data: data.bytes,
+    filter: data.compressed ? "FlateDecode" : undefined,
+    decodeParameters: data.compressed
+      ? `/DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${sourceWidth} >>`
+      : undefined
   };
+}
+
+async function encodeCanvasRgb(context, width, height, shouldCompress) {
+  const compression = shouldCompress ? new CompressionStream("deflate") : null;
+  const writer = compression?.writable.getWriter();
+  const compressed = compression
+    ? new Response(compression.readable).arrayBuffer()
+    : null;
+  const output = shouldCompress ? null : new Uint8Array(width * height * 3);
+  let outputOffset = 0;
+  const rowsPerChunk = 64;
+
+  for (let y = 0; y < height; y += rowsPerChunk) {
+    const rowCount = Math.min(rowsPerChunk, height - y);
+    const pixels = context.getImageData(0, y, width, rowCount).data;
+    const rowLength = width * 3 + (shouldCompress ? 1 : 0);
+    const rgb = new Uint8Array(rowLength * rowCount);
+    for (let row = 0; row < rowCount; row += 1) {
+      const sourceStart = row * width * 4;
+      const targetStart = row * rowLength;
+      if (shouldCompress) rgb[targetStart] = 0;
+      for (let x = 0; x < width; x += 1) {
+        const sourcePixel = sourceStart + x * 4;
+        const targetPixel = targetStart + (shouldCompress ? 1 : 0) + x * 3;
+        rgb[targetPixel] = pixels[sourcePixel];
+        rgb[targetPixel + 1] = pixels[sourcePixel + 1];
+        rgb[targetPixel + 2] = pixels[sourcePixel + 2];
+      }
+    }
+    if (writer) await writer.write(rgb);
+    else {
+      output.set(rgb, outputOffset);
+      outputOffset += rgb.length;
+    }
+  }
+  if (writer && compressed) {
+    await writer.close();
+    return { bytes: new Uint8Array(await compressed), compressed: true };
+  }
+
+  return { bytes: output, compressed: false };
+}
+
+function hasNormalJpegOrientation(bytes) {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
+  let offset = 2;
+  while (offset + 4 < bytes.length) {
+    if (bytes[offset] !== 0xff) return false;
+    const marker = bytes[offset + 1];
+    offset += 2;
+    if (marker === 0xd9 || marker === 0xda) break;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const segmentLength = bytes[offset] * 256 + bytes[offset + 1];
+    if (segmentLength < 2 || offset + segmentLength > bytes.length) return false;
+    if (marker === 0xe1 && segmentLength >= 16
+      && String.fromCharCode(...bytes.subarray(offset + 2, offset + 8)) === "Exif\u0000\u0000") {
+      const tiff = offset + 8;
+      const littleEndian = bytes[tiff] === 0x49 && bytes[tiff + 1] === 0x49;
+      if (!littleEndian && !(bytes[tiff] === 0x4d && bytes[tiff + 1] === 0x4d)) return false;
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      if (view.getUint16(tiff + 2, littleEndian) !== 42) return false;
+      const directory = tiff + view.getUint32(tiff + 4, littleEndian);
+      if (directory + 2 > bytes.length) return false;
+      const entries = view.getUint16(directory, littleEndian);
+      for (let index = 0; index < entries; index += 1) {
+        const entry = directory + 2 + index * 12;
+        if (entry + 12 > bytes.length) return false;
+        if (view.getUint16(entry, littleEndian) === 0x0112) {
+          return view.getUint16(entry + 8, littleEndian) === 1;
+        }
+      }
+      return true;
+    }
+    offset += segmentLength;
+  }
+  return true;
+}
+
+function stripJpegMetadata(bytes) {
+  const segments = [bytes.subarray(0, 2)];
+  let offset = 2;
+
+  while (offset + 1 < bytes.length) {
+    const segmentStart = offset;
+    if (bytes[offset] !== 0xff) return bytes;
+    while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
+    if (offset >= bytes.length) return bytes;
+    const marker = bytes[offset++];
+
+    if (marker === 0xda || marker === 0xd9) {
+      segments.push(bytes.subarray(segmentStart));
+      break;
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      segments.push(bytes.subarray(segmentStart, offset));
+      continue;
+    }
+
+    if (offset + 2 > bytes.length) return bytes;
+    const segmentLength = bytes[offset] * 256 + bytes[offset + 1];
+    const segmentEnd = offset + segmentLength;
+    if (segmentLength < 2 || segmentEnd > bytes.length) return bytes;
+
+    if (marker !== 0xe1 && marker !== 0xed && marker !== 0xfe) {
+      segments.push(bytes.subarray(segmentStart, segmentEnd));
+    }
+    offset = segmentEnd;
+  }
+
+  const outputLength = segments.reduce((sum, segment) => sum + segment.length, 0);
+  const output = new Uint8Array(outputLength);
+  let outputOffset = 0;
+  for (const segment of segments) {
+    output.set(segment, outputOffset);
+    outputOffset += segment.length;
+  }
+  return outputLength > 2 ? output : bytes;
 }
 
 function detectPaperCrop(image) {
@@ -341,7 +824,8 @@ function buildPdf(pages) {
     const x = (pageWidth - imageWidth) / 2;
     const y = (pageHeight - imageHeight) / 2;
     const content = `q\n${imageWidth.toFixed(3)} 0 0 ${imageHeight.toFixed(3)} ${x.toFixed(3)} ${y.toFixed(3)} cm\n/Im0 Do\nQ\n`;
-    const imageDictionary = `<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.data.length} >>\nstream\n`;
+    const filter = page.filter ? `/Filter /${page.filter}` : "";
+    const imageDictionary = `<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 ${filter} ${page.decodeParameters ?? ""} /Length ${page.data.length} >>\nstream\n`;
 
     addObject(pageId, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`);
     const contentBytes = encoder.encode(content);
@@ -365,5 +849,816 @@ function buildPdf(pages) {
     pdf.set(chunk, position);
     position += chunk.length;
   }
-  return pdf;
+  return new Blob(chunks, { type: "application/pdf" });
+}
+
+async function convertWordToPdf() {
+  const file = wordInput.files?.[0];
+  if (!file || wordConvertButton.disabled) return;
+  wordConvertButton.disabled = true;
+  wordConvertButton.textContent = wordPreviewReady ? "Preparing PDF…" : "Loading preview…";
+  wordStatus.textContent = "";
+  wordStatus.classList.remove("is-success");
+
+  try {
+    if (!window.mammoth) throw new Error("The Word conversion library could not load. Check your internet connection and reload.");
+    if (!wordPreviewReady) {
+      const result = await window.mammoth.convertToHtml({
+        arrayBuffer: await file.arrayBuffer()
+      });
+      const previewNodes = sanitizeWordPreview(result.value);
+      wordEditor.replaceChildren(...previewNodes);
+      await applyWordParagraphLayout(file, wordEditor);
+      removeTrailingEmptyBlocks(wordEditor);
+      if (!wordEditor.textContent.trim() && !wordEditor.querySelector("img, table")) {
+        throw new Error("No printable content was found in this Word document.");
+      }
+      wordPreviewReady = true;
+      wordPreviewWrap.hidden = false;
+      wordConvertButton.innerHTML = 'Convert edited preview to PDF <span aria-hidden="true">→</span>';
+      wordStatus.classList.add("is-success");
+      wordStatus.textContent = result.messages.length
+        ? "Preview ready. Edit the document above, then convert. Some Word formatting may differ."
+        : "Preview ready. Edit the document above, then convert to PDF.";
+      wordPreviewWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    const printPreview = wordEditor.cloneNode(true);
+    printPreview.querySelectorAll(".signature-pad").forEach((pad) => pad.remove());
+    printDocument.replaceChildren(printPreview);
+    await Promise.all(Array.from(printPreview.querySelectorAll("img"))
+      .map((image) => image.decode()));
+    document.title = `${file.name.replace(/\.docx$/i, "")}.pdf`;
+    document.body.classList.add("printing");
+    printDocument.hidden = false;
+    window.clearTimeout(printCleanupTimer);
+    window.print();
+    wordStatus.classList.add("is-success");
+    wordStatus.textContent = "Print dialog opened. Choose Save as PDF to download your edited document.";
+    printCleanupTimer = window.setTimeout(cleanupPrintDocument, 60000);
+  } catch (error) {
+    wordStatus.textContent = error instanceof Error
+      ? `Could not convert this Word file: ${error.message}`
+      : "Could not convert this Word file. Please try another .docx.";
+  } finally {
+    wordConvertButton.disabled = !wordInput.files?.[0];
+    if (wordPreviewReady) {
+      wordConvertButton.innerHTML = 'Convert edited preview to PDF <span aria-hidden="true">→</span>';
+    } else {
+      wordConvertButton.innerHTML = 'Preview Word document <span aria-hidden="true">→</span>';
+    }
+  }
+}
+
+function sanitizeWordPreview(html) {
+  const allowedTags = new Set([
+    "A", "B", "BLOCKQUOTE", "BR", "CAPTION", "CODE", "DIV", "EM", "H1", "H2",
+    "COL", "COLGROUP", "H3", "H4", "HR", "I", "IMG", "LI", "OL", "P", "PRE",
+    "S", "SPAN", "STRONG", "SUB", "SUP", "TABLE", "TBODY", "TD", "TH",
+    "THEAD", "TR", "U", "UL"
+  ]);
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+
+  function copySafeNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent);
+    if (node.nodeType !== Node.ELEMENT_NODE || !allowedTags.has(node.tagName)) {
+      const fragment = document.createDocumentFragment();
+      node.childNodes.forEach((child) => fragment.append(copySafeNode(child)));
+      return fragment;
+    }
+
+    const element = document.createElement(node.tagName.toLowerCase());
+    if (node.tagName === "A") {
+      const href = node.getAttribute("href") ?? "";
+      if (/^(https?:|mailto:)/i.test(href)) {
+        element.setAttribute("href", href);
+        element.setAttribute("rel", "noopener noreferrer");
+      }
+    } else if (node.tagName === "IMG") {
+      const src = node.getAttribute("src") ?? "";
+      if (!/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(src)) return document.createTextNode("");
+      element.setAttribute("src", src);
+      element.setAttribute("alt", node.getAttribute("alt") ?? "");
+    } else if (node.tagName === "TD" || node.tagName === "TH") {
+      for (const attribute of ["colspan", "rowspan"]) {
+        const value = Number.parseInt(node.getAttribute(attribute) ?? "", 10);
+        if (Number.isInteger(value) && value > 0) element.setAttribute(attribute, String(value));
+      }
+    } else if (node.tagName === "COL") {
+      const span = Number.parseInt(node.getAttribute("span") ?? "", 10);
+      if (Number.isInteger(span) && span > 0) element.setAttribute("span", String(span));
+    }
+    node.childNodes.forEach((child) => element.append(copySafeNode(child)));
+    return element;
+  }
+
+  const safe = [];
+  parsed.body.childNodes.forEach((node) => safe.push(copySafeNode(node)));
+  return safe;
+}
+
+async function applyWordParagraphLayout(file, editor) {
+  if (!window.JSZip) throw new Error("The Word layout reader could not load. Check your internet connection and reload.");
+  const zip = await window.JSZip.loadAsync(file);
+  const documentXml = zip.file("word/document.xml");
+  if (!documentXml) throw new Error("This Word file does not contain a readable document.");
+
+  const wordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const parser = new DOMParser();
+  const wordDocument = parser.parseFromString(await documentXml.async("string"), "application/xml");
+  if (wordDocument.querySelector("parsererror")) throw new Error("The Word document XML is invalid.");
+  const styles = new Map();
+  const stylesFile = zip.file("word/styles.xml");
+  if (stylesFile) {
+    const stylesXml = parser.parseFromString(await stylesFile.async("string"), "application/xml");
+    Array.from(stylesXml.getElementsByTagNameNS(wordNamespace, "style")).forEach((style) => {
+      if (style.getAttributeNS(wordNamespace, "type") !== "paragraph") return;
+      const styleId = style.getAttributeNS(wordNamespace, "styleId");
+      if (styleId) styles.set(styleId, style);
+    });
+  }
+
+  const paragraphs = Array.from(wordDocument.getElementsByTagNameNS(wordNamespace, "p"));
+  const sourceParagraphs = paragraphs.map((paragraph) => ({
+    text: normalizeWordText(Array.from(paragraph.getElementsByTagNameNS(wordNamespace, "t"))
+      .map((textNode) => textNode.textContent).join("")),
+    properties: mergeWordParagraphProperties(
+      getWordParagraphStyle(paragraph, wordNamespace, styles, new Set()),
+      getWordParagraphProperties(paragraph, wordNamespace)
+    )
+  }));
+  applyWordTableLayout(wordDocument, editor, wordNamespace);
+  const blockSelector = "p, h1, h2, h3, h4, h5, h6, li";
+  const previewBlocks = Array.from(editor.querySelectorAll(blockSelector))
+    .filter((element) => !element.querySelector(blockSelector));
+  let sourceIndex = 0;
+
+  for (const block of previewBlocks) {
+    const text = normalizeWordText(block.textContent);
+    if (!text) continue;
+
+    let matchIndex = sourceParagraphs.findIndex((source, index) =>
+      index >= sourceIndex && source.text === text);
+    if (matchIndex === -1) {
+      matchIndex = sourceParagraphs.findIndex((source, index) =>
+        index >= sourceIndex && source.text && (source.text.includes(text) || text.includes(source.text)));
+    }
+    if (matchIndex === -1) continue;
+
+    sourceIndex = matchIndex + 1;
+    applyWordParagraphProperties(block, sourceParagraphs[matchIndex].properties);
+  }
+}
+
+function getWordParagraphStyle(paragraph, wordNamespace, styles, seen) {
+  const properties = paragraph.getElementsByTagNameNS(wordNamespace, "pPr")[0];
+  const style = properties?.getElementsByTagNameNS(wordNamespace, "pStyle")[0];
+  if (!style) return null;
+  const styleId = style.getAttributeNS(wordNamespace, "val");
+  if (!styleId || seen.has(styleId)) return null;
+  seen.add(styleId);
+
+  const definition = styles.get(styleId);
+  if (!definition) return null;
+  const parentStyle = definition.getElementsByTagNameNS(wordNamespace, "basedOn")[0];
+  const inherited = parentStyle
+    ? getWordStyleProperties(styles.get(parentStyle.getAttributeNS(wordNamespace, "val")), wordNamespace, styles, seen)
+    : null;
+  return mergeWordParagraphProperties(
+    inherited,
+    getWordParagraphProperties(definition, wordNamespace)
+  );
+}
+
+function getWordStyleProperties(style, wordNamespace, styles, seen) {
+  if (!style) return null;
+  const styleId = style.getAttributeNS(wordNamespace, "styleId");
+  if (styleId && seen.has(styleId)) return null;
+  if (styleId) seen.add(styleId);
+  const parentStyle = style.getElementsByTagNameNS(wordNamespace, "basedOn")[0];
+  const inherited = parentStyle
+    ? getWordStyleProperties(styles.get(parentStyle.getAttributeNS(wordNamespace, "val")), wordNamespace, styles, seen)
+    : null;
+  return mergeWordParagraphProperties(inherited, getWordParagraphProperties(style, wordNamespace));
+}
+
+function getWordParagraphProperties(element, wordNamespace) {
+  const paragraphProperties = element.getElementsByTagNameNS(wordNamespace, "pPr")[0];
+  if (!paragraphProperties) return null;
+
+  const indents = paragraphProperties.getElementsByTagNameNS(wordNamespace, "ind")[0];
+  const spacing = paragraphProperties.getElementsByTagNameNS(wordNamespace, "spacing")[0];
+  const alignment = paragraphProperties.getElementsByTagNameNS(wordNamespace, "jc")[0];
+  const readNumber = (node, ...names) => {
+    for (const name of names) {
+      const value = Number.parseFloat(node?.getAttributeNS(wordNamespace, name) ?? "");
+      if (Number.isFinite(value)) return value;
+    }
+    return undefined;
+  };
+  const properties = {};
+  const left = readNumber(indents, "left", "start");
+  const right = readNumber(indents, "right", "end");
+  const firstLine = readNumber(indents, "firstLine");
+  const hanging = readNumber(indents, "hanging");
+  if (left !== undefined) properties.marginLeft = left / 15;
+  if (right !== undefined) properties.marginRight = right / 15;
+  if (firstLine !== undefined) properties.textIndent = firstLine / 15;
+  else if (hanging !== undefined) properties.textIndent = -hanging / 15;
+  if (spacing) {
+    const before = readNumber(spacing, "before");
+    const after = readNumber(spacing, "after");
+    if (before !== undefined) properties.marginTop = before / 15;
+    if (after !== undefined) properties.marginBottom = after / 15;
+  }
+  const alignmentValue = alignment?.getAttributeNS(wordNamespace, "val");
+  if (alignmentValue === "center") properties.textAlign = "center";
+  else if (alignmentValue === "right" || alignmentValue === "end") properties.textAlign = "right";
+  else if (alignmentValue === "both" || alignmentValue === "distribute") properties.textAlign = "justify";
+  else if (alignmentValue === "left" || alignmentValue === "start") properties.textAlign = "left";
+  return properties;
+}
+
+function mergeWordParagraphProperties(base, override) {
+  return base || override ? { ...base, ...override } : {};
+}
+
+function applyWordParagraphProperties(element, properties) {
+  for (const name of ["marginLeft", "marginRight", "textIndent", "marginTop", "marginBottom"]) {
+    if (Number.isFinite(properties[name])) element.style[name] = `${properties[name]}px`;
+  }
+  if (properties.textAlign) element.style.textAlign = properties.textAlign;
+}
+
+function applyWordTableLayout(wordDocument, editor, wordNamespace) {
+  const wordTables = Array.from(wordDocument.getElementsByTagNameNS(wordNamespace, "tbl"));
+  const previewTables = Array.from(editor.querySelectorAll("table"));
+
+  previewTables.forEach((table, index) => {
+    const wordTable = wordTables[index];
+    if (!wordTable) return;
+    const grid = Array.from(wordTable.children)
+      .find((child) => child.localName === "tblGrid");
+    const columnWidths = grid
+      ? Array.from(grid.children)
+        .filter((column) => column.localName === "gridCol")
+        .map((column) => Number.parseFloat(column.getAttributeNS(wordNamespace, "w")))
+      : [];
+    const totalWidth = columnWidths.reduce((sum, width) => sum + (Number.isFinite(width) ? width : 0), 0);
+    if (totalWidth <= 0) return;
+
+    let columns = table.querySelector(":scope > colgroup");
+    if (!columns) {
+      columns = document.createElement("colgroup");
+      table.insertBefore(columns, table.firstChild);
+    }
+    columns.replaceChildren(...columnWidths.map((width) => {
+      const column = document.createElement("col");
+      if (Number.isFinite(width) && width > 0) {
+        column.style.width = `${(width / totalWidth) * 100}%`;
+      }
+      return column;
+    }));
+  });
+}
+
+function normalizeWordText(value) {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function cleanupPrintDocument() {
+  window.clearTimeout(printCleanupTimer);
+  document.body.classList.remove("printing");
+  printDocument.hidden = true;
+  printDocument.replaceChildren();
+  document.title = "KAI — Document Converter";
+}
+
+function removeTrailingEmptyBlocks(container) {
+  while (container.lastElementChild) {
+    const last = container.lastElementChild;
+    if (last.textContent.trim() || last.querySelector("img, table")) break;
+    if (!["P", "DIV", "BR"].includes(last.tagName)) break;
+    last.remove();
+  }
+}
+
+async function convertWordToWord() {
+  const file = wordWordInput.files?.[0];
+  if (!file || wordWordConvertButton.disabled) return;
+  wordWordConvertButton.disabled = true;
+  wordWordConvertButton.textContent = wordWordPreviewReady ? "Creating Word file…" : "Loading preview…";
+  wordWordStatus.textContent = "";
+  wordWordStatus.classList.remove("is-success");
+
+  try {
+    if (!window.mammoth) throw new Error("The Word conversion library could not load. Check your internet connection and reload.");
+    if (!wordWordPreviewReady) {
+      const result = await window.mammoth.convertToHtml({
+        arrayBuffer: await file.arrayBuffer()
+      });
+      const previewNodes = sanitizeWordPreview(result.value);
+      wordWordEditor.replaceChildren(...previewNodes);
+      await applyWordParagraphLayout(file, wordWordEditor);
+      removeTrailingEmptyBlocks(wordWordEditor);
+      if (!wordWordEditor.textContent.trim() && !wordWordEditor.querySelector("img, table")) {
+        throw new Error("No editable content was found in this Word document.");
+      }
+
+      wordWordPreviewReady = true;
+      wordWordPreviewWrap.hidden = false;
+      wordWordConvertButton.innerHTML = 'Download edited Word file <span aria-hidden="true">→</span>';
+      wordWordStatus.classList.add("is-success");
+      wordWordStatus.textContent = result.messages.length
+        ? "Preview ready. Edit the document above, then download. Some original Word formatting may differ."
+        : "Preview ready. Edit the document above, then download the updated Word file.";
+      wordWordPreviewWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    const sections = await createWordSectionsFromPreview(wordWordEditor, false);
+    if (sections.length === 0) throw new Error("The preview is empty. Add content before creating a Word file.");
+    const documentFile = new window.docx.Document({ sections });
+    const blob = await window.docx.Packer.toBlob(documentFile);
+    const outputName = `${file.name.replace(/\.docx$/i, "")}-edited.docx`;
+    downloadBlob(blob, outputName);
+    wordWordStatus.classList.add("is-success");
+    wordWordStatus.textContent = `Downloaded ${outputName} with your edits.`;
+  } catch (error) {
+    wordWordStatus.textContent = error instanceof Error
+      ? `Could not create the Word document: ${error.message}`
+      : "Could not create the Word document. Please check the file and try again.";
+  } finally {
+    wordWordConvertButton.disabled = !wordWordInput.files?.[0];
+    wordWordConvertButton.innerHTML = wordWordPreviewReady
+      ? 'Download edited Word file <span aria-hidden="true">→</span>'
+      : 'Preview Word document <span aria-hidden="true">→</span>';
+  }
+}
+
+async function convertPdfToWord() {
+  const file = pdfInput.files?.[0];
+  if (!file || pdfConvertButton.disabled) return;
+  pdfConvertButton.disabled = true;
+  pdfConvertButton.textContent = pdfPreviewReady ? "Creating Word file…" : "Preparing preview…";
+  pdfStatus.textContent = "";
+  pdfStatus.classList.remove("is-success");
+
+  try {
+    if (!window.docx) throw new Error("The Word export library could not load. Check your internet connection and reload.");
+    if (!pdfPreviewReady) {
+      resetPdfPreview();
+      pdfPreviewMode = document.querySelector('input[name="pdf-output"]:checked').value;
+      const pdfjs = await loadPdfJs();
+      const pdfDocument = await pdfjs.getDocument({
+        data: new Uint8Array(await file.arrayBuffer())
+      }).promise;
+      try {
+        const result = await buildPdfPreview(pdfDocument, pdfPreviewMode);
+        if (result.pages === 0) {
+          throw new Error("No nonblank pages could be previewed in this PDF.");
+        }
+        pdfPreviewReady = true;
+        pdfPreviewWrap.hidden = false;
+        pdfPreviewNote.textContent = pdfPreviewMode === "visual"
+          ? "Page images preserve the original look. Edit text around them or remove a page; text inside an image is not editable."
+          : "Edit the extracted text. Scanned pages require OCR and are not included in this mode.";
+        pdfConvertButton.innerHTML = 'Download edited Word file <span aria-hidden="true">→</span>';
+        pdfStatus.classList.add("is-success");
+        const skipped = result.skipped ? ` ${result.skipped} blank or text-free page(s) were skipped.` : "";
+        pdfStatus.textContent = pdfPreviewMode === "visual"
+          ? `Preview ready with ${result.pages} page(s). Images preserve appearance; you can edit surrounding text or remove pages.${skipped}`
+          : `Preview ready with ${result.pages} editable page(s). Edit the text above before downloading.${result.scanned ? ` ${result.scanned} scanned or text-free page(s) were skipped.` : ""}`;
+        pdfPreviewWrap.scrollIntoView({ behavior: "smooth", block: "center" });
+      } finally {
+        await pdfDocument.destroy();
+      }
+      return;
+    }
+
+    const sections = await createWordSectionsFromPreview(pdfEditor, pdfPreviewMode === "visual");
+    if (sections.length === 0) throw new Error("The preview is empty. Add content before creating a Word file.");
+    const documentFile = new window.docx.Document({ sections });
+    const blob = await window.docx.Packer.toBlob(documentFile);
+    const outputName = `${file.name.replace(/\.pdf$/i, "")}.docx`;
+    downloadBlob(blob, outputName);
+    pdfStatus.classList.add("is-success");
+    pdfStatus.textContent = `Downloaded ${outputName} with your preview edits.`;
+  } catch (error) {
+    if (!pdfPreviewReady) resetPdfPreview();
+    pdfStatus.textContent = error instanceof Error
+      ? `Could not convert this PDF: ${error.message}`
+      : "Could not convert this PDF. Please check the file and try again.";
+  } finally {
+    pdfConvertButton.disabled = !pdfInput.files?.[0];
+    pdfConvertButton.innerHTML = pdfPreviewReady
+      ? 'Download edited Word file <span aria-hidden="true">→</span>'
+      : 'Preview PDF conversion <span aria-hidden="true">→</span>';
+  }
+}
+
+function resetPdfPreview() {
+  pdfPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+  pdfPreviewUrls = [];
+  pdfPreviewReady = false;
+  resetSignatureOptions(pdfEditor);
+  pdfEditor.replaceChildren();
+  pdfPreviewWrap.hidden = true;
+}
+
+async function loadPdfJs() {
+  if (!pdfJsPromise) {
+    pdfJsPromise = import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs")
+      .then((pdfjs) => {
+        pdfjs.GlobalWorkerOptions.workerSrc =
+          "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+        return pdfjs;
+      });
+  }
+  return pdfJsPromise;
+}
+
+function extractPdfLines(items) {
+  const textItems = items
+    .filter((item) => typeof item.str === "string" && item.str.trim())
+    .map((item) => {
+      const fontSize = Math.hypot(item.transform[2], item.transform[3]) || item.height || 11;
+      return {
+        text: item.str,
+        x: item.transform[4],
+        y: item.transform[5],
+        width: Number.isFinite(item.width) ? item.width : item.str.length * fontSize * 0.5,
+        fontSize
+      };
+    })
+    .sort((left, right) => right.y - left.y || left.x - right.x);
+
+  const lines = [];
+  for (const item of textItems) {
+    const previous = lines[lines.length - 1];
+    const baselineTolerance = Math.max(2, Math.min(5, item.fontSize * 0.35));
+    if (!previous || Math.abs(previous.y - item.y) > baselineTolerance) {
+      lines.push({ text: item.text, y: item.y, endX: item.x + item.width, fontSize: item.fontSize });
+      continue;
+    }
+
+    if (item.x - previous.endX > item.fontSize * 0.18
+      && !previous.text.endsWith(" ") && !item.text.startsWith(" ")) {
+      previous.text += " ";
+    }
+    previous.text += item.text;
+    previous.endX = Math.max(previous.endX, item.x + item.width);
+    previous.fontSize = Math.max(previous.fontSize, item.fontSize);
+  }
+  return lines.filter((line) => line.text.trim());
+}
+
+async function buildPdfPreview(pdfDocument, mode) {
+  let pages = 0;
+  let skipped = 0;
+  let scanned = 0;
+  for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
+    pdfStatus.textContent = `${mode === "visual" ? "Rendering" : "Extracting"} page ${pageNumber} of ${pdfDocument.numPages}…`;
+    const page = await pdfDocument.getPage(pageNumber);
+    const landscape = page.view[2] - page.view[0] > page.view[3] - page.view[1];
+    const pageElement = document.createElement("div");
+    pageElement.className = "document-page";
+    pageElement.contentEditable = "true";
+    pageElement.dataset.landscape = String(landscape);
+    pageElement.setAttribute("aria-label", `Editable page ${pageNumber}`);
+
+    if (mode === "visual") {
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(2, 1800 / Math.max(baseViewport.width, baseViewport.height));
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) throw new Error(`Could not render PDF page ${pageNumber}.`);
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: context, viewport }).promise;
+      if (isBlankPage(context, canvas.width, canvas.height)) {
+        canvas.width = 0;
+        canvas.height = 0;
+        skipped += 1;
+        continue;
+      }
+
+      const png = await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error(`Could not prepare PDF page ${pageNumber}.`));
+        }, "image/png");
+      });
+      const image = document.createElement("img");
+      image.src = URL.createObjectURL(png);
+      image.alt = `Page ${pageNumber} from ${pdfInput.files?.[0]?.name ?? "PDF"}`;
+      image.draggable = false;
+      pdfPreviewUrls.push(image.src);
+      pdfPreviewImageData.set(image, new Uint8Array(await png.arrayBuffer()));
+      pageElement.append(image);
+      canvas.width = 0;
+      canvas.height = 0;
+    } else {
+      const content = await page.getTextContent();
+      const lines = extractPdfLines(content.items);
+      if (lines.length === 0) {
+        skipped += 1;
+        scanned += 1;
+        continue;
+      }
+      lines.forEach((line) => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = line.text;
+        paragraph.style.fontSize = `${Math.max(9, Math.min(36, line.fontSize * 1.15))}px`;
+        pageElement.append(paragraph);
+      });
+    }
+
+    if (!pageElement.textContent.trim() && !pageElement.querySelector("img")) {
+      skipped += 1;
+      continue;
+    }
+    pages += 1;
+    pdfEditor.append(pageElement);
+  }
+  return { pages, skipped, scanned };
+}
+
+async function createWordSectionsFromPreview(editor, fullPageImages) {
+  const pages = Array.from(editor.querySelectorAll(":scope > .document-page"));
+  if (pages.length === 0 && (editor.textContent.trim() || editor.querySelector("img, table"))) {
+    pages.push(editor);
+  }
+  const sections = [];
+
+  for (const [pageIndex, page] of pages.entries()) {
+    const landscape = page.dataset.landscape === "true";
+    const children = await createDocxBlocks(page, landscape);
+    if (children.length === 0) continue;
+    sections.push({
+      properties: { page: a4PageProperties(landscape, fullPageImages) },
+      children
+    });
+  }
+  return sections;
+}
+
+async function createDocxBlocks(container, landscape = container.dataset.landscape === "true") {
+  const blocks = [];
+  for (const node of container.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (node.textContent.trim()) {
+        blocks.push(new window.docx.Paragraph({
+          children: [new window.docx.TextRun({ text: node.textContent.trim() })]
+        }));
+      }
+      continue;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    const tag = node.tagName;
+    if (node.classList.contains("signature-pad")) continue;
+    if (tag === "TABLE") {
+      const table = await createDocxTable(node, landscape);
+      if (table) blocks.push(table);
+      continue;
+    }
+    if (tag === "IMG") {
+      const image = await createDocxImage(node, container.dataset.landscape === "true");
+      if (image) blocks.push(new window.docx.Paragraph({
+        children: [image],
+        alignment: window.docx.AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 }
+      }));
+      continue;
+    }
+    if (["DIV", "UL", "OL", "COLGROUP", "TBODY", "THEAD", "TR"].includes(tag)) {
+      if (tag === "DIV" && !node.textContent.trim() && !node.querySelector("img")) continue;
+      blocks.push(...await createDocxBlocks(node, landscape));
+      continue;
+    }
+
+    const isHeading = /^H[1-6]$/.test(tag);
+    const importedFontSize = Number.parseFloat(node.style?.fontSize ?? "");
+    const fontSize = isHeading
+      ? Math.max(26, 40 - Number(tag[1]) * 3)
+      : Number.isFinite(importedFontSize)
+        ? Math.max(12, Math.min(72, Math.round(importedFontSize * 1.5)))
+        : undefined;
+    const runs = await createDocxRuns(node.childNodes, { fontSize }, landscape);
+    if (runs.length === 0) continue;
+    const paragraphOptions = {
+      children: runs,
+      spacing: { after: isHeading ? 120 : 80 },
+      ...(tag === "LI" ? { bullet: { indent: 360 } } : {})
+    };
+    const indent = {};
+    for (const [cssProperty, docxProperty] of [
+      ["marginLeft", "left"],
+      ["marginRight", "right"]
+    ]) {
+      const value = Number.parseFloat(node.style?.[cssProperty] ?? "");
+      if (Number.isFinite(value)) indent[docxProperty] = Math.round(value * 15);
+    }
+    const firstLineIndent = Number.parseFloat(node.style?.textIndent ?? "");
+    if (Number.isFinite(firstLineIndent)) {
+      if (firstLineIndent < 0) indent.hanging = Math.round(Math.abs(firstLineIndent) * 15);
+      else indent.firstLine = Math.round(firstLineIndent * 15);
+    }
+    if (Object.keys(indent).length) paragraphOptions.indent = indent;
+    const alignment = {
+      left: window.docx.AlignmentType.LEFT,
+      right: window.docx.AlignmentType.RIGHT,
+      center: window.docx.AlignmentType.CENTER,
+      justify: window.docx.AlignmentType.JUSTIFIED
+    }[node.style?.textAlign];
+    if (alignment) paragraphOptions.alignment = alignment;
+    const paragraph = new window.docx.Paragraph(paragraphOptions);
+    blocks.push(paragraph);
+  }
+  return blocks;
+}
+
+async function createDocxTable(element, landscape) {
+  const rows = Array.from(element.querySelectorAll("tr"))
+    .filter((row) => row.closest("table") === element);
+  if (rows.length === 0) return null;
+  const columnPercentages = Array.from(element.querySelectorAll(":scope > colgroup > col"))
+    .map((column) => Number.parseFloat(column.style.width ?? ""));
+  const contentWidth = landscape ? 16838 : 10206;
+  const tableRows = [];
+  for (const row of rows) {
+    const cells = Array.from(row.children).filter((cell) =>
+      cell.tagName === "TD" || cell.tagName === "TH");
+    const tableCells = [];
+    let columnIndex = 0;
+    for (const cell of cells) {
+      const children = await createDocxBlocks(cell, landscape);
+      const columnSpan = Math.max(1, Number.parseInt(cell.getAttribute("colspan") ?? "", 10) || 1);
+      const rowSpan = Math.max(1, Number.parseInt(cell.getAttribute("rowspan") ?? "", 10) || 1);
+      const widthPercentage = columnPercentages
+        .slice(columnIndex, columnIndex + columnSpan)
+        .reduce((sum, percentage) => sum + (Number.isFinite(percentage) ? percentage : 0), 0);
+      tableCells.push(new window.docx.TableCell({
+        children: children.length ? children : [new window.docx.Paragraph({ children: [] })],
+        ...(cell.tagName === "TH" ? { shading: { fill: "EAF3F1" } } : {}),
+        ...(columnSpan > 1 ? { columnSpan } : {}),
+        ...(rowSpan > 1 ? { rowSpan } : {}),
+        ...(widthPercentage > 0
+          ? {
+            width: {
+              size: Math.round(contentWidth * widthPercentage / 100),
+              type: window.docx.WidthType.DXA
+            }
+          }
+          : {})
+      }));
+      columnIndex += columnSpan;
+    }
+    if (tableCells.length) tableRows.push(new window.docx.TableRow({ children: tableCells }));
+  }
+  if (tableRows.length === 0) return null;
+
+  const border = {
+    style: window.docx.BorderStyle.SINGLE,
+    size: 4,
+    color: "BDCFCC"
+  };
+  return new window.docx.Table({
+    rows: tableRows,
+    width: { size: 100, type: window.docx.WidthType.PERCENTAGE },
+    borders: {
+      top: border,
+      bottom: border,
+      left: border,
+      right: border,
+      insideHorizontal: border,
+      insideVertical: border
+    }
+  });
+}
+
+async function createDocxRuns(nodes, formatting = {}, landscape = false) {
+  const runs = [];
+  for (const node of nodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (node.textContent) {
+        runs.push(new window.docx.TextRun({
+          text: node.textContent,
+          font: "Arial",
+          ...(formatting.bold ? { bold: true } : {}),
+          ...(formatting.italics ? { italics: true } : {}),
+          ...(formatting.underline ? { underline: {} } : {}),
+          ...(formatting.strike ? { strike: true } : {}),
+          ...(formatting.fontSize ? { size: formatting.fontSize } : {})
+        }));
+      }
+      continue;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    if (node.tagName === "IMG") {
+      const image = await createDocxImage(node, landscape);
+      if (image) runs.push(image);
+      continue;
+    }
+    if (node.tagName === "BR") {
+      runs.push(new window.docx.TextRun({ break: 1 }));
+      continue;
+    }
+    const nextFormatting = {
+      ...formatting,
+      bold: formatting.bold || node.tagName === "B" || node.tagName === "STRONG",
+      italics: formatting.italics || node.tagName === "I" || node.tagName === "EM",
+      underline: formatting.underline || node.tagName === "U",
+      strike: formatting.strike || node.tagName === "S" || node.tagName === "DEL"
+    };
+    runs.push(...await createDocxRuns(node.childNodes, nextFormatting, landscape));
+  }
+  return runs;
+}
+
+async function createDocxImage(element, landscape) {
+  if (!element.naturalWidth) await element.decode();
+  const data = pdfPreviewImageData.get(element)
+    ?? new Uint8Array(await (await fetch(element.src)).arrayBuffer());
+  if (data.length === 0) return null;
+  const isSignature = element.classList.contains("document-signature");
+  const maxWidth = isSignature ? 270 : landscape ? 1050 : 720;
+  const maxHeight = isSignature ? 78 : landscape ? 720 : 1050;
+  const scale = Math.min(1, maxWidth / element.naturalWidth, maxHeight / element.naturalHeight);
+  const width = Math.max(1, isSignature
+    ? Number.parseFloat(element.style.width) || element.naturalWidth * scale
+    : element.naturalWidth * scale);
+  const height = Math.max(1, isSignature
+    ? Number.parseFloat(element.style.height) || element.naturalHeight * scale
+    : element.naturalHeight * scale);
+  const floating = isSignature
+    ? {
+      horizontalPosition: {
+        relative: window.docx.HorizontalPositionRelativeFrom.PAGE,
+        offset: Math.round(
+          (a4PageProperties(landscape).size.width * 635 - width * 9525)
+          * Number(element.dataset.signatureX)
+        )
+      },
+      verticalPosition: {
+        relative: window.docx.VerticalPositionRelativeFrom.PAGE,
+        offset: Math.round(
+          (a4PageProperties(landscape).size.height * 635 - height * 9525)
+          * Number(element.dataset.signatureY)
+        )
+      },
+      wrap: { type: window.docx.TextWrappingType.NONE },
+      allowOverlap: true
+    }
+    : undefined;
+  return new window.docx.ImageRun({
+    data,
+    ...(floating ? { floating } : {}),
+    transformation: {
+      width,
+      height
+    }
+  });
+}
+
+function isBlankPage(context, width, height) {
+  const pixels = context.getImageData(0, 0, width, height).data;
+  for (let index = 0; index < pixels.length; index += 4) {
+    if (pixels[index] < 248 || pixels[index + 1] < 248 || pixels[index + 2] < 248) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function a4PageProperties(landscape, noMargins = false) {
+  return {
+    size: landscape
+      ? { width: 16838, height: 11906 }
+      : { width: 11906, height: 16838 },
+    margin: noMargins
+      ? { top: 0, right: 0, bottom: 0, left: 0 }
+      : { top: 850, right: 850, bottom: 850, left: 850 }
+  };
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

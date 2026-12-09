@@ -4,9 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f7f5f0">
-    <meta name="description" content="Turn the photos on your phone into a PDF with KAI.">
-    <title>KAI — Images to PDF</title>
+    <meta name="description" content="Convert images and documents to and from PDF and Word with KAI.">
+    <title>KAI — Document Converter</title>
     <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -20,12 +23,19 @@
       </header>
 
       <section class="hero" aria-labelledby="page-title">
-        <p class="eyebrow">YOUR PHOTOS, ONE DOCUMENT</p>
-        <h1 id="page-title">Images into <span>PDF.</span></h1>
-        <p class="intro">Pick photos from your gallery. We’ll bring them together into a PDF, right here on your device.</p>
+        <p class="eyebrow">YOUR FILES, YOUR FORMAT</p>
+        <h1 id="page-title">Documents, <span>made simple.</span></h1>
+        <p class="intro">Convert images, Word documents, and PDFs in your browser. Edit document previews before you export.</p>
       </section>
 
-      <section class="workspace" aria-label="Image to PDF converter">
+      <nav class="tool-tabs" aria-label="Choose a conversion" role="tablist">
+        <button id="tab-images" class="tool-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="image-panel" data-panel="image-panel">Images to PDF</button>
+        <button id="tab-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-panel" data-panel="word-panel">Word to PDF</button>
+        <button id="tab-pdf" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-panel" data-panel="pdf-panel">PDF to Word</button>
+        <button id="tab-word-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-word-panel" data-panel="word-word-panel">Word to Word</button>
+      </nav>
+
+      <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images">
         <div class="workspace-heading">
           <div>
             <h2>Your pages</h2>
@@ -46,7 +56,7 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             Choose images
           </button>
-          <span class="format-note">JPG, PNG, GIF, WEBP and more</span>
+          <span class="format-note">JPG files keep their original quality when possible</span>
         </div>
 
         <div id="image-list" class="image-list" aria-live="polite"></div>
@@ -63,13 +73,20 @@
             <small>Trim the background around your pages</small>
           </span>
         </label>
+        <label class="crop-option optimize-option" for="optimize-size">
+          <input id="optimize-size" type="checkbox" checked>
+          <span class="crop-option-copy">
+            <strong>Optimize file size</strong>
+            <small>Best-effort lossless compression · no size, resolution, or quality limit</small>
+          </span>
+        </label>
 
         <div class="workspace-footer">
           <div class="page-setting">
             <span class="setting-icon" aria-hidden="true">
               <svg viewBox="0 0 20 20" fill="none"><path d="M5 2.8h7l3 3v11.4H5V2.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2.8v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
             </span>
-            <span><strong>A4 portrait PDF</strong><small>One image per page</small></span>
+            <span><strong>A4 portrait PDF</strong><small>One clear image per page</small></span>
           </div>
           <button id="create-button" class="create-button" type="button" disabled>
             Create PDF <span aria-hidden="true">→</span>
@@ -78,12 +95,115 @@
         <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
       </section>
 
+      <section id="word-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-word" hidden>
+        <div class="workspace-heading">
+          <div><h2>Word to PDF</h2><p class="image-count">Convert a .docx document to a print-ready A4 PDF.</p></div>
+        </div>
+        <div class="conversion-content">
+          <label class="file-picker" for="word-input">
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <strong id="word-file-name">Choose a Word document</strong>
+            <small>.docx format · Layout is converted for printing</small>
+            <span class="primary-button">Choose .docx file</span>
+          </label>
+          <div id="word-preview-wrap" class="document-preview-wrap" hidden>
+            <div class="preview-heading">
+              <strong>Preview and edit</strong>
+              <span>Tap the document to make changes before converting.</span>
+            </div>
+            <div class="signature-toolbar">
+              <button class="signature-button" type="button" data-signature-for="word-editor">Add signature</button>
+              <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
+            </div>
+            <div id="word-editor" class="document-editor word-editor" contenteditable="true" role="textbox" aria-label="Editable Word document preview" aria-multiline="true" spellcheck="true"></div>
+          </div>
+          <p class="conversion-note">Review and edit your document first. Then choose Save as PDF in your browser’s print dialog.</p>
+          <button id="word-convert-button" class="create-button conversion-button" type="button" disabled>Preview Word document <span aria-hidden="true">→</span></button>
+          <p id="word-status" class="status-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="pdf-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-pdf" hidden>
+        <div class="workspace-heading">
+          <div><h2>PDF to Word</h2><p class="image-count">Create an editable document or preserve page appearance.</p></div>
+        </div>
+        <div class="conversion-content">
+          <label class="file-picker compact-picker" for="pdf-input">
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <strong id="pdf-file-name">Choose a PDF</strong>
+            <small id="pdf-file-info">PDF pages will be processed on this device.</small>
+            <span class="primary-button">Choose PDF file</span>
+          </label>
+          <fieldset class="output-options">
+            <legend>Word document style</legend>
+            <label class="output-option">
+              <input type="radio" name="pdf-output" value="editable" checked>
+              <span><strong>Editable text</strong><small>Extract text into a Word document. Scanned pages need OCR and can’t be edited by this mode.</small></span>
+            </label>
+            <label class="output-option">
+              <input type="radio" name="pdf-output" value="visual">
+              <span><strong>Keep page appearance</strong><small>Place clear, full-page images in Word. Text in the images won’t be editable.</small></span>
+            </label>
+          </fieldset>
+          <div id="pdf-preview-wrap" class="document-preview-wrap" hidden>
+            <div class="preview-heading">
+              <strong>Preview and edit</strong>
+              <span id="pdf-preview-note">Edit the extracted text before downloading the Word file.</span>
+            </div>
+            <div class="signature-toolbar">
+              <button class="signature-button" type="button" data-signature-for="pdf-editor">Add signature</button>
+              <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
+            </div>
+            <div id="pdf-editor" class="document-editor" contenteditable="true" role="textbox" aria-label="Editable PDF conversion preview" aria-multiline="true" spellcheck="true"></div>
+          </div>
+          <button id="pdf-convert-button" class="create-button conversion-button" type="button" disabled>Convert to Word <span aria-hidden="true">→</span></button>
+          <p id="pdf-status" class="status-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="word-word-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-word-word" hidden>
+        <div class="workspace-heading">
+          <div><h2>Word to Word</h2><p class="image-count">Edit a Word document and save your changes as a new .docx file.</p></div>
+        </div>
+        <div class="conversion-content">
+          <label class="file-picker compact-picker" for="word-word-input">
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <strong id="word-word-file-name">Choose a Word document</strong>
+            <small>.docx format · Preview and edit before downloading</small>
+            <span class="primary-button">Choose .docx file</span>
+          </label>
+          <div id="word-word-preview-wrap" class="document-preview-wrap" hidden>
+            <div class="preview-heading">
+              <strong>Preview and edit</strong>
+              <span>Edit the document below, then download your updated Word file.</span>
+            </div>
+            <div class="signature-toolbar">
+              <button class="signature-button" type="button" data-signature-for="word-word-editor">Add signature</button>
+              <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
+            </div>
+            <div id="word-word-editor" class="document-editor word-editor" contenteditable="true" role="textbox" aria-label="Editable Word to Word preview" aria-multiline="true" spellcheck="true"></div>
+          </div>
+          <button id="word-word-convert-button" class="create-button conversion-button" type="button" disabled>Preview Word document <span aria-hidden="true">→</span></button>
+          <p id="word-word-status" class="status-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
       <footer class="footer-note">
         <span class="lock-icon" aria-hidden="true">◈</span>
-        Your images stay on your device. Nothing is uploaded.
+        Your files stay on your device. Nothing is uploaded.
       </footer>
     </main>
 
     <input id="image-input" class="visually-hidden" type="file" accept="image/*" multiple>
+    <input id="word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+    <input id="word-word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+    <input id="pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
+    <div id="print-document" class="print-document" hidden></div>
   </body>
 </html>
