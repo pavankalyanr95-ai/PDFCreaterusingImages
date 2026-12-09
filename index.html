@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f7f5f0">
+    <meta name="description" content="Turn the photos on your phone into a PDF with KAI.">
+    <title>KAI — Images to PDF</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="KAI home">
+          <span class="brand-mark" aria-hidden="true">K</span>
+          <span>KAI</span>
+        </a>
+        <span class="private-note"><span class="privacy-dot"></span> Private by design</span>
+      </header>
+
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">YOUR PHOTOS, ONE DOCUMENT</p>
+        <h1 id="page-title">Images into <span>PDF.</span></h1>
+        <p class="intro">Pick photos from your gallery. We’ll bring them together into a PDF, right here on your device.</p>
+      </section>
+
+      <section class="workspace" aria-label="Image to PDF converter">
+        <div class="workspace-heading">
+          <div>
+            <h2>Your pages</h2>
+            <p id="image-count" class="image-count">No images added yet</p>
+          </div>
+          <button id="clear-button" class="text-button" type="button" hidden>Clear all</button>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <div class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M16 21V7m0 0-5 5m5-5 5 5M7 19v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3>Start with your photos</h3>
+          <p>Choose one or more images from your device’s gallery.</p>
+          <button id="choose-button" class="primary-button" type="button">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Choose images
+          </button>
+          <span class="format-note">JPG, PNG, GIF, WEBP and more</span>
+        </div>
+
+        <div id="image-list" class="image-list" aria-live="polite"></div>
+        <div id="add-more-wrap" class="add-more-wrap" hidden>
+          <button id="add-more-button" class="add-more-button" type="button">
+            <span aria-hidden="true">+</span> Add more images
+          </button>
+        </div>
+
+        <label class="crop-option" for="auto-crop">
+          <input id="auto-crop" type="checkbox" checked>
+          <span class="crop-option-copy">
+            <strong>Auto-crop paper edges</strong>
+            <small>Trim the background around your pages</small>
+          </span>
+        </label>
+
+        <div class="workspace-footer">
+          <div class="page-setting">
+            <span class="setting-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M5 2.8h7l3 3v11.4H5V2.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2.8v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            </span>
+            <span><strong>A4 portrait PDF</strong><small>One image per page</small></span>
+          </div>
+          <button id="create-button" class="create-button" type="button" disabled>
+            Create PDF <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <footer class="footer-note">
+        <span class="lock-icon" aria-hidden="true">◈</span>
+        Your images stay on your device. Nothing is uploaded.
+      </footer>
+    </main>
+
+    <input id="image-input" class="visually-hidden" type="file" accept="image/*" multiple>
+  </body>
+</html>
