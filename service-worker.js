@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "kai-app-shell-v6";
+const CACHE_NAME = "kai-app-shell-v8";
 const APP_SHELL = [
   "./",
   "./index.html",

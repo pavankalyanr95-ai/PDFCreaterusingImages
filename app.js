@@ -12,6 +12,8 @@ const createButton = document.querySelector("#create-button");
 const statusMessage = document.querySelector("#status-message");
 const autoCrop = document.querySelector("#auto-crop");
 const optimizeSize = document.querySelector("#optimize-size");
+const pdfPageSize = document.querySelector("#pdf-page-size");
+const pdfTargetSize = document.querySelector("#pdf-target-size");
 const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
 const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
 const wordInput = document.querySelector("#word-input");
@@ -80,6 +82,12 @@ clearButton.addEventListener("click", () => {
   renderImages();
 });
 createButton.addEventListener("click", createPdf);
+[autoCrop, optimizeSize, pdfPageSize, pdfTargetSize].forEach((control) => {
+  control.addEventListener("change", () => {
+    statusMessage.textContent = "";
+    statusMessage.classList.remove("is-success", "is-warning");
+  });
+});
 
 wordInput.addEventListener("change", () => {
   const file = wordInput.files?.[0];
@@ -474,6 +482,7 @@ async function createPdf() {
   createButton.disabled = true;
   createButton.textContent = "Creating…";
   statusMessage.textContent = "";
+  statusMessage.classList.remove("is-success", "is-warning");
 
   try {
     const pages = [];
@@ -481,7 +490,7 @@ async function createPdf() {
       pages.push(await imageToPdfPage(file, autoCrop.checked, optimizeSize.checked));
     }
 
-    const blob = buildPdf(pages);
+    const blob = buildPdf(pages, pdfPageSize.value);
     const downloadUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = downloadUrl;
@@ -490,6 +499,19 @@ async function createPdf() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    const size = formatBytes(blob.size);
+    const targetBytes = Number(pdfTargetSize.value);
+    if (targetBytes && blob.size > targetBytes) {
+      statusMessage.classList.add("is-warning");
+      statusMessage.textContent =
+        `Created ${size} PDF, above the selected ${pdfTargetSize.selectedOptions[0].textContent} target. ` +
+        "Image quality and original resolution were preserved; meeting the target would require lossy compression.";
+    } else {
+      statusMessage.classList.add("is-success");
+      statusMessage.textContent = targetBytes
+        ? `Created ${size} PDF and met the selected size target. Image quality and original resolution were preserved.`
+        : `Created ${size} ${pdfPageSize.value} PDF. Image quality and original resolution were preserved.`;
+    }
   } catch (error) {
     statusMessage.textContent = error instanceof Error
       ? `Could not create the PDF: ${error.message}`
@@ -817,11 +839,19 @@ function loadImage(file) {
   });
 }
 
-function buildPdf(pages) {
+function buildPdf(pages, paperSize) {
   const encoder = new TextEncoder();
   const chunks = [];
   const offsets = [0];
   let length = 0;
+  const paperDimensions = {
+    A3: [841.89, 1190.55],
+    A4: [595.28, 841.89],
+    A5: [419.53, 595.28],
+    Letter: [612, 792],
+    Legal: [612, 1008]
+  };
+  const [portraitWidth, portraitHeight] = paperDimensions[paperSize] ?? paperDimensions.A4;
 
   const append = (chunk) => {
     chunks.push(chunk);
@@ -844,8 +874,9 @@ function buildPdf(pages) {
     const pageId = 3 + index * 3;
     const contentId = pageId + 1;
     const imageId = pageId + 2;
-    const pageWidth = 595.28;
-    const pageHeight = 841.89;
+    const landscape = page.width > page.height;
+    const pageWidth = landscape ? portraitHeight : portraitWidth;
+    const pageHeight = landscape ? portraitWidth : portraitHeight;
     const scale = Math.min(pageWidth / page.width, pageHeight / page.height);
     const imageWidth = page.width * scale;
     const imageHeight = page.height * scale;

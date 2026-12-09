@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#f7f5f0">
+    <meta name="theme-color" content="#f6f5fb">
     <meta name="description" content="Convert images and documents to and from PDF and Word with KAI.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -68,7 +68,7 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             Choose images
           </button>
-          <span class="format-note">JPG files keep their original quality when possible</span>
+          <span class="format-note">Original image detail is preserved</span>
         </div>
 
         <div id="image-list" class="image-list" aria-live="polite"></div>
@@ -88,8 +88,8 @@
         <label class="crop-option optimize-option" for="optimize-size">
           <input id="optimize-size" type="checkbox" checked>
           <span class="crop-option-copy">
-            <strong>Optimize file size</strong>
-            <small>Best-effort lossless compression · no size, resolution, or quality limit</small>
+            <strong>Lossless optimization</strong>
+            <small>Reduce file size where possible without lowering image quality</small>
           </span>
         </label>
 
@@ -98,7 +98,30 @@
             <span class="setting-icon" aria-hidden="true">
               <svg viewBox="0 0 20 20" fill="none"><path d="M5 2.8h7l3 3v11.4H5V2.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2.8v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
             </span>
-            <span><strong>A4 portrait PDF</strong><small>One clear image per page</small></span>
+            <span><strong>PDF output</strong><small>Images keep their original resolution</small></span>
+          </div>
+          <div class="export-settings">
+            <label class="export-select-control" for="pdf-page-size">
+              <span>Page size</span>
+              <select id="pdf-page-size">
+                <option value="A3">A3</option>
+                <option value="A4" selected>A4</option>
+                <option value="A5">A5</option>
+                <option value="Letter">Letter</option>
+                <option value="Legal">Legal</option>
+              </select>
+            </label>
+            <label class="export-select-control" for="pdf-target-size">
+              <span>Target PDF size</span>
+              <select id="pdf-target-size">
+                <option value="0" selected>No limit</option>
+                <option value="1048576">Up to 1 MB</option>
+                <option value="2097152">Up to 2 MB</option>
+                <option value="5242880">Up to 5 MB</option>
+                <option value="10485760">Up to 10 MB</option>
+              </select>
+              <small>Best effort; image quality is never reduced.</small>
+            </label>
           </div>
           <button id="create-button" class="create-button" type="button" disabled>
             Create PDF <span aria-hidden="true">→</span>
