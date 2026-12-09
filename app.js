@@ -45,7 +45,10 @@ const wordWordPreviewWrap = document.querySelector("#word-word-preview-wrap");
 const wordWordEditor = document.querySelector("#word-word-editor");
 const wordWordConvertButton = document.querySelector("#word-word-convert-button");
 const wordWordStatus = document.querySelector("#word-word-status");
+const wordEditStatus = document.querySelector("#word-edit-status");
 let wordWordPreviewReady = false;
+let savedWordSelection;
+let ocrWorkerActive = false;
 
 toolTabs.forEach((tab, index) => {
   tab.addEventListener("click", () => selectTool(tab));
@@ -102,6 +105,27 @@ wordWordInput.addEventListener("change", () => {
   wordWordStatus.classList.remove("is-success");
 });
 wordWordConvertButton.addEventListener("click", convertWordToWord);
+wordWordEditor.addEventListener("keyup", rememberWordSelection);
+wordWordEditor.addEventListener("mouseup", rememberWordSelection);
+document.querySelectorAll("[data-word-command]").forEach((control) => {
+  control.addEventListener("mousedown", (event) => {
+    rememberWordSelection();
+    if (control.tagName !== "SELECT") event.preventDefault();
+  });
+  const eventName = control.tagName === "SELECT" ? "change" : "click";
+  control.addEventListener(eventName, () =>
+    applyWordFormatting(control.dataset.wordCommand, control.value));
+});
+document.querySelector("#word-font-size").addEventListener("change", (event) => {
+  applyWordFontSize(event.currentTarget.value);
+});
+document.querySelector("#word-font-size").addEventListener("mousedown", rememberWordSelection);
+document.querySelector("#word-text-color").addEventListener("mousedown", rememberWordSelection);
+document.querySelector("#word-text-color").addEventListener("input", (event) => {
+  applyWordFormatting("foreColor", event.currentTarget.value);
+});
+document.querySelector("#word-replace-button").addEventListener("click", replaceWordText);
+document.addEventListener("selectionchange", rememberWordSelection);
 pdfInput.addEventListener("change", () => {
   const file = pdfInput.files?.[0];
   pdfFileName.textContent = file?.name ?? "Choose a PDF";
@@ -1144,6 +1168,24 @@ function removeTrailingEmptyBlocks(container) {
   }
 }
 
+function createDocxDocument(sections) {
+  return new window.docx.Document({
+    sections,
+    numbering: {
+      config: [{
+        reference: "kai-numbered-list",
+        levels: [{
+          level: 0,
+          format: window.docx.LevelFormat.DECIMAL,
+          text: "%1.",
+          alignment: window.docx.AlignmentType.LEFT,
+          style: { paragraph: { indent: { left: 720, hanging: 260 } } }
+        }]
+      }]
+    }
+  });
+}
+
 async function convertWordToWord() {
   const file = wordWordInput.files?.[0];
   if (!file || wordWordConvertButton.disabled) return;
@@ -1167,6 +1209,7 @@ async function convertWordToWord() {
       }
 
       wordWordPreviewReady = true;
+      wordEditStatus.textContent = "";
       wordWordPreviewWrap.hidden = false;
       wordWordConvertButton.innerHTML = 'Download edited Word file <span aria-hidden="true">→</span>';
       wordWordStatus.classList.add("is-success");
@@ -1179,7 +1222,7 @@ async function convertWordToWord() {
 
     const sections = await createWordSectionsFromPreview(wordWordEditor, false);
     if (sections.length === 0) throw new Error("The preview is empty. Add content before creating a Word file.");
-    const documentFile = new window.docx.Document({ sections });
+    const documentFile = createDocxDocument(sections);
     const blob = await window.docx.Packer.toBlob(documentFile);
     const outputName = `${file.name.replace(/\.docx$/i, "")}-edited.docx`;
     downloadBlob(blob, outputName);
@@ -1195,6 +1238,67 @@ async function convertWordToWord() {
       ? 'Download edited Word file <span aria-hidden="true">→</span>'
       : 'Preview Word document <span aria-hidden="true">→</span>';
   }
+}
+
+function rememberWordSelection() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !wordWordEditor.contains(selection.anchorNode)) return;
+  savedWordSelection = selection.getRangeAt(0).cloneRange();
+}
+
+function restoreWordSelection() {
+  wordWordEditor.focus();
+  if (!savedWordSelection || !wordWordEditor.contains(savedWordSelection.commonAncestorContainer)) return;
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(savedWordSelection);
+}
+
+function applyWordFormatting(command, value) {
+  if (!wordWordPreviewReady) return;
+  restoreWordSelection();
+  document.execCommand(command, false, value || null);
+  rememberWordSelection();
+  wordEditStatus.textContent = "Formatting applied.";
+}
+
+function applyWordFontSize(value) {
+  if (!wordWordPreviewReady) return;
+  restoreWordSelection();
+  document.execCommand("fontSize", false, "7");
+  wordWordEditor.querySelectorAll('font[size="7"]').forEach((font) => {
+    const span = document.createElement("span");
+    span.style.fontSize = `${Number(value)}px`;
+    span.append(...font.childNodes);
+    font.replaceWith(span);
+  });
+  rememberWordSelection();
+  wordEditStatus.textContent = `Text size set to ${value} px.`;
+}
+
+function replaceWordText() {
+  if (!wordWordPreviewReady) return;
+  const find = document.querySelector("#word-find-text").value;
+  const replacement = document.querySelector("#word-replace-text").value;
+  if (!find) {
+    wordEditStatus.textContent = "Enter text to find.";
+    return;
+  }
+  const escaped = find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const matcher = new RegExp(escaped, "gi");
+  const textNodes = document.createTreeWalker(wordWordEditor, NodeFilter.SHOW_TEXT);
+  let count = 0;
+  let node;
+  while ((node = textNodes.nextNode())) {
+    if (node.parentElement?.closest(".signature-pad")) continue;
+    node.nodeValue = node.nodeValue.replace(matcher, () => {
+      count += 1;
+      return replacement;
+    });
+  }
+  wordEditStatus.textContent = count
+    ? `Replaced ${count} occurrence${count === 1 ? "" : "s"}.`
+    : "No matching text was found.";
 }
 
 async function convertPdfToWord() {
@@ -1223,15 +1327,23 @@ async function convertPdfToWord() {
         pdfPreviewWrap.hidden = false;
         pdfPreviewNote.textContent = pdfPreviewMode === "visual"
           ? "Page images preserve the original look. Edit text around them or remove a page; text inside an image is not editable."
-          : "Edit the extracted text. Scanned pages require OCR and are not included in this mode.";
+          : pdfPreviewMode === "ocr"
+            ? "OCR text is editable. Check names, numbers, and formatting against the original scan before exporting."
+            : "Edit the extracted text. Scanned pages require OCR and are not included in this mode.";
         pdfConvertButton.innerHTML = 'Download edited Word file <span aria-hidden="true">→</span>';
         pdfStatus.classList.add("is-success");
         const skipped = result.skipped ? ` ${result.skipped} blank or text-free page(s) were skipped.` : "";
         pdfStatus.textContent = pdfPreviewMode === "visual"
           ? `Preview ready with ${result.pages} page(s). Images preserve appearance; you can edit surrounding text or remove pages.${skipped}`
+          : pdfPreviewMode === "ocr"
+            ? `OCR complete: recognized text on ${result.pages} page(s). Review the result before downloading.${skipped}`
           : `Preview ready with ${result.pages} editable page(s). Edit the text above before downloading.${result.scanned ? ` ${result.scanned} scanned or text-free page(s) were skipped.` : ""}`;
         pdfPreviewWrap.scrollIntoView({ behavior: "smooth", block: "center" });
       } finally {
+        if (pdfPreviewMode === "ocr" && window.KaiOcr) {
+          await window.KaiOcr.dispose();
+          ocrWorkerActive = false;
+        }
         await pdfDocument.destroy();
       }
       return;
@@ -1239,7 +1351,7 @@ async function convertPdfToWord() {
 
     const sections = await createWordSectionsFromPreview(pdfEditor, pdfPreviewMode === "visual");
     if (sections.length === 0) throw new Error("The preview is empty. Add content before creating a Word file.");
-    const documentFile = new window.docx.Document({ sections });
+    const documentFile = createDocxDocument(sections);
     const blob = await window.docx.Packer.toBlob(documentFile);
     const outputName = `${file.name.replace(/\.pdf$/i, "")}.docx`;
     downloadBlob(blob, outputName);
@@ -1362,6 +1474,41 @@ async function buildPdfPreview(pdfDocument, mode) {
       pageElement.append(image);
       canvas.width = 0;
       canvas.height = 0;
+    } else if (mode === "ocr") {
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(2.5, 2200 / Math.max(baseViewport.width, baseViewport.height));
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) throw new Error(`Could not render PDF page ${pageNumber} for OCR.`);
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: context, viewport }).promise;
+      if (!window.KaiOcr) throw new Error("The OCR module could not load. Reload the page and try again.");
+      ocrWorkerActive = true;
+      const result = await window.KaiOcr.recognize(canvas, (progress) => {
+        if (progress.status === "recognizing text") {
+          const percent = Math.round(progress.progress * 100);
+          pdfStatus.textContent = `Recognizing page ${pageNumber} of ${pdfDocument.numPages} (${percent}%)…`;
+        } else {
+          pdfStatus.textContent = `Preparing OCR for page ${pageNumber} of ${pdfDocument.numPages}…`;
+        }
+      });
+      const recognizedText = result.text.trim();
+      if (!recognizedText) {
+        skipped += 1;
+        scanned += 1;
+      } else {
+        recognizedText.split(/\n+/).map((line) => line.trim()).filter(Boolean).forEach((line) => {
+          const paragraph = document.createElement("p");
+          paragraph.textContent = line;
+          pageElement.append(paragraph);
+        });
+      }
+      canvas.width = 0;
+      canvas.height = 0;
     } else {
       const content = await page.getTextContent();
       const lines = extractPdfLines(content.items);
@@ -1421,6 +1568,11 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
     if (node.nodeType !== Node.ELEMENT_NODE) continue;
     const tag = node.tagName;
     if (node.classList.contains("signature-pad")) continue;
+    if (tag === "DIV" && node.style.textAlign) {
+      node.querySelectorAll("p, h1, h2, h3, h4, h5, h6").forEach((paragraph) => {
+        if (!paragraph.style.textAlign) paragraph.style.textAlign = node.style.textAlign;
+      });
+    }
     if (tag === "TABLE") {
       const table = await createDocxTable(node, landscape);
       if (table) blocks.push(table);
@@ -1453,7 +1605,9 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
     const paragraphOptions = {
       children: runs,
       spacing: { after: isHeading ? 120 : 80 },
-      ...(tag === "LI" ? { bullet: { indent: 360 } } : {})
+      ...(tag === "LI" && node.closest("ol")
+        ? { numbering: { reference: "kai-numbered-list", level: 0 } }
+        : tag === "LI" ? { bullet: { indent: 360 } } : {})
     };
     const indent = {};
     for (const [cssProperty, docxProperty] of [
@@ -1548,12 +1702,13 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
       if (node.textContent) {
         runs.push(new window.docx.TextRun({
           text: node.textContent,
-          font: "Arial",
+          font: formatting.font ?? "Arial",
           ...(formatting.bold ? { bold: true } : {}),
           ...(formatting.italics ? { italics: true } : {}),
           ...(formatting.underline ? { underline: {} } : {}),
           ...(formatting.strike ? { strike: true } : {}),
-          ...(formatting.fontSize ? { size: formatting.fontSize } : {})
+          ...(formatting.fontSize ? { size: formatting.fontSize } : {}),
+          ...(formatting.color ? { color: formatting.color } : {})
         }));
       }
       continue;
@@ -1570,14 +1725,37 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
     }
     const nextFormatting = {
       ...formatting,
+      font: formatting.font || docxFontFamily(node),
       bold: formatting.bold || node.tagName === "B" || node.tagName === "STRONG",
       italics: formatting.italics || node.tagName === "I" || node.tagName === "EM",
       underline: formatting.underline || node.tagName === "U",
-      strike: formatting.strike || node.tagName === "S" || node.tagName === "DEL"
+      strike: formatting.strike || node.tagName === "S" || node.tagName === "DEL",
+      fontSize: formatting.fontSize || docxFontSize(node),
+      color: formatting.color || docxTextColor(node)
     };
     runs.push(...await createDocxRuns(node.childNodes, nextFormatting, landscape));
   }
   return runs;
+}
+
+function docxFontSize(element) {
+  const pixels = Number.parseFloat(element.style?.fontSize ?? "");
+  return Number.isFinite(pixels) ? Math.max(12, Math.min(108, Math.round(pixels * 1.5))) : undefined;
+}
+
+function docxFontFamily(element) {
+  const family = element.style?.fontFamily?.split(",")[0]?.replace(/["']/g, "").trim();
+  return family || undefined;
+}
+
+function docxTextColor(element) {
+  const color = element.style?.color;
+  if (!color) return undefined;
+  const hex = color.match(/^#([0-9a-f]{6})$/i);
+  if (hex) return hex[1].toUpperCase();
+  const rgb = color.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (!rgb) return undefined;
+  return rgb.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
 async function createDocxImage(element, landscape) {

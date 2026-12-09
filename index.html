@@ -18,6 +18,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="app.js" defer></script>
     <script src="pdf-tools.js" defer></script>
+    <script src="ocr.js" defer></script>
     <script src="pwa.js" defer></script>
   </head>
   <body>
@@ -159,6 +160,10 @@
               <input type="radio" name="pdf-output" value="visual">
               <span><strong>Keep page appearance</strong><small>Place clear, full-page images in Word. Text in the images won’t be editable.</small></span>
             </label>
+            <label class="output-option">
+              <input type="radio" name="pdf-output" value="ocr">
+              <span><strong>OCR scanned pages</strong><small>Recognize printed English text from scanned pages and create an editable Word preview. OCR runs on this device.</small></span>
+            </label>
           </fieldset>
           <div id="pdf-preview-wrap" class="document-preview-wrap" hidden>
             <div class="preview-heading">
@@ -193,6 +198,51 @@
             <div class="preview-heading">
               <strong>Preview and edit</strong>
               <span>Edit the document below, then download your updated Word file.</span>
+            </div>
+            <div class="word-edit-toolbar" role="toolbar" aria-label="Word document formatting">
+              <button class="word-format-button" type="button" data-word-command="bold" aria-label="Bold"><strong>B</strong></button>
+              <button class="word-format-button" type="button" data-word-command="italic" aria-label="Italic"><em>I</em></button>
+              <button class="word-format-button" type="button" data-word-command="underline" aria-label="Underline"><u>U</u></button>
+              <button class="word-format-button" type="button" data-word-command="insertUnorderedList" aria-label="Bulleted list">• List</button>
+              <button class="word-format-button" type="button" data-word-command="insertOrderedList" aria-label="Numbered list">1. List</button>
+              <label class="word-format-control">Paragraph
+                <select data-word-command="formatBlock" aria-label="Paragraph style">
+                  <option value="P">Normal</option>
+                  <option value="H1">Heading 1</option>
+                  <option value="H2">Heading 2</option>
+                  <option value="H3">Heading 3</option>
+                </select>
+              </label>
+              <label class="word-format-control">Font
+                <select data-word-command="fontName" aria-label="Font family">
+                  <option value="Arial">Arial</option>
+                  <option value="Calibri">Calibri</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Times New Roman">Times New Roman</option>
+                </select>
+              </label>
+              <label class="word-format-control">Text size
+                <select id="word-font-size" aria-label="Text size">
+                  <option value="12">12 px</option>
+                  <option value="14">14 px</option>
+                  <option value="16" selected>16 px</option>
+                  <option value="20">20 px</option>
+                  <option value="24">24 px</option>
+                  <option value="32">32 px</option>
+                </select>
+              </label>
+              <label class="word-format-control word-color-control">Text color
+                <input id="word-text-color" type="color" value="#172f3b" aria-label="Text color">
+              </label>
+              <button class="word-format-button" type="button" data-word-command="justifyLeft" aria-label="Align left">Left</button>
+              <button class="word-format-button" type="button" data-word-command="justifyCenter" aria-label="Center align">Center</button>
+              <button class="word-format-button" type="button" data-word-command="justifyRight" aria-label="Align right">Right</button>
+            </div>
+            <div class="word-find-replace">
+              <label>Find <input id="word-find-text" type="search" placeholder="Text to find"></label>
+              <label>Replace with <input id="word-replace-text" type="text" placeholder="Replacement"></label>
+              <button id="word-replace-button" class="signature-button" type="button">Replace all</button>
+              <span id="word-edit-status" role="status" aria-live="polite"></span>
             </div>
             <div class="signature-toolbar">
               <button class="signature-button" type="button" data-signature-for="word-word-editor">Add signature</button>

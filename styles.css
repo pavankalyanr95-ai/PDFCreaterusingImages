@@ -30,9 +30,10 @@ button { font: inherit; }
 button:focus-visible, a:focus-visible { outline: 3px solid #67b9ad; outline-offset: 3px; }
 
 .app-shell {
-  width: min(100% - 48px, 760px);
+  width: 100%;
+  min-height: 100vh;
   margin: 0 auto;
-  padding: 28px 0 34px;
+  padding: 28px clamp(16px, 3vw, 48px) 34px;
 }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; }
@@ -229,6 +230,16 @@ h1 span { color: var(--green); }
 .preview-heading span { color: var(--muted); font-size: 10px; line-height: 1.5; }
 .signature-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 0 0 9px; }
 .signature-toolbar > span { color: var(--muted); font-size: 10px; }
+.word-edit-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; margin: 0 0 9px; padding: 9px; border: 1px solid #dfe9e8; border-radius: 9px; background: #f8fbfa; }
+.word-format-button { min-width: 34px; min-height: 32px; padding: 5px 8px; border: 1px solid #d5e2df; border-radius: 6px; background: white; color: var(--ink); cursor: pointer; font: inherit; font-size: 11px; }
+.word-format-button:hover { border-color: #9dcfc5; background: #f0f8f6; }
+.word-format-control { display: grid; gap: 3px; color: var(--muted); font-size: 9px; }
+.word-format-control select { min-height: 32px; max-width: 115px; padding: 4px 6px; border: 1px solid #d5e2df; border-radius: 6px; background: white; color: var(--ink); font: inherit; font-size: 10px; }
+.word-color-control input { width: 42px; height: 32px; padding: 2px; border: 1px solid #d5e2df; border-radius: 6px; background: white; }
+.word-find-replace { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 0 0 10px; padding: 9px; border: 1px solid #e4ecea; border-radius: 9px; background: #fbfdfc; }
+.word-find-replace label { display: grid; flex: 1 1 130px; gap: 4px; color: var(--muted); font-size: 9px; }
+.word-find-replace input { width: 100%; min-height: 32px; padding: 5px 7px; border: 1px solid #d5e2df; border-radius: 6px; color: var(--ink); font: inherit; font-size: 11px; }
+.word-find-replace > span { flex: 1 1 100%; color: var(--muted); font-size: 10px; }
 .signature-options { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: end; gap: 10px; padding: 10px; border: 1px solid #dfe9e8; border-radius: 9px; background: #f8fbfa; }
 .signature-options[hidden] { display: none; }
 .signature-size-control { display: grid; flex: 1 1 130px; gap: 5px; color: var(--ink); font-size: 10px; font-weight: 650; }
@@ -240,9 +251,9 @@ h1 span { color: var(--green); }
 .signature-button:hover, .signature-action:hover { background: #e4f3f0; }
 .signature-delete { min-height: 34px; padding: 7px 12px; border: 1px solid #e6c6c1; border-radius: 8px; background: #fff7f5; color: #a7473c; cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; }
 .signature-delete:hover { background: #fbe9e6; }
-.document-editor { position: relative; display: grid; max-height: 650px; gap: 18px; overflow: auto; padding: 18px; border: 1px solid #dfe9e8; border-radius: 12px; background: #eaf1f0; box-shadow: inset 0 1px 3px rgba(28, 73, 78, .04); }
+.document-editor { position: relative; display: grid; min-height: calc(100vh - 340px); gap: 18px; overflow: auto; padding: 18px; border: 1px solid #dfe9e8; border-radius: 12px; background: #eaf1f0; box-shadow: inset 0 1px 3px rgba(28, 73, 78, .04); }
 .document-editor:focus { border-color: #78b9ad; outline: 3px solid rgba(103, 185, 173, .16); }
-.document-page { position: relative; width: min(100%, 520px); min-height: 220px; margin: 0 auto; padding: 42px 38px; border: 1px solid #e4e6e2; border-radius: 3px; background: white; box-shadow: 0 5px 18px rgba(25, 50, 54, .12); color: #172f3b; font: 12px/1.55 Arial, sans-serif; overflow-wrap: anywhere; }
+.document-page { position: relative; width: 100%; min-height: 220px; margin: 0 auto; padding: 42px 38px; border: 1px solid #e4e6e2; border-radius: 3px; background: white; box-shadow: 0 5px 18px rgba(25, 50, 54, .12); color: #172f3b; font: 12px/1.55 Arial, sans-serif; overflow-wrap: anywhere; }
 .document-page[contenteditable="true"]:focus { outline: 2px solid rgba(8, 126, 131, .38); outline-offset: 2px; }
 .document-page h1, .document-page h2, .document-page h3 { letter-spacing: normal; line-height: 1.25; }
 .document-page img { display: block; max-width: 100%; max-height: 690px; height: auto; margin: 0 auto; object-fit: contain; }
@@ -266,7 +277,7 @@ h1 span { color: var(--green); }
 .document-signature.is-selected { outline: 2px solid #087e83; outline-offset: 3px; }
 .document-signature.is-moving { cursor: grabbing; }
 .document-signature:focus-visible { outline: 2px solid #087e83; outline-offset: 3px; }
-.word-editor { min-height: 270px; max-height: 640px; padding: 34px; background: white; }
+.word-editor { min-height: calc(100vh - 340px); padding: 34px; background: white; }
 .word-editor:empty::before { color: #91a1a1; content: "Your Word document preview will appear here."; }
 .conversion-content > .status-message { white-space: pre-line; }
 .footer-note { display: flex; align-items: center; justify-content: center; gap: 7px; padding-top: 21px; color: #718589; font-size: 11px; }
@@ -281,8 +292,8 @@ h1 span { color: var(--green); }
   body.printing { min-width: 0; min-height: 0; margin: 0; background: #fff; color: #000; }
   body.printing > :not(#print-document) { display: none !important; }
   body.printing > #print-document { display: block !important; width: auto; margin: 0; padding: 0; color: #000; font: 11pt/1.45 Arial, sans-serif; }
-  body.printing #print-document .document-editor { display: block; max-height: none; overflow: visible; padding: 0; border: 0; background: #fff; box-shadow: none; }
-  body.printing #print-document .word-editor { min-height: 0; max-height: none; }
+  body.printing #print-document .document-editor { display: block; min-height: 0; max-height: none; overflow: visible; padding: 0; border: 0; background: #fff; box-shadow: none; }
+  body.printing #print-document .word-editor { min-height: 0; }
   body.printing #print-document img { max-width: 100%; height: auto; }
   body.printing #print-document .signature-pad { display: none; }
   body.printing #print-document h1,
@@ -297,7 +308,7 @@ h1 span { color: var(--green); }
 }
 
 @media (max-width: 540px) {
-  .app-shell { width: min(100% - 30px, 460px); padding-top: max(19px, env(safe-area-inset-top)); }
+  .app-shell { padding: max(19px, env(safe-area-inset-top)) 12px 24px; }
   .topbar { gap: 8px; }
   .install-app-button { padding-inline: 8px; font-size: 10px; }
   .private-note { gap: 5px; font-size: 10px; }
