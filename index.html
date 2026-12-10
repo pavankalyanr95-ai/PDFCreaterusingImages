@@ -68,6 +68,10 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             Choose images
           </button>
+          <button id="camera-open-button" class="camera-button" type="button">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6.5h3l1.2-2h5.6l1.2 2h3v9H3v-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="11" r="2.7" stroke="currentColor" stroke-width="1.5"/></svg>
+            Use camera
+          </button>
           <span class="format-note">Original image detail is preserved</span>
         </div>
 
@@ -76,6 +80,17 @@
           <button id="add-more-button" class="add-more-button" type="button">
             <span aria-hidden="true">+</span> Add more images
           </button>
+          <button id="camera-add-button" class="add-more-button camera-add-button" type="button">
+            <span aria-hidden="true">▣</span> Take a photo
+          </button>
+        </div>
+        <div id="camera-capture-wrap" class="camera-capture-wrap" hidden>
+          <video id="camera-preview" class="camera-preview" autoplay muted playsinline aria-label="Live camera preview"></video>
+          <p id="camera-status" class="camera-status" role="status" aria-live="polite"></p>
+          <div class="camera-actions">
+            <button id="camera-capture-button" class="primary-button" type="button" disabled>Capture photo</button>
+            <button id="camera-close-button" class="signature-button" type="button">Close camera</button>
+          </div>
         </div>
 
         <label class="crop-option" for="auto-crop">
@@ -405,6 +420,7 @@
     </main>
 
     <input id="image-input" class="visually-hidden" type="file" accept="image/*" multiple>
+    <input id="camera-file-input" class="visually-hidden" type="file" accept="image/*" capture="environment">
     <input id="word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
     <input id="word-word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
     <input id="pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">

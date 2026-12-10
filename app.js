@@ -1,8 +1,16 @@
 "use strict";
 
 const imageInput = document.querySelector("#image-input");
+const cameraFileInput = document.querySelector("#camera-file-input");
 const chooseButton = document.querySelector("#choose-button");
 const addMoreButton = document.querySelector("#add-more-button");
+const cameraOpenButton = document.querySelector("#camera-open-button");
+const cameraAddButton = document.querySelector("#camera-add-button");
+const cameraCaptureWrap = document.querySelector("#camera-capture-wrap");
+const cameraPreview = document.querySelector("#camera-preview");
+const cameraStatus = document.querySelector("#camera-status");
+const cameraCaptureButton = document.querySelector("#camera-capture-button");
+const cameraCloseButton = document.querySelector("#camera-close-button");
 const imageList = document.querySelector("#image-list");
 const emptyState = document.querySelector("#empty-state");
 const addMoreWrap = document.querySelector("#add-more-wrap");
@@ -34,6 +42,7 @@ const printDocument = document.querySelector("#print-document");
 
 /** @type {{file: File, url: string}[]} */
 let images = [];
+let cameraStream;
 let pdfJsPromise;
 let printCleanupTimer;
 let wordPreviewReady = false;
@@ -67,14 +76,23 @@ toolTabs.forEach((tab, index) => {
 });
 chooseButton.addEventListener("click", openImagePicker);
 addMoreButton.addEventListener("click", openImagePicker);
-imageInput.addEventListener("change", () => {
-  const selected = Array.from(imageInput.files ?? [])
+cameraOpenButton.addEventListener("click", openCamera);
+cameraAddButton.addEventListener("click", openCamera);
+cameraCaptureButton.addEventListener("click", captureCameraImage);
+cameraCloseButton.addEventListener("click", closeCamera);
+window.addEventListener("pagehide", stopCameraStream);
+
+function addSelectedImages(input) {
+  const selected = Array.from(input.files ?? [])
     .filter((file) => file.type.startsWith("image/"));
   images.push(...selected.map((file) => ({ file, url: URL.createObjectURL(file) })));
-  imageInput.value = "";
+  input.value = "";
   statusMessage.textContent = "";
   renderImages();
-});
+}
+
+imageInput.addEventListener("change", () => addSelectedImages(imageInput));
+cameraFileInput.addEventListener("change", () => addSelectedImages(cameraFileInput));
 clearButton.addEventListener("click", () => {
   images.forEach(({ url }) => URL.revokeObjectURL(url));
   images = [];
@@ -165,6 +183,7 @@ document.querySelectorAll("[data-signature-for]").forEach((button) => {
 window.addEventListener("afterprint", cleanupPrintDocument);
 
 function selectTool(selectedTab) {
+  if (selectedTab.dataset.panel !== "image-panel" && cameraStream) closeCamera();
   toolTabs.forEach((tab) => {
     const active = tab === selectedTab;
     tab.classList.toggle("is-active", active);
@@ -429,6 +448,104 @@ function enableSignatureMovement(signature) {
 
 function openImagePicker() {
   imageInput.click();
+}
+
+async function openCamera() {
+  cameraStatus.textContent = "";
+  cameraCaptureWrap.hidden = false;
+  cameraOpenButton.disabled = true;
+  cameraAddButton.disabled = true;
+  cameraCaptureButton.disabled = true;
+  cameraStatus.textContent = "Requesting camera access…";
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    cameraCaptureWrap.hidden = true;
+    cameraOpenButton.disabled = false;
+    cameraAddButton.disabled = false;
+    cameraFileInput.click();
+    return;
+  }
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 2560 },
+        height: { ideal: 1920 }
+      }
+    });
+    cameraPreview.srcObject = cameraStream;
+    await cameraPreview.play();
+    cameraCaptureButton.disabled = false;
+    cameraStatus.textContent = "Camera is ready. Capture a photo to add it to your pages.";
+  } catch (error) {
+    stopCameraStream();
+    cameraCaptureWrap.hidden = true;
+    cameraOpenButton.disabled = false;
+    cameraAddButton.disabled = false;
+    const message = error instanceof DOMException && error.name === "NotAllowedError"
+      ? "Camera access was denied. Allow camera permission in your browser settings, or choose images from your device."
+      : error instanceof DOMException && error.name === "NotFoundError"
+        ? "No camera was found. Choose images from your device instead."
+        : error instanceof DOMException && error.name === "NotReadableError"
+          ? "The camera is busy in another app. Close that app and try again."
+          : `Could not open the camera: ${error instanceof Error ? error.message : String(error)}`;
+    statusMessage.textContent = message;
+  }
+}
+
+async function captureCameraImage() {
+  const { videoWidth, videoHeight } = cameraPreview;
+  if (!cameraStream || videoWidth <= 0 || videoHeight <= 0) {
+    cameraStatus.textContent = "The camera is not ready yet. Wait for the preview and try again.";
+    return;
+  }
+
+  cameraCaptureButton.disabled = true;
+  cameraStatus.textContent = "Adding captured photo…";
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = videoWidth;
+    canvas.height = videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not prepare the captured image.");
+    context.drawImage(cameraPreview, 0, 0, videoWidth, videoHeight);
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob((result) => {
+        if (result) resolve(result);
+        else reject(new Error("Could not save the camera image."));
+      }, "image/jpeg", 0.98);
+    });
+    const file = new File([blob], `kai-camera-${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`, {
+      type: "image/jpeg",
+      lastModified: Date.now()
+    });
+    images.push({ file, url: URL.createObjectURL(file) });
+    statusMessage.textContent = "";
+    renderImages();
+    closeCamera();
+  } catch (error) {
+    cameraCaptureButton.disabled = false;
+    cameraStatus.textContent = error instanceof Error
+      ? `Could not add the captured photo: ${error.message}`
+      : "Could not add the captured photo.";
+  }
+}
+
+function stopCameraStream() {
+  cameraStream?.getTracks().forEach((track) => track.stop());
+  cameraStream = undefined;
+  cameraPreview.srcObject = null;
+  cameraCaptureButton.disabled = true;
+}
+
+function closeCamera() {
+  stopCameraStream();
+  cameraCaptureWrap.hidden = true;
+  cameraOpenButton.disabled = false;
+  cameraAddButton.disabled = false;
+  cameraStatus.textContent = "";
 }
 
 function renderImages() {

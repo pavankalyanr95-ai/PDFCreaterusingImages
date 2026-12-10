@@ -149,6 +149,10 @@ h1 span {
   transition: background .24s var(--ease-ui), box-shadow .24s var(--ease-ui), transform .24s var(--ease-ui), filter .24s var(--ease-ui);
 }
 .primary-button { padding: 0 17px; }
+.camera-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; border: 1px solid #d6cff5; border-radius: 9px; background: linear-gradient(120deg, #f3f0ff, #edf4ff 70%, #fff4f0); color: #5548b4; cursor: pointer; font-size: 11px; font-weight: 650; transition: background .22s var(--ease-ui), border-color .22s var(--ease-ui), box-shadow .22s var(--ease-ui), transform .22s var(--ease-ui); }
+.camera-button svg { width: 17px; height: 17px; }
+.camera-button:hover:not(:disabled) { border-color: #b7acf0; background: linear-gradient(120deg, #eae5ff, #e5efff 70%, #ffebe5); box-shadow: 0 5px 13px rgba(91, 73, 201, .12); transform: translateY(-1px); }
+.camera-button:disabled { opacity: .65; cursor: wait; }
 .primary-button:hover, .create-button:not(:disabled):hover { background: linear-gradient(110deg, #5544c5, #3475ce 70%, #704dbb); box-shadow: 0 9px 22px rgba(81, 65, 183, .28); filter: saturate(1.06); transform: translateY(-1px); }
 .primary-button:active, .create-button:not(:disabled):active { transform: translateY(0); }
 .primary-button svg { width: 16px; height: 16px; }
@@ -179,6 +183,13 @@ h1 span {
 .add-more-wrap { padding: 0 24px 18px; }
 .add-more-button { padding: 8px 0; border: 0; background: none; color: var(--green); cursor: pointer; font-size: 12px; font-weight: 600; }
 .add-more-button span { margin-right: 4px; font-size: 16px; vertical-align: -1px; }
+.camera-add-button { margin-left: 18px; color: #8b5dc6; }
+.camera-capture-wrap { display: grid; max-width: 860px; gap: 10px; margin: 0 24px 18px; padding: 12px; border: 1px solid #dcd6f3; border-radius: 14px; background: linear-gradient(145deg, #fbfaff, #f0f3ff 70%, #fff4f0); box-shadow: 0 8px 24px rgba(58, 49, 112, .08); animation: panel-enter .24s var(--ease-ui) both; }
+.camera-preview { display: block; width: 100%; max-height: min(62vh, 620px); border-radius: 9px; background: #222033; object-fit: contain; }
+.camera-status { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.camera-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.camera-actions > button { flex: 1 1 150px; }
+.camera-actions .primary-button:disabled { background: #e7e4f2; color: #9893ae; box-shadow: none; cursor: wait; }
 
 .crop-option { display: flex; min-height: 58px; align-items: center; gap: 11px; padding: 11px 24px; border-top: 1px solid var(--line); background: #fdfcff; cursor: pointer; transition: background .2s var(--ease-ui); }
 .crop-option:hover, .crop-option:has(input:checked) { background: linear-gradient(90deg, #f3f0ff, #f9f8ff 72%, #fff8f5); }
@@ -368,6 +379,9 @@ h1 span {
   .image-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 12px 14px; }
   .image-name { padding: 7px; font-size: 9px; }
   .add-more-wrap { padding: 0 16px 14px; }
+  .camera-add-button { margin-left: 12px; }
+  .camera-capture-wrap { margin: 0 12px 14px; padding: 9px; }
+  .camera-actions > button { flex-basis: 130px; }
   .crop-option { padding: 11px 16px; }
   .workspace-footer { min-height: 72px; justify-content: stretch; padding: 12px 15px; }
   .page-setting { flex: 1 1 100%; }
