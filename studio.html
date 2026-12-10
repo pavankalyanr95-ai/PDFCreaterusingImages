@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5fa">
+  <title>Workspace · KAI Studio</title>
+  <link rel="icon" href="icons/kai-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="studio.css">
+  <script src="theme.js"></script>
+  <script src="signature-config.js" defer></script>
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="studio.html"><img src="icons/kai-mark.svg" alt="" width="36" height="36">KAI <span>Studio</span></a>
+    <div class="toolbar">
+      <a class="quiet" href="index.html">Local tools</a>
+      <button type="button" class="quiet" data-theme-toggle>Theme</button>
+      <button type="button" class="quiet" id="logout" hidden>Sign out</button>
+    </div>
+  </header>
+  <main id="content">
+    <p id="notice" role="status" aria-live="polite"></p>
+    <noscript>Enable JavaScript to use the workspace.</noscript>
+    <section id="auth" class="auth-layout" hidden>
+      <aside class="cover">
+        <div><p class="cover-label">KAI Studio</p><h2>Your document<br>workspace.</h2>
+          <p>Convert files, extract text and keep your finished documents together on your own server.</p></div>
+        <div class="paper-art" aria-hidden="true"><i></i><i></i><i></i></div>
+        <a href="index.html">Open on-device tools <span aria-hidden="true">↗</span></a>
+      </aside>
+      <div class="auth-card">
+        <h1 id="auth-title">Sign in</h1>
+        <p id="auth-hint" class="muted">Open your personal workspace.</p>
+        <div id="providers"></div>
+        <form id="auth-form" class="stack">
+          <label id="name-field" hidden>Display name<input name="name" autocomplete="name" maxlength="120"></label>
+          <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <label id="code-field" hidden>Email verification code<input name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
+          <label id="password-field"><span id="password-label">Password</span><input name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+          <button class="primary" id="auth-submit">Sign in</button>
+        </form>
+        <nav id="auth-actions" class="auth-actions" aria-label="Account options"></nav>
+      </div>
+    </section>
+    <section id="workspace" class="workspace" hidden>
+      <nav class="sidebar" aria-label="Workspace navigation">
+        <a href="#dashboard" data-view="dashboard">Overview</a>
+        <a href="#conversions" data-view="conversions">New conversion</a>
+        <a href="#history" data-view="history">Conversion history</a>
+        <a href="#files" data-view="files">My files</a>
+        <a href="#profile" data-view="profile">Profile settings</a>
+        <a href="#admin" data-view="admin" id="admin-link" hidden>Administration</a>
+      </nav>
+      <div class="view">
+        <section id="dashboard" data-page>
+          <h1 id="welcome">Your workspace</h1>
+          <div id="summary" class="metrics"></div>
+          <div class="section-heading"><h2>Studios</h2><a href="#conversions">New conversion →</a></div>
+          <div id="studios" class="studio-grid"></div>
+          <div class="section-heading"><h2>Recent conversions</h2><a href="#history">View history →</a></div>
+          <div id="recent-jobs" class="collection"></div>
+        </section>
+        <section id="conversions" data-page hidden>
+          <h1>New conversion</h1>
+          <p class="lead">Choose a file from your workspace. Processing continues on the server when you leave this page.</p>
+          <div class="panel">
+            <form id="job-form" class="stack">
+              <label>Conversion<select name="kind" required></select></label>
+              <label>Source file<select name="fileId" required></select></label>
+              <a href="#files">Upload a source file →</a>
+              <button class="primary fit" id="queue-job">Start conversion</button>
+            </form>
+          </div>
+        </section>
+        <section id="history" data-page hidden>
+          <h1>Conversion history</h1>
+          <p class="lead">Follow queued work and download finished conversions.</p>
+          <div id="job-list" class="collection"></div>
+        </section>
+        <section id="files" data-page hidden>
+          <h1>My files</h1>
+          <form id="upload-form" class="panel stack">
+            <label>Upload to your server<input type="file" name="source" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required></label>
+            <p class="muted">PDF, JPEG or PNG. Up to 16 MiB per file.</p>
+            <button class="primary fit">Upload file</button>
+          </form>
+          <h2>File library</h2>
+          <div id="file-list" class="collection"></div>
+        </section>
+        <section id="profile" data-page hidden>
+          <h1>Profile settings</h1>
+          <form id="profile-form" class="panel stack">
+            <label>Display name<input name="name" autocomplete="name" maxlength="120" required></label>
+            <div><strong>Email address</strong><p id="profile-email" class="muted"></p></div>
+            <button class="primary fit">Save profile</button>
+          </form>
+          <details class="panel">
+            <summary>Delete account</summary>
+            <p>Deleting your account permanently removes your workspace, including saved files, conversion history and signatures. Type DELETE to confirm.</p>
+            <form id="delete-form" class="stack">
+              <label>Confirmation<input name="confirmation" autocomplete="off" pattern="DELETE" required></label>
+              <button class="danger fit">Delete my account</button>
+            </form>
+          </details>
+        </section>
+        <section id="admin" data-page hidden>
+          <div class="section-heading"><h1>Administration</h1><button type="button" id="refresh-admin">Refresh</button></div>
+          <p class="lead">Registration, processing and system health on this installation.</p>
+          <div id="admin-metrics" class="metrics"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer><span>KAI Studio</span><nav aria-label="Policies"><a href="policies.html#privacy">Privacy</a><a href="policies.html#terms">Terms of service</a></nav></footer>
+</body>
+</html>

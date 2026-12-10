@@ -1,0 +1,174 @@
+name: kai-studio
+
+x-pg: &pg
+  PGHOST: db
+  PGPORT: "5432"
+  PGDATABASE: kai_studio
+  PGUSER: kai_app
+  PGPASSWORD_FILE: /run/secrets/app_password
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kai_studio
+      POSTGRES_USER: kai_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      PG_APP_PASSWORD_FILE: /run/secrets/app_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./ops/init-db.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    secrets: [postgres_password, app_password]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kai_owner -d kai_studio"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: {context: ., target: api}
+    image: kai-studio-api:local
+    environment:
+      <<: *pg
+      PGUSER: kai_owner
+      PGPASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    command: ["node", "backend/migrate.mjs"]
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [data]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  api:
+    build: {context: ., target: api}
+    image: kai-studio-api:local
+    restart: unless-stopped
+    environment:
+      <<: *pg
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: "8000"
+      HOST: 0.0.0.0
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      TRUST_PROXY: "true"
+      OTP_SECRET_FILE: /run/secrets/otp_secret
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_PRIVATE_KEY_FILE: /run/secrets/apple_private_key
+      SMTP_URL_FILE: /run/secrets/smtp_url
+      SMTP_FROM: ${SMTP_FROM:-}
+      MAX_STORAGE_MB: ${MAX_STORAGE_MB:-256}
+    secrets: [app_password, otp_secret, smtp_url, google_client_secret, apple_private_key]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    networks: [front, data]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    pids_limit: 128
+
+  worker:
+    build: {context: ., target: worker}
+    image: kai-studio-worker:local
+    command: ["node", "backend/worker.mjs"]
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *pg
+      WORKER_TEMP_DIR: /tmp/kai-studio-jobs
+      TEMP_TTL_HOURS: ${TEMP_TTL_HOURS:-24}
+      JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-300}
+      MAX_STORAGE_MB: ${MAX_STORAGE_MB:-256}
+      OMP_THREAD_LIMIT: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    secrets: [app_password]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    networks: [data]
+    read_only: true
+    tmpfs: ["/tmp:size=384m,mode=1777,noexec,nosuid,nodev"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 96
+
+  proxy:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./ops/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [front]
+
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/tunnel_token"]
+    restart: unless-stopped
+    depends_on: [proxy]
+    secrets: [tunnel_token]
+    networks: [front]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  backup:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    entrypoint: ["/ops/scheduled-backup.sh"]
+    environment:
+      <<: *pg
+      PGUSER: kai_owner
+      PGPASSWORD_FILE: /run/secrets/postgres_password
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    secrets: [postgres_password]
+    volumes:
+      - ./ops:/ops:ro
+      - archives:/backups
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    networks: [data]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+volumes:
+  pgdata:
+  archives:
+networks:
+  front:
+  data: {internal: true}
+
+secrets:
+  postgres_password:
+    file: ${KAI_SECRETS_DIR:-${HOME}/.config/kai-studio/secrets}/postgres_password
+  app_password:
+    file: ${KAI_SECRETS_DIR:-${HOME}/.config/kai-studio/secrets}/app_password
+  otp_secret:
+    file: ${KAI_SECRETS_DIR:-${HOME}/.config/kai-studio/secrets}/otp_secret
+  google_client_secret:
+    file: ${KAI_SECRETS_DIR:-${HOME}/.config/kai-studio/secrets}/google_client_secret
+  apple_private_key:
+    file: ${KAI_SECRETS_DIR:-${HOME}/.config/kai-studio/secrets}/apple_private_key
+  smtp_url:
+    file: ${KAI_SECRETS_DIR:-${HOME}/.config/kai-studio/secrets}/smtp_url
+  tunnel_token:
+    file: ${KAI_SECRETS_DIR:-${HOME}/.config/kai-studio/secrets}/tunnel_token
