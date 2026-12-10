@@ -1,7 +1,5 @@
 "use strict";
 
-const pdfPreviewEditInput = document.querySelector("#pdf-preview-edit-input");
-const pdfPreviewEditFileName = document.querySelector("#pdf-preview-edit-file-name");
 const pdfPreviewEditInfo = document.querySelector("#pdf-preview-edit-info");
 const pdfPreviewEditText = document.querySelector("#pdf-preview-edit-text");
 const pdfPreviewEditPage = document.querySelector("#pdf-preview-edit-page");
@@ -13,402 +11,378 @@ const pdfPreviewEditPages = document.querySelector("#pdf-preview-edit-pages");
 const pdfPreviewEditName = document.querySelector("#pdf-preview-edit-name");
 const pdfPreviewEditExport = document.querySelector("#pdf-preview-edit-export");
 const pdfPreviewEditStatus = document.querySelector("#pdf-preview-edit-status");
-let pdfPreviewEditFile;
-let pdfPreviewDocument;
-let pdfPreviewLoadingTask;
-let pdfPreviewAnnotations = [];
-let pdfPreviewBusy = false;
-let pdfPreviewRenderToken = 0;
-let pdfPreviewPdfJsPromise;
-let pdfPreviewPdfLibPromise;
 
-pdfPreviewEditInput.addEventListener("change", () => {
-  const file = Array.from(pdfPreviewEditInput.files ?? []).find((item) =>
-    item.type === "application/pdf" || /\.pdf$/i.test(item.name));
-  pdfPreviewEditInput.value = "";
-  if (!file) {
-    pdfPreviewEditStatus.textContent = "Choose a PDF file to edit.";
-    pdfPreviewEditStatus.classList.remove("is-success");
-    return;
-  }
-  loadPdfForPreviewEditing(file);
-});
+const pdfPreviewLineHeight = 1.25;
+let pdfPreviewSession;
 
 pdfPreviewEditAdd.addEventListener("click", addPdfPreviewAnnotation);
 pdfPreviewEditText.addEventListener("input", updatePdfPreviewEditControls);
+pdfPreviewEditPage.addEventListener("change", () => {
+  if (pdfPreviewSession?.source) {
+    renderPdfEditPage(pdfPreviewSession, Number(pdfPreviewEditPage.value));
+  }
+});
 pdfPreviewEditExport.addEventListener("click", exportEditedPdfPreview);
 
+function setPdfPreviewStatus(message, state) {
+  pdfPreviewEditStatus.textContent = message;
+  pdfPreviewEditStatus.classList.toggle("is-success", state === "success");
+  pdfPreviewEditStatus.classList.toggle("is-warning", state === "warning");
+}
+
 async function loadPdfForPreviewEditing(file) {
-  const token = ++pdfPreviewRenderToken;
-  pdfPreviewBusy = true;
-  pdfPreviewEditFile = undefined;
-  pdfPreviewAnnotations = [];
-  pdfPreviewDocument?.destroy();
-  pdfPreviewDocument = undefined;
-  if (pdfPreviewLoadingTask) {
-    await pdfPreviewLoadingTask.destroy();
-    pdfPreviewLoadingTask = undefined;
-  }
+  if (file && file === pdfPreviewSession?.file) return;
+  const previous = pdfPreviewSession;
+  pdfPreviewSession = file ? { file, annotations: [], formEdits: new Map() } : undefined;
+  const session = pdfPreviewSession;
+  previous?.preview?.renderTask?.cancel();
+  previous?.loadingTask?.destroy().catch(() => {});
   pdfPreviewEditPages.replaceChildren();
-  pdfPreviewEditPage.replaceChildren(new Option("Loading pages…", ""));
+  pdfPreviewEditPage.replaceChildren(new Option(file ? "Loading pages…" : "Choose PDF first", ""));
   pdfPreviewEditPage.disabled = true;
-  pdfPreviewEditFileName.textContent = file.name;
-  pdfPreviewEditInfo.textContent = `${formatPdfEditBytes(file.size)} · Preparing page previews…`;
-  pdfPreviewEditStatus.classList.remove("is-success", "is-warning");
-  pdfPreviewEditStatus.textContent = "Rendering your PDF locally…";
+  pdfPreviewEditText.value = "";
+  pdfPreviewEditName.value = file ? safePdfOutputName(file.name, "edited-document") : "edited-document";
+  pdfPreviewEditInfo.textContent = file ? formatPdfToolBytes(file.size) : "";
+  setPdfPreviewStatus(file ? "Opening your PDF…" : "");
   updatePdfPreviewEditControls();
+  if (!session) return;
 
   try {
-    const pdfjs = await loadPdfEditJs();
-    if (token !== pdfPreviewRenderToken) return;
-    pdfPreviewLoadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
-    const source = await pdfPreviewLoadingTask.promise;
-    if (token !== pdfPreviewRenderToken) {
-      await source.destroy();
-      return;
-    }
-    if (source.numPages > 100) {
-      await source.destroy();
-      throw new Error("The preview editor supports PDFs up to 100 pages. Use the existing batch PDF tools for larger files.");
-    }
-    pdfPreviewDocument = source;
+    const [pdfjs, bytes] = await Promise.all([loadPdfJsForTools(), file.arrayBuffer()]);
+    if (pdfPreviewSession !== session) return;
+    session.loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+    session.source = await session.loadingTask.promise;
+    if (pdfPreviewSession !== session) return;
+    const pageCount = session.source.numPages;
     pdfPreviewEditPage.replaceChildren();
-    for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
-      const option = new Option(`Page ${pageNumber}`, String(pageNumber));
-      pdfPreviewEditPage.append(option);
+    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+      pdfPreviewEditPage.add(new Option(`Page ${pageNumber}`, String(pageNumber)));
     }
     pdfPreviewEditPage.disabled = false;
-    pdfPreviewEditAdd.disabled = false;
-    pdfPreviewEditPage.addEventListener("change", updatePdfPreviewEditControls);
-    for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
-      if (token !== pdfPreviewRenderToken) return;
-      pdfPreviewEditStatus.textContent = `Rendering page ${pageNumber} of ${source.numPages}…`;
-      await renderPdfEditPage(source, pageNumber, token);
-    }
-    if (token !== pdfPreviewRenderToken) return;
-    pdfPreviewEditFile = file;
-    pdfPreviewEditName.value = safePdfEditName(file.name.replace(/\.pdf$/i, ""));
     pdfPreviewEditInfo.textContent =
-      `${source.numPages} page${source.numPages === 1 ? "" : "s"} · ${formatPdfEditBytes(file.size)} · Original stays unchanged.`;
-    pdfPreviewEditStatus.textContent = "Preview ready. Add text, then click a text box to edit it or drag its handle to reposition it.";
+      `${pageCount} page${pageCount === 1 ? "" : "s"} · ${formatPdfToolBytes(file.size)}`;
+    await renderPdfEditPage(session, 1);
   } catch (error) {
-    if (token !== pdfPreviewRenderToken) return;
-    pdfPreviewEditPages.replaceChildren();
+    if (pdfPreviewSession !== session) return;
+    pdfPreviewSession = undefined;
+    session.loadingTask?.destroy().catch(() => {});
     pdfPreviewEditPage.replaceChildren(new Option("Choose PDF first", ""));
     pdfPreviewEditPage.disabled = true;
-    pdfPreviewEditAdd.disabled = true;
-    pdfPreviewEditStatus.textContent = `Could not preview this PDF: ${error.message}`;
-    pdfPreviewEditStatus.classList.add("is-warning");
-  } finally {
-    if (token === pdfPreviewRenderToken) {
-      pdfPreviewBusy = false;
-      updatePdfPreviewEditControls();
-    }
+    updatePdfPreviewEditControls();
+    setPdfPreviewStatus(`Could not open this PDF. ${pdfToolErrorMessage(error)}`, "warning");
   }
 }
 
-async function renderPdfEditPage(source, pageNumber, token) {
-  const page = await source.getPage(pageNumber);
-  if (token !== pdfPreviewRenderToken) return;
-  const initialViewport = page.getViewport({ scale: 1 });
-  const scale = Math.min(1.2, 820 / initialViewport.width);
-  const viewport = page.getViewport({ scale });
-  const wrapper = document.createElement("section");
-  wrapper.className = "pdf-edit-page";
-  wrapper.dataset.pageNumber = String(pageNumber);
-  wrapper.dataset.pageWidth = String(initialViewport.width);
-  wrapper.dataset.pageHeight = String(initialViewport.height);
-  wrapper.setAttribute("aria-label", `Page ${pageNumber} preview`);
-  const canvas = document.createElement("canvas");
-  canvas.className = "pdf-edit-canvas";
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  canvas.style.aspectRatio = `${initialViewport.width} / ${initialViewport.height}`;
-  const overlay = document.createElement("div");
-  overlay.className = "pdf-edit-overlay";
-  const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error(`Could not prepare page ${pageNumber} for preview.`);
-  wrapper.append(canvas, overlay);
-  pdfPreviewEditPages.append(wrapper);
-  await page.render({ canvasContext: context, viewport }).promise;
-  if (token !== pdfPreviewRenderToken) return;
-  renderPdfPreviewAnnotations(pageNumber);
-  page.cleanup();
+async function renderPdfEditPage(session, pageNumber) {
+  session.preview?.renderTask?.cancel();
+  const preview = { pageNumber };
+  session.preview = preview;
+  const isCurrent = () => pdfPreviewSession === session && session.preview === preview;
+  pdfPreviewEditPages.replaceChildren();
+  setPdfPreviewStatus(`Rendering page ${pageNumber} of ${session.source.numPages}…`);
+  updatePdfPreviewEditControls();
+
+  let page;
+  try {
+    page = await session.source.getPage(pageNumber);
+    if (!isCurrent()) return;
+    const viewport = page.getViewport({ scale: 1 });
+    const scale = Math.min(2, 1400 / Math.max(viewport.width, viewport.height));
+    const renderViewport = page.getViewport({ scale });
+    const wrapper = document.createElement("section");
+    wrapper.className = "pdf-edit-page";
+    wrapper.setAttribute("aria-label", `Page ${pageNumber} preview`);
+    wrapper.style.width = `${Math.min(820, viewport.width)}px`;
+    wrapper.style.aspectRatio = `${viewport.width} / ${viewport.height}`;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(renderViewport.width);
+    canvas.height = Math.ceil(renderViewport.height);
+    canvas.setAttribute("aria-hidden", "true");
+    const overlay = document.createElement("div");
+    overlay.className = "pdf-edit-overlay";
+    wrapper.append(canvas, overlay);
+    const canvasContext = canvas.getContext("2d", { alpha: false });
+    if (!canvasContext) throw new Error("Canvas is unavailable in this browser.");
+    preview.renderTask = page.render({ canvasContext, viewport: renderViewport });
+    const [, fields] = await Promise.all([
+      preview.renderTask.promise,
+      page.getAnnotations({ intent: "display" })
+    ]);
+    if (!isCurrent()) return;
+    preview.viewport = viewport;
+    preview.userUnit = page.userUnit;
+    preview.overlay = overlay;
+    const fieldCount = renderPdfPreviewFormFields(session, preview, fields);
+    pdfPreviewEditPages.replaceChildren(wrapper);
+    for (const annotation of session.annotations) {
+      if (annotation.pageNumber === pageNumber) renderPdfPreviewAnnotation(session, preview, annotation);
+    }
+    setPdfPreviewStatus(fieldCount
+      ? "Click a highlighted form field to fill it, or add a text box to the page."
+      : "");
+  } catch (error) {
+    if (isCurrent()) {
+      setPdfPreviewStatus(`Could not render page ${pageNumber}. ${pdfToolErrorMessage(error)}`, "warning");
+    }
+  } finally {
+    page?.cleanup();
+    if (isCurrent()) updatePdfPreviewEditControls();
+  }
+}
+
+function renderPdfPreviewFormFields(session, preview, fields) {
+  const { viewport, overlay } = preview;
+  const passwordFlag = 1 << 13;
+  const fileSelectFlag = 1 << 20;
+  const textFields = fields.filter((field) => field.fieldType === "Tx" && field.fieldName
+    && !field.readOnly && !field.hidden && !(field.fieldFlags & (passwordFlag | fileSelectFlag)));
+  const inputsByName = new Map();
+  for (const field of textFields) {
+    const [x1, y1, x2, y2] = viewport.convertToViewportRectangle(field.rect);
+    const width = Math.abs(x2 - x1);
+    const height = Math.abs(y2 - y1);
+    const input = document.createElement(field.multiLine ? "textarea" : "input");
+    input.className = "pdf-edit-form-field";
+    input.style.left = `${Math.min(x1, x2) / viewport.width * 100}%`;
+    input.style.top = `${Math.min(y1, y2) / viewport.height * 100}%`;
+    input.style.width = `${width / viewport.width * 100}%`;
+    input.style.height = `${height / viewport.height * 100}%`;
+    const size = field.defaultAppearanceData?.fontSize || Math.min(12, height * 0.75 / preview.userUnit);
+    input.style.fontSize = `${size * preview.userUnit / viewport.width * 100}cqw`;
+    input.style.textAlign = ["left", "center", "right"][field.textAlignment] || "left";
+    input.setAttribute("aria-label", field.alternativeText || field.fieldName);
+    if (field.maxLen > 0) input.maxLength = field.maxLen;
+    input.value = session.formEdits.get(field.fieldName) ?? field.fieldValue;
+    if (!inputsByName.has(field.fieldName)) inputsByName.set(field.fieldName, []);
+    const matchingInputs = inputsByName.get(field.fieldName);
+    matchingInputs.push(input);
+    input.addEventListener("input", () => {
+      if (input.value === field.fieldValue) session.formEdits.delete(field.fieldName);
+      else session.formEdits.set(field.fieldName, input.value);
+      for (const other of matchingInputs) {
+        if (other !== input) other.value = input.value;
+      }
+      updatePdfPreviewEditControls();
+    });
+    overlay.append(input);
+  }
+  return textFields.length;
 }
 
 function addPdfPreviewAnnotation() {
-  if (!pdfPreviewDocument || pdfPreviewEditAdd.disabled) return;
-  const text = pdfPreviewEditText.value.trim();
-  if (!text) {
-    pdfPreviewEditText.focus();
-    pdfPreviewEditStatus.textContent = "Type the text you want to add before adding it to the preview.";
-    return;
-  }
+  const session = pdfPreviewSession;
+  const preview = session?.preview;
+  if (!preview?.overlay || pdfPreviewEditAdd.disabled) return;
+  const samePageCount = session.annotations.filter((item) => item.pageNumber === preview.pageNumber).length;
   const annotation = {
-    id: crypto.randomUUID(),
-    page: Number(pdfPreviewEditPage.value),
-    text,
+    pageNumber: preview.pageNumber,
+    viewport: preview.viewport,
+    userUnit: preview.userUnit,
+    text: pdfPreviewEditText.value.trim(),
     size: Number(pdfPreviewEditSize.value),
     align: pdfPreviewEditAlign.value,
     color: pdfPreviewEditColor.value,
     x: 0.1,
-    y: 0.1
+    y: 0.1 + (samePageCount % 9) * 0.07
   };
-  if (!Number.isInteger(annotation.page) || !pdfPreviewEditPages.querySelector(
-    `.pdf-edit-page[data-page-number="${annotation.page}"]`)) {
-    pdfPreviewEditStatus.textContent = "Select a page that is visible in the preview.";
-    return;
-  }
-  pdfPreviewAnnotations.push(annotation);
-  renderPdfPreviewAnnotations(annotation.page);
+  session.annotations.push(annotation);
+  const editor = renderPdfPreviewAnnotation(session, preview, annotation);
   pdfPreviewEditText.value = "";
-  pdfPreviewEditStatus.classList.remove("is-warning");
-  pdfPreviewEditStatus.textContent =
-    "Text added. Edit it directly in the preview or drag its handle to reposition it.";
+  setPdfPreviewStatus("Text added. Edit it on the page or drag its Move button.");
   updatePdfPreviewEditControls();
+  editor.focus();
 }
 
-function renderPdfPreviewAnnotations(pageNumber) {
-  const wrapper = pdfPreviewEditPages.querySelector(
-    `.pdf-edit-page[data-page-number="${pageNumber}"]`);
-  if (!wrapper) return;
-  const overlay = wrapper.querySelector(".pdf-edit-overlay");
-  overlay.replaceChildren();
-  pdfPreviewAnnotations.filter((item) => item.page === pageNumber).forEach((annotation) => {
-    const box = document.createElement("div");
-    box.className = "pdf-edit-text-box";
-    box.dataset.annotationId = annotation.id;
-    box.style.left = `${annotation.x * 100}%`;
-    box.style.top = `${annotation.y * 100}%`;
-    box.style.fontSize = `${annotation.size}px`;
-    box.style.color = annotation.color;
-    box.style.textAlign = annotation.align;
-    box.style.width = "80%";
-    const handle = document.createElement("button");
-    handle.type = "button";
-    handle.className = "pdf-edit-text-handle";
-    handle.textContent = "Drag to move";
-    handle.setAttribute("aria-label", `Move text on page ${pageNumber}`);
-    const editor = document.createElement("div");
-    editor.className = "pdf-edit-text-content";
-    editor.contentEditable = "plaintext-only";
-    editor.setAttribute("role", "textbox");
-    editor.setAttribute("aria-label", `Text on page ${pageNumber}`);
-    editor.textContent = annotation.text;
-    editor.spellcheck = true;
-    editor.addEventListener("input", () => {
-      annotation.text = editor.textContent.slice(0, 500);
-      editor.textContent = annotation.text;
-      updatePdfPreviewEditControls();
-    });
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "pdf-edit-text-remove";
-    remove.textContent = "Remove";
-    remove.addEventListener("click", () => {
-      pdfPreviewAnnotations = pdfPreviewAnnotations.filter((item) => item.id !== annotation.id);
-      renderPdfPreviewAnnotations(pageNumber);
-      updatePdfPreviewEditControls();
-      pdfPreviewEditStatus.textContent = "Text removed from the preview.";
-    });
-    handle.addEventListener("pointerdown", (event) => startPdfAnnotationDrag(event, annotation, wrapper));
-    box.append(handle, editor, remove);
-    overlay.append(box);
+function renderPdfPreviewAnnotation(session, preview, annotation) {
+  const box = document.createElement("div");
+  box.className = "pdf-edit-text-box";
+  box.style.fontSize = `${annotation.size * annotation.userUnit / annotation.viewport.width * 100}cqw`;
+  box.style.color = annotation.color;
+  box.style.textAlign = annotation.align;
+  const controls = document.createElement("div");
+  controls.className = "pdf-edit-text-controls";
+  const handle = document.createElement("button");
+  handle.type = "button";
+  handle.textContent = "Move";
+  handle.className = "pdf-edit-text-handle";
+  handle.setAttribute("aria-label", "Move text with the arrow keys or drag to move");
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.textContent = "Remove";
+  const editor = document.createElement("div");
+  editor.className = "pdf-edit-text-content";
+  editor.contentEditable = "plaintext-only";
+  editor.setAttribute("role", "textbox");
+  editor.setAttribute("aria-multiline", "true");
+  editor.setAttribute("aria-label", `Added text on page ${preview.pageNumber}`);
+  editor.textContent = annotation.text;
+  editor.addEventListener("input", () => {
+    const text = editor.innerText;
+    if (text.length > pdfPreviewEditText.maxLength) {
+      editor.textContent = text.slice(0, pdfPreviewEditText.maxLength);
+      document.getSelection()?.collapse(editor, editor.childNodes.length);
+    }
+    annotation.text = editor.innerText;
+    movePdfPreviewAnnotation(box, annotation, annotation.x, annotation.y);
+    updatePdfPreviewEditControls();
   });
+  remove.addEventListener("click", () => {
+    session.annotations = session.annotations.filter((item) => item !== annotation);
+    box.remove();
+    pdfPreviewEditText.focus();
+    updatePdfPreviewEditControls();
+    setPdfPreviewStatus("Text removed from the preview.");
+  });
+  handle.addEventListener("pointerdown", (event) => startPdfAnnotationDrag(event, annotation, box, preview.overlay));
+  handle.addEventListener("keydown", (event) => {
+    const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const direction = directions[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 0.03 : 0.005;
+    movePdfPreviewAnnotation(box, annotation, annotation.x + direction[0] * step, annotation.y + direction[1] * step);
+  });
+  controls.append(handle, remove);
+  box.append(editor, controls);
+  preview.overlay.append(box);
+  movePdfPreviewAnnotation(box, annotation, annotation.x, annotation.y);
+  return editor;
 }
 
-function startPdfAnnotationDrag(event, annotation, wrapper) {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  const bounds = wrapper.getBoundingClientRect();
+function movePdfPreviewAnnotation(box, annotation, x, y) {
+  annotation.x = Math.min(0.9, Math.max(0, x));
+  box.style.left = `${annotation.x * 100}%`;
+  box.style.width = `${Math.min(0.8, 1 - annotation.x) * 100}%`;
+  const pageHeight = box.parentElement.getBoundingClientRect().height;
+  if (pageHeight > 0) {
+    const contentHeight = box.getBoundingClientRect().height;
+    annotation.y = Math.max(0, Math.min(y, 1 - contentHeight / pageHeight));
+  }
+  box.style.top = `${annotation.y * 100}%`;
+}
+
+function startPdfAnnotationDrag(event, annotation, box, overlay) {
+  if (event.button !== 0 || !event.isPrimary) return;
+  const handle = event.currentTarget;
+  const { pointerId, clientX, clientY } = event;
+  const { width, height } = overlay.getBoundingClientRect();
+  const { x, y } = annotation;
+  handle.setPointerCapture(pointerId);
   const move = (moveEvent) => {
-    annotation.x = Math.min(0.9, Math.max(0, (moveEvent.clientX - bounds.left) / bounds.width));
-    annotation.y = Math.min(0.94, Math.max(0, (moveEvent.clientY - bounds.top) / bounds.height));
-    const box = wrapper.querySelector(`[data-annotation-id="${annotation.id}"]`);
-    if (box) {
-      box.style.left = `${annotation.x * 100}%`;
-      box.style.top = `${annotation.y * 100}%`;
+    if (moveEvent.pointerId === pointerId) {
+      movePdfPreviewAnnotation(box, annotation, x + (moveEvent.clientX - clientX) / width,
+        y + (moveEvent.clientY - clientY) / height);
     }
   };
-  const finish = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", finish);
-    window.removeEventListener("pointercancel", finish);
-  };
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", finish, { once: true });
-  window.addEventListener("pointercancel", finish, { once: true });
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
 }
 
 function updatePdfPreviewEditControls() {
-  const canAdd = Boolean(pdfPreviewDocument && pdfPreviewEditPage.value
-    && pdfPreviewEditText.value.trim() && !pdfPreviewBusy);
-  pdfPreviewEditAdd.disabled = !canAdd;
-  pdfPreviewEditExport.disabled = !pdfPreviewEditFile || !pdfPreviewAnnotations.length
-    || pdfPreviewBusy || pdfPreviewAnnotations.every((item) => !item.text.trim());
+  const session = pdfPreviewSession;
+  pdfPreviewEditAdd.disabled = !session?.preview?.overlay || !pdfPreviewEditText.value.trim();
+  pdfPreviewEditExport.disabled = !session?.source || session.exporting
+    || !(session.formEdits.size || session.annotations.some(({ text }) => text.trim()));
 }
 
 async function exportEditedPdfPreview() {
-  if (!pdfPreviewEditFile || !pdfPreviewAnnotations.length || pdfPreviewBusy) return;
-  pdfPreviewBusy = true;
-  pdfPreviewEditExport.disabled = true;
-  pdfPreviewEditAdd.disabled = true;
-  pdfPreviewEditStatus.classList.remove("is-success", "is-warning");
-  pdfPreviewEditStatus.textContent = "Adding preview edits to a copy of your PDF…";
+  const session = pdfPreviewSession;
+  if (pdfPreviewEditExport.disabled || !session) return;
+  const annotations = session.annotations.filter(({ text }) => text.trim()).map((annotation) => ({ ...annotation }));
+  const formEdits = new Map(session.formEdits);
+  const filename = `${safePdfOutputName(pdfPreviewEditName.value, "edited-document")}.pdf`;
+  session.exporting = true;
+  updatePdfPreviewEditControls();
+  setPdfPreviewStatus("Saving preview edits…");
   try {
-    const { PDFDocument, StandardFonts, rgb } = await loadPdfEditLib();
-    const output = await PDFDocument.load(await pdfPreviewEditFile.arrayBuffer());
-    const pages = output.getPages();
-    const font = await output.embedFont(StandardFonts.Helvetica);
-    const colorCache = new Map();
-    for (const [index, annotation] of pdfPreviewAnnotations.entries()) {
-      if (!annotation.text.trim()) continue;
-      const page = pages[annotation.page - 1];
-      if (!page) throw new Error(`Page ${annotation.page} no longer exists.`);
-      const { width, height } = page.getSize();
-      const boxWidth = width * 0.8;
-      const left = Math.min(width - boxWidth, Math.max(0, annotation.x * width));
-      const top = Math.min(height - 8, Math.max(annotation.size, annotation.y * height));
-      const lines = wrapPdfAnnotation(annotation.text, font, annotation.size, boxWidth - 8);
-      const lineHeight = annotation.size * 1.25;
-      const hex = annotation.color.replace("#", "");
-      if (!colorCache.has(hex)) {
-        colorCache.set(hex, rgb(
-          Number.parseInt(hex.slice(0, 2), 16) / 255,
-          Number.parseInt(hex.slice(2, 4), 16) / 255,
-          Number.parseInt(hex.slice(4, 6), 16) / 255
-        ));
-      }
-      lines.forEach((line, lineIndex) => {
-        const textWidth = font.widthOfTextAtSize(line, annotation.size);
-        const available = boxWidth - 8;
-        const x = annotation.align === "right" ? left + available - textWidth
-          : annotation.align === "center" ? left + (available - textWidth) / 2
-            : left + 4;
-        const y = Math.max(4, height - top - annotation.size - lineIndex * lineHeight);
-        const options = {
-          x, y, size: annotation.size, font, color: colorCache.get(hex),
-          maxWidth: available
-        };
-        if (annotation.align === "justify" && lineIndex < lines.length - 1 && line.includes(" ")) {
-          options.wordBreaks = [" "];
-        }
-        page.drawText(line, options);
-      });
-      pdfPreviewEditStatus.textContent =
-        `Applying text edit ${index + 1} of ${pdfPreviewAnnotations.length}…`;
+    const { PDFDocument, StandardFonts, degrees, rgb } = await loadPdfLib();
+    const output = await PDFDocument.load(await session.file.arrayBuffer());
+    if (formEdits.size) {
+      const form = output.getForm();
+      for (const [name, value] of formEdits) form.getTextField(name).setText(value);
+      form.updateFieldAppearances();
     }
-    const blob = new Blob([await output.save()], { type: "application/pdf" });
-    const filename = `${safePdfEditName(pdfPreviewEditName.value)}.pdf`;
-    downloadPdfEditBlob(blob, filename);
-    pdfPreviewEditStatus.classList.add("is-success");
-    pdfPreviewEditStatus.textContent =
-      `Downloaded ${filename}. The original PDF is unchanged; added text remains selectable.`;
+    if (annotations.length) {
+      const font = await output.embedFont(StandardFonts.Helvetica);
+      const pages = output.getPages();
+      for (const annotation of annotations) {
+        const page = pages[annotation.pageNumber - 1];
+        drawPdfPreviewAnnotation(annotation, page, font, degrees, rgb);
+      }
+    }
+    const blob = new Blob([await output.save({ updateFieldAppearances: false })], { type: "application/pdf" });
+    if (pdfPreviewSession !== session) return;
+    downloadPdfToolBlob(blob, filename);
+    setPdfPreviewStatus(`Downloaded ${filename}.`, "success");
   } catch (error) {
-    pdfPreviewEditStatus.classList.add("is-warning");
-    pdfPreviewEditStatus.textContent = `Could not export edited PDF: ${error.message}`;
+    if (pdfPreviewSession === session) {
+      setPdfPreviewStatus(`Could not export the edited PDF. ${pdfToolErrorMessage(error)}`, "warning");
+    }
   } finally {
-    pdfPreviewBusy = false;
-    updatePdfPreviewEditControls();
+    session.exporting = false;
+    if (pdfPreviewSession === session) updatePdfPreviewEditControls();
+  }
+}
+
+function drawPdfPreviewAnnotation(annotation, page, font, degrees, rgb) {
+  const { viewport, userUnit, text, size, align } = annotation;
+  const width = Math.min(0.8, 1 - annotation.x) * viewport.width / userUnit;
+  const left = annotation.x * viewport.width;
+  const lines = wrapPdfAnnotation(text, font, size, width);
+  const lineHeight = size * pdfPreviewLineHeight;
+  const contentHeight = lines.length * lineHeight * userUnit;
+  if (contentHeight > viewport.height) {
+    throw new Error(`Text on page ${annotation.pageNumber} is too tall for the page. Move the text box to the left to make it wider, or shorten its text.`);
+  }
+  const top = Math.min(annotation.y * viewport.height, viewport.height - contentHeight);
+  const ascent = font.heightAtSize(size, { descender: false });
+  const fontHeight = font.heightAtSize(size);
+  const firstBaseline = ascent + (lineHeight - fontHeight) / 2;
+  const channels = annotation.color.slice(1).match(/../g).map((hex) => Number.parseInt(hex, 16) / 255);
+  const options = { size, font, color: rgb(...channels), rotate: degrees(viewport.rotation) };
+  for (const [index, line] of lines.entries()) {
+    if (!line.text) continue;
+    const remaining = width - font.widthOfTextAtSize(line.text, size);
+    const offset = align === "center" ? remaining / 2 : align === "right" ? remaining : 0;
+    const baseline = top + (firstBaseline + index * lineHeight) * userUnit;
+    if (align === "justify" && line.wrapped && line.text.includes(" ")) {
+      const words = line.text.split(" ");
+      const gap = font.widthOfTextAtSize(" ", size) + remaining / (words.length - 1);
+      let position = left;
+      for (const word of words) {
+        const [x, y] = viewport.convertToPdfPoint(position, baseline);
+        page.drawText(word, { ...options, x, y });
+        position += (font.widthOfTextAtSize(word, size) + gap) * userUnit;
+      }
+    } else {
+      const [x, y] = viewport.convertToPdfPoint(left + offset * userUnit, baseline);
+      page.drawText(line.text, { ...options, x, y });
+    }
   }
 }
 
 function wrapPdfAnnotation(text, font, size, maxWidth) {
   const output = [];
-  for (const paragraph of text.split(/\r?\n/)) {
-    const words = paragraph.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) {
-      output.push("");
-      continue;
-    }
+  const measure = (value) => font.widthOfTextAtSize(value, size);
+  for (const paragraph of text.split(/\r\n?|\n/)) {
     let line = "";
-    for (const word of words) {
-      const pieces = splitPdfEditWord(word, font, size, maxWidth);
-      for (const piece of pieces) {
-        const candidate = line ? `${line} ${piece}` : piece;
-        if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
-          output.push(line);
-          line = piece;
-        } else {
-          line = candidate;
+    for (const word of paragraph.trim().split(/\s+/).filter(Boolean)) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (measure(candidate) <= maxWidth) {
+        line = candidate;
+        continue;
+      }
+      if (line) output.push({ text: line, wrapped: true });
+      line = "";
+      for (const character of word) {
+        if (line && measure(line + character) > maxWidth) {
+          output.push({ text: line, wrapped: true });
+          line = "";
         }
+        line += character;
       }
     }
-    if (line) output.push(line);
+    output.push({ text: line, wrapped: false });
   }
-  return output.length ? output : [""];
-}
-
-function splitPdfEditWord(word, font, size, maxWidth) {
-  if (font.widthOfTextAtSize(word, size) <= maxWidth) return [word];
-  const pieces = [];
-  let piece = "";
-  for (const character of word) {
-    if (piece && font.widthOfTextAtSize(piece + character, size) > maxWidth) {
-      pieces.push(piece);
-      piece = character;
-    } else {
-      piece += character;
-    }
-  }
-  if (piece) pieces.push(piece);
-  return pieces;
-}
-
-async function loadPdfEditJs() {
-  if (!pdfPreviewPdfJsPromise) {
-    pdfPreviewPdfJsPromise = import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs")
-      .then((pdfjs) => {
-        pdfjs.GlobalWorkerOptions.workerSrc =
-          "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-        return pdfjs;
-      }).catch((error) => {
-        pdfPreviewPdfJsPromise = undefined;
-        throw error;
-      });
-  }
-  return pdfPreviewPdfJsPromise;
-}
-
-async function loadPdfEditLib() {
-  if (window.PDFLib) return window.PDFLib;
-  if (!pdfPreviewPdfLibPromise) {
-    pdfPreviewPdfLibPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
-      script.onload = () => window.PDFLib
-        ? resolve(window.PDFLib)
-        : reject(new Error("PDF library loaded without its API."));
-      script.onerror = () => reject(new Error("Could not load the PDF library. Check your connection."));
-      document.head.append(script);
-    }).catch((error) => {
-      pdfPreviewPdfLibPromise = undefined;
-      throw error;
-    });
-  }
-  return pdfPreviewPdfLibPromise;
-}
-
-function safePdfEditName(value) {
-  const safe = String(value || "").replace(/\.pdf$/i, "").trim()
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
-    .replace(/[. ]+$/g, "").slice(0, 100);
-  return safe || "edited-document";
-}
-
-function formatPdfEditBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function downloadPdfEditBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return output;
 }

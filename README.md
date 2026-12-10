@@ -1,6 +1,6 @@
 # KAI Studio — Document Tools
 
-KAI is a lightweight, mobile-friendly document converter. It converts gallery images to PDF, Word documents (`.docx`) to PDF or edited Word documents, and PDF files to Word documents. All document processing happens in your browser; your files are never uploaded.
+KAI is a lightweight, mobile-friendly document converter for images, PDFs, Word documents (`.docx`), and plain text. All document processing happens in your browser, and your files stay on your device.
 
 ## Run
 
@@ -23,6 +23,8 @@ Deploy KAI over HTTPS (for example, Cloudflare Pages). On Android, open the site
 - **Word to Word:** choose a `.docx` file, edit the in-browser preview with bold, italic, underline, headings, lists, font family, text size, text color, paragraph alignment, and find/replace. Named fonts are retained, and embedded fonts are copied into the edited document where present. Optionally add and position a handwritten signature, set its width and height with sliders or exact pixel values, or delete it, then download a new `.docx`. Paragraph indentation and editable table structure/column widths are retained where available; complex Word-specific formatting may differ.
 - **PDF to Word:** choose editable text, full-page images, or OCR for scanned pages. OCR recognizes printed English text locally in the browser; review names, numbers, and layout before downloading because recognition can make mistakes. OCR engine and language data are downloaded on demand. All modes allow editing the preview and adding a handwritten signature before exporting to Word.
 - **PDF Tools:** merge multiple PDFs in a chosen order; split page ranges into separate files (for example `1-3,5; 6-8`); reorder all pages (for example `3,1,2`); rotate, remove, or extract selected pages. The **PDF to PDF** tool also offers batch processing with best-effort compression, A4/Letter/Legal resizing, text watermarks, or image flattening with quality settings; successful outputs are bundled in a ZIP, and any failed files are reported. Compression may not shrink already optimized PDFs; flattening removes selectable text. Editing creates new files and leaves the originals unchanged. PDF processing happens locally in the browser; libraries load on demand.
+- **Edit PDF in preview:** in **PDF Tools → PDF to PDF**, select **Edit PDF in preview** and open one PDF. Switch between pages to add, edit, drag, or remove text boxes and fill supported PDF text fields. Download a new PDF with your edits. Existing static page content stays as the background.
+- **Text to PDF and Word:** open **Text tools**, type or paste text, then choose a page size, font, text alignment, and line spacing. Preview wrapping and pagination for the PDF, or download an editable `.docx` with the same page and paragraph settings. Word lays out the text when it opens the document and supports characters outside the built-in PDF fonts.
 
 ## Account-backed signature library
 

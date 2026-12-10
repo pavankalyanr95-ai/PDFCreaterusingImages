@@ -26,6 +26,7 @@ const extractPdfPagesButton = document.querySelector("#extract-pdf-pages-button"
 const pdfToPdfInput = document.querySelector("#pdf-to-pdf-input");
 const pdfToPdfFileName = document.querySelector("#pdf-to-pdf-file-name");
 const pdfToPdfInfo = document.querySelector("#pdf-to-pdf-info");
+const pdfToPdfPickerButton = document.querySelector("#pdf-to-pdf-picker-button");
 const pdfToPdfOperation = document.querySelector("#pdf-to-pdf-operation");
 const pdfToPdfSizeControl = document.querySelector("#pdf-to-pdf-size-control");
 const pdfToPdfPaperSize = document.querySelector("#pdf-to-pdf-paper-size");
@@ -104,14 +105,7 @@ pdfToPdfInput.addEventListener("change", () => {
   const invalidFiles = selected.filter((file) => !isPdfFile(file));
   pdfToPdfFiles = selected.filter(isPdfFile);
   pdfToPdfInput.value = "";
-  pdfToPdfFileName.textContent = pdfToPdfFiles.length
-    ? `${pdfToPdfFiles.length} PDF${pdfToPdfFiles.length === 1 ? "" : "s"} selected`
-    : "Choose PDF files";
-  const totalSize = pdfToPdfFiles.reduce((total, file) => total + file.size, 0);
-  pdfToPdfInfo.textContent = pdfToPdfFiles.length
-    ? `${formatPdfToolBytes(totalSize)} total · Your originals are not changed.`
-    : "Choose one or more PDFs to process.";
-  pdfToPdfButton.disabled = pdfToPdfProcessing || !pdfToPdfFiles.length;
+  updatePdfToPdfMode();
   pdfToPdfStatus.textContent = invalidFiles.length
     ? `Skipped non-PDF files: ${invalidFiles.map((file) => file.name).join(", ")}`
     : "";
@@ -119,13 +113,39 @@ pdfToPdfInput.addEventListener("change", () => {
   pdfToPdfStatus.classList.remove("is-success");
 });
 pdfToPdfOperation.addEventListener("change", () => {
+  updatePdfToPdfMode();
+  pdfToPdfStatus.textContent = "";
+  pdfToPdfStatus.classList.remove("is-success", "is-warning");
+});
+
+function updatePdfToPdfMode() {
   const operation = pdfToPdfOperation.value;
+  const editing = operation === "edit";
+  const file = pdfToPdfFiles.length === 1 ? pdfToPdfFiles[0] : undefined;
+  pdfToPdfInput.multiple = !editing;
+  pdfToPdfPickerButton.textContent = editing ? "Choose PDF" : "Choose PDF files";
+  pdfToPdfFileName.textContent = file?.name || (pdfToPdfFiles.length
+    ? `${pdfToPdfFiles.length} PDFs selected`
+    : editing ? "Choose one PDF" : "Choose PDF files");
+  const totalSize = pdfToPdfFiles.reduce((total, item) => total + item.size, 0);
+  pdfToPdfInfo.textContent = pdfToPdfFiles.length ? formatPdfToolBytes(totalSize)
+    : editing ? "Choose a PDF to open its preview." : "Choose one or more PDFs to process.";
+  document.querySelector("#pdf-preview-editor").hidden = !editing;
+  document.querySelector("#pdf-to-pdf-batch-name").hidden = editing;
+  pdfToPdfButton.hidden = editing;
+  pdfToPdfButton.disabled = editing || pdfToPdfProcessing || !pdfToPdfFiles.length;
   pdfToPdfSizeControl.hidden = operation !== "resize";
   pdfToPdfWatermarkControl.hidden = operation !== "watermark";
   pdfToPdfQualityControl.hidden = operation !== "flatten";
-  pdfToPdfStatus.textContent = "";
-  pdfToPdfStatus.classList.remove("is-success");
-});
+  if (editing) {
+    loadPdfForPreviewEditing(file);
+    if (pdfToPdfFiles.length > 1) {
+      setPdfPreviewStatus("Choose one PDF to edit in preview.", "warning");
+    }
+  } else if (file !== pdfPreviewSession?.file) {
+    loadPdfForPreviewEditing();
+  }
+}
 pdfToPdfButton.addEventListener("click", convertPdfToPdf);
 
 function isPdfFile(file) {
