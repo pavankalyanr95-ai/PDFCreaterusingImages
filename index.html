@@ -527,19 +527,24 @@
               </select>
             </label>
           </div>
+          <label class="pdf-output-name text-source-label" for="text-source">
+            <span>Your text</span>
+            <textarea id="text-source" rows="12" maxlength="50000" placeholder="Type or paste your text here. Separate paragraphs with a blank line."></textarea>
+          </label>
           <div class="text-preview-heading">
             <div class="preview-heading">
-              <strong id="text-preview-heading">Editable preview</strong>
+              <strong id="text-preview-heading">PDF page preview</strong>
+              <span>Word may reflow text using the selected page and paragraph settings.</span>
             </div>
-            <button id="text-preview-edit" class="signature-button" type="button" aria-controls="text-preview-sheet">View PDF pages</button>
+            <button id="text-preview-edit" class="signature-button" type="button" aria-expanded="false" aria-controls="text-preview-editor">Edit preview</button>
           </div>
           <div id="text-preview" class="text-document-preview">
-            <p id="text-preview-message" role="status" hidden></p>
-            <button id="text-preview-sheet" class="text-preview-sheet" type="button" aria-label="Edit text in preview" aria-controls="text-source" hidden>
+            <p id="text-preview-message" role="status">Enter text to preview your PDF.</p>
+            <button id="text-preview-sheet" class="text-preview-sheet" type="button" aria-label="Edit text in preview" aria-controls="text-preview-editor" hidden>
               <canvas id="text-preview-page" aria-hidden="true"></canvas>
               <span class="text-preview-sheet-action" aria-hidden="true">Edit text on the page</span>
             </button>
-            <textarea id="text-source" aria-label="Edit document text in preview" placeholder="Type or paste your text here. Separate paragraphs with a blank line." maxlength="50000" rows="12" spellcheck="true"></textarea>
+            <textarea id="text-preview-editor" aria-label="Edit document text in preview" placeholder="Type or paste your text here." rows="12" spellcheck="true" hidden></textarea>
           </div>
           <div id="text-preview-navigation" class="text-preview-navigation" hidden>
             <button id="text-preview-previous" class="signature-button" type="button">Previous page</button>
