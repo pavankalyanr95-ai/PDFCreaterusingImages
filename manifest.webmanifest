@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "KAI — Document Converter",
-  "short_name": "KAI",
-  "description": "Convert images and Word documents to and from PDF.",
+  "name": "KAI Studio — Document Tools",
+  "short_name": "KAI Studio",
+  "description": "A private document studio for image, PDF, and Word tools.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

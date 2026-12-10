@@ -1627,7 +1627,7 @@ function cleanupPrintDocument() {
   document.body.classList.remove("printing");
   printDocument.hidden = true;
   printDocument.replaceChildren();
-  document.title = "KAI — Document Converter";
+  document.title = "KAI Studio — Document Tools";
 }
 
 function removeTrailingEmptyBlocks(container) {

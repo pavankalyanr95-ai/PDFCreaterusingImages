@@ -53,11 +53,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   align-items: center;
   color: var(--ink);
   font-family: inherit;
-  font-size: 17px;
-  font-weight: 850;
-  letter-spacing: .17em;
   text-decoration: none;
 }
+.brand-name { display: flex; align-items: baseline; gap: 7px; color: var(--ink); font-size: 17px; font-weight: 850; letter-spacing: .14em; }
+.brand-name small { color: var(--accent-ink); font-size: 9px; font-weight: 750; letter-spacing: .2em; }
 .brand-mark {
   display: block;
   width: 38px;

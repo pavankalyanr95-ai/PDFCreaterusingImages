@@ -1,4 +1,4 @@
-# KAI — Document Converter
+# KAI Studio — Document Tools
 
 KAI is a lightweight, mobile-friendly document converter. It converts gallery images to PDF, Word documents (`.docx`) to PDF or edited Word documents, and PDF files to Word documents. All document processing happens in your browser; your files are never uploaded.
 
