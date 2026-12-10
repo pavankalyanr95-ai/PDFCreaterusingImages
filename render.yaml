@@ -1,17 +1,22 @@
+# Optional API-only Render deployment with an operator-supplied PostgreSQL database.
 services:
   - type: web
     name: kai-studio
     runtime: node
     plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: npm ci
+    startCommand: npm run migrate && npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: HOST
+        value: 0.0.0.0
       - key: APP_ORIGIN
-        value: https://kai-studio.onrender.com
-      - key: DB_PATH
-        value: /tmp/kai-signatures.sqlite
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: OTP_SECRET
+        generateValue: true
       - key: TRUST_PROXY
         value: "true"

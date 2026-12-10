@@ -2463,3 +2463,11 @@ function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+// Studio navigation opens the matching local tool directly.
+function openLinkedTool() {
+  const tab = toolTabs.find((item) => "#" + item.id === window.location.hash);
+  if (tab) selectTool(tab);
+}
+window.addEventListener("hashchange", openLinkedTool);
+openLinkedTool();

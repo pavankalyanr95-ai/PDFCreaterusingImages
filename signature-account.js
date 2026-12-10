@@ -18,6 +18,8 @@ const signatureAccountConfig = window.KAI_SIGNATURE_CONFIG ?? { enabled: false, 
 const configuredSignatureProviders = Array.isArray(signatureAccountConfig.providers)
   ? signatureAccountConfig.providers
   : signatureAccountConfig.enabled === true ? ["google", "apple"] : [];
+const signatureServiceEnabled = signatureAccountConfig.enabled || configuredSignatureProviders.length > 0;
+document.querySelector("#signature-workspace-login").hidden = !signatureServiceEnabled;
 let signatureAccountSession;
 let signatureAccountCsrfToken = "";
 let activeSignatureEditor;
@@ -45,14 +47,14 @@ window.addEventListener("kai:signature-selected", (event) => {
   updateSignatureSaveState();
 });
 
-if (configuredSignatureProviders.length > 0) {
+if (signatureServiceEnabled) {
   signatureGoogleButton.disabled = !configuredSignatureProviders.includes("google");
   signatureAppleButton.disabled = !configuredSignatureProviders.includes("apple");
   signatureAccountStatus.textContent = "Checking your secure account session…";
   window.addEventListener("load", handleSignatureAuthReturn, { once: true });
 } else {
   signatureAccountStatus.textContent =
-    "Account sync needs Google or Apple sign-in to be configured on the backend. Local signatures continue to work.";
+    "Open the hosted workspace to sync saved signatures. You can also sign documents locally.";
 }
 
 function signatureAccountUrl(path) {
@@ -92,7 +94,7 @@ async function signatureAccountRequest(path, options = {}) {
 }
 
 async function refreshSignatureAccount() {
-  if (configuredSignatureProviders.length === 0 || signatureAccountBusy) return;
+  if (!signatureServiceEnabled || signatureAccountBusy) return;
   signatureAccountBusy = true;
   setSignatureAccountStatus("Checking your secure account session…");
   try {
@@ -104,7 +106,7 @@ async function refreshSignatureAccount() {
         signatureAccountSession = undefined;
         signatureAccountCsrfToken = "";
         renderSignatureAccountSignedOut();
-        setSignatureAccountStatus("Sign in with Google or Apple to sync saved signatures.");
+        setSignatureAccountStatus("Sign in to sync saved signatures.");
         return;
       }
       throw error;
@@ -114,7 +116,7 @@ async function refreshSignatureAccount() {
     if (!signatureAccountSession) {
       signatureAccountCsrfToken = "";
       renderSignatureAccountSignedOut();
-      setSignatureAccountStatus("Sign in with Google or Apple to sync saved signatures.");
+      setSignatureAccountStatus("Sign in to sync saved signatures.");
       return;
     }
     if (!signatureAccountCsrfToken) {
@@ -144,6 +146,7 @@ async function refreshSignatureAccount() {
 
 function renderSignatureAccountSignedOut() {
   signatureAccountUser.hidden = true;
+  document.querySelector("#signature-workspace-login").hidden = !signatureServiceEnabled;
   signatureAccountList.replaceChildren();
   signatureAccountList.textContent = "";
   updateSignatureSaveState();
@@ -151,6 +154,7 @@ function renderSignatureAccountSignedOut() {
 
 function renderSignatureAccountSignedIn() {
   signatureAccountUser.hidden = false;
+  document.querySelector("#signature-workspace-login").hidden = true;
   const displayName = signatureAccountSession?.name || signatureAccountSession?.email || "Signed in";
   signatureAccountUserName.textContent = displayName;
   updateSignatureSaveState();
@@ -334,7 +338,7 @@ function startSignatureAccountSignIn(provider) {
 }
 
 async function signOutSignatureAccount() {
-  if (configuredSignatureProviders.length === 0 || signatureAccountBusy) return;
+  if (!signatureServiceEnabled || signatureAccountBusy) return;
   signatureAccountBusy = true;
   setSignatureAccountStatus("Signing out…");
   try {

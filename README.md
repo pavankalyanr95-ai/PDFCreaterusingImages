@@ -1,58 +1,199 @@
-# KAI Studio — Document Tools
+# KAI Studio
 
-KAI is a lightweight, mobile-friendly document converter for images, PDFs, Word documents (`.docx`), and plain text. All document processing happens in your browser, and your files stay on your device.
+KAI Studio combines private, on-device document tools with an optional self-hosted account workspace. The browser tools do not upload selected files. Files are sent to the server only when a signed-in user explicitly uploads them to **My files** or starts an account-backed conversion.
 
-## Run
+## Features
 
-Serve this folder over HTTP and open it in a modern browser:
+- **Image and PDF tools:** create PDFs from images and camera captures; merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
+- **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, extract PDF text, and create PDF/Word files from text.
+- **OCR and voice:** browser OCR uses Tesseract.js with English data loaded on demand; local audio transcription and live dictation are available in supported browsers. Server-side jobs support PDF/image OCR in English.
+- **Accounts and workspace:** Google OIDC and email/password registration with email OTP verification and password reset; private sessions, profile management, file library, saved signature library, conversion history, and account deletion. Apple sign-in remains optional.
+- **Server conversions:** asynchronous PDF text extraction, OCR, image-to-PDF, and image-to-PNG jobs, with progress, cancellation, failure reporting, and bounded retries.
+- **Appearance and installability:** responsive layout, light/dark theme, and a PWA shell for the existing on-device tools.
+
+The workspace dashboard also reserves navigation for AI, Data, Developer, and Automation studios; those tiles are placeholders, not implemented services. Subscriptions are currently a basic per-user plan record and do not provide billing.
+
+## Requirements
+
+- Node.js **22.13 or later** for local development and the native install.
+- Docker Engine/Desktop with the Docker Compose plugin for the containerized deployment.
+- PostgreSQL 17 is included in Compose. Native deployment requires PostgreSQL 17 command-line tools.
+- Server OCR needs Python 3, Pillow, Poppler (`pdfinfo`, `pdftotext`, `pdftoppm`), and Tesseract with English language data. These are included in the worker image.
+
+## Run the on-device tools only
+
+The document tools can run without the account backend:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then visit `http://localhost:8000`. Mobile devices can open the computer’s local network address on the same Wi-Fi. Conversion libraries load from jsDelivr, so an internet connection is needed the first time.
+Open `http://localhost:8000`. Browser conversion libraries and OCR data are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. Camera and microphone access require browser permission and HTTPS or localhost.
 
-## Install on mobile
+## Self-host with Docker Compose
 
-Deploy KAI over HTTPS (for example, Cloudflare Pages). On Android, open the site in Chrome and choose **Install app** or **Add to Home screen**. On iPhone or iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**. The app shell is cached for reopening; document conversion libraries still require an internet connection.
+Compose stores PostgreSQL data and backup archives in persistent Docker volumes on the computer running Docker. PostgreSQL and the worker are not published to host ports. The public-facing Nginx port is bound to loopback by default.
 
-## Conversions
+1. Copy the non-secret settings file to a private location and initialize secret files outside the repository:
 
-- **Images to PDF:** select photos from a phone gallery or desktop, or use **Use camera / Take a photo** to capture images directly into the page list. Camera access is requested only after tapping the camera button and requires browser permission and HTTPS (or localhost); the stream stops after capture, closing the preview, or switching tools. If live camera access is unavailable, KAI opens the device's camera-capable image picker. Choose A3, A4, A5, Letter, or Legal pages and an optional 1, 2, 5, or 10 MB target. The target is best effort: optimization removes expendable JPEG metadata and losslessly compresses raster pixels, without downsampling or lowering image quality. JPEGs that need no cropping keep their original compressed image data. If a target cannot be reached without quality loss, KAI keeps full quality, creates the PDF, and reports that the target was exceeded.
-- **Word to PDF:** choose a `.docx` file, edit the in-browser preview, optionally add a handwritten signature with a stylus, finger, or mouse, then drag to position and adjust width/height with sliders or exact pixel values; delete it if no longer needed. Named run fonts are retained, and embedded Word fonts are loaded locally for preview and printing where present. Use the browser print dialog’s **Save as PDF** option when ready. Formatting is converted to printable HTML and may differ from Microsoft Word.
-- **Word to Word:** choose a `.docx` file, edit the in-browser preview with bold, italic, underline, headings, lists, font family, text size, text color, paragraph alignment, and find/replace. Named fonts are retained, and embedded fonts are copied into the edited document where present. Optionally add and position a handwritten signature, set its width and height with sliders or exact pixel values, or delete it, then download a new `.docx`. Paragraph indentation and editable table structure/column widths are retained where available; complex Word-specific formatting may differ.
-- **PDF to Word:** choose editable text, full-page images, or OCR for scanned pages. OCR recognizes printed English text locally in the browser; review names, numbers, and layout before downloading because recognition can make mistakes. OCR engine and language data are downloaded on demand. All modes allow editing the preview and adding a handwritten signature before exporting to Word.
-- **PDF Tools:** merge multiple PDFs in a chosen order; split page ranges into separate files (for example `1-3,5; 6-8`); reorder all pages (for example `3,1,2`); rotate, remove, or extract selected pages. The **PDF to PDF** tool also offers batch processing with best-effort compression, A4/Letter/Legal resizing, text watermarks, or image flattening with quality settings; successful outputs are bundled in a ZIP, and any failed files are reported. Compression may not shrink already optimized PDFs; flattening removes selectable text. Editing creates new files and leaves the originals unchanged. PDF processing happens locally in the browser; libraries load on demand.
-- **Edit PDF in preview:** in **PDF Tools → PDF to PDF**, select **Edit PDF in preview** and open one PDF. Switch between pages to add, edit, drag, or remove text boxes and fill supported PDF text fields. Download a new PDF with your edits. Existing static page content stays as the background.
-- **Text to PDF and Word:** open **Text tools** and type directly in **Editable preview**. Choose a page size, font, alignment, and line spacing, then select **View PDF pages** to check the final layout. Click the page or select **Edit text** to return to the draft. Both downloads use the edited text. Word lays out the text when it opens the `.docx` and supports characters outside the built-in PDF fonts.
-- **Voice to text:** in **Text tools**, choose an audio file or record from the microphone, then select **Transcribe recording**. Edit the transcript, download it as `.txt`, or add it to the document for PDF or Word export. File formats depend on your browser. Recordings up to 30 minutes and 100 MiB are processed locally after a first-use speech model download of about 60 MB. Choose **Start live dictation** to put speech directly into the document. Live dictation requires a supported browser and can use its online speech service. Microphone access requires permission and HTTPS or localhost.
+   ```sh
+   mkdir -p "$HOME/.config/kai-studio"
+   cp .env.example "$HOME/.config/kai-studio/compose.env"
+   node ops/init-secrets.mjs
+   ```
 
-## Account-backed signature library
+   By default, secret files live in `~/.config/kai-studio/secrets`. The initializer creates random PostgreSQL, application-role, and OTP secrets without replacing files that already exist. Keep that directory private and make a protected backup of secrets separately from database backups. If you set `KAI_SECRETS_DIR`, set it for both the initializer and every Compose command.
 
-The repo now includes a Node.js API that serves KAI and supports Google/Apple OAuth, secure sessions, and saved-signature storage. It deliberately enables only providers whose credentials are configured. Until credentials are added and the backend is deployed, the signature library correctly remains unavailable and local document signing continues to work.
+2. Set public, non-secret configuration in `compose.env`. For a local-only install, the defaults work:
 
-### Deploy a free Render test service
+   ```dotenv
+   NODE_ENV=development
+   APP_ORIGIN=http://localhost:8080
+   HTTP_PORT=8080
+   ```
 
-The included `render.yaml` creates a free Node service. In Render, choose **New → Blueprint**, connect this repository, and deploy. Confirm the service URL and set `APP_ORIGIN` to that exact HTTPS origin in the Render environment settings, then redeploy. The free instance may sleep when idle and its database is ephemeral; signatures can disappear after restarts or redeploys. Use this only to test sign-in and sync, not for important saved signatures.
+   Start the services:
 
-### Run the backend
+   ```sh
+   docker compose --env-file "$HOME/.config/kai-studio/compose.env" up -d --build
+   ```
 
-Use Node.js 20 or later. Copy `.env.example` to `.env`, add the provider settings below, then run:
+   Visit `http://localhost:8080` for on-device tools and `http://localhost:8080/studio.html` for the account workspace. The first run creates a new `kai_studio` database in the persistent `pgdata` volume and applies SQL migrations. Later restarts reuse that volume.
+
+3. Configure email and Google sign-in when ready. Put SMTP connection details in the `smtp_url` secret file and its sender address in `SMTP_FROM`. Set `GOOGLE_CLIENT_ID` in `compose.env` and put the client secret in `google_client_secret`. Never put credentials in the repository or browser code. Email registration/reset returns a configuration error until OTP and SMTP are configured. Google sign-in is hidden until both Google values are configured.
+
+   Other settings in `.env.example` control storage quota, temporary-file retention, job timeout, and backup cadence/retention. Optional Apple credentials and the Cloudflare token are supplied through their corresponding secret files.
+
+Check service health and logs:
 
 ```sh
-npm install
-npm start
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" ps
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" logs --tail=100 api worker proxy
 ```
 
-Open `http://localhost:8000`. Configure an `APP_ORIGIN` matching the exact browser origin in use (including port), and keep `.env` private. In production, set `NODE_ENV=production`, use an HTTPS `APP_ORIGIN`, and set `TRUST_PROXY=true` only when the app is behind a trusted single reverse proxy. Set `DB_PATH` to durable storage; ephemeral container filesystems will lose accounts and saved signatures on redeploy. The service worker does not cache API or provider-configuration responses.
+Do not use `docker compose down -v` unless you intentionally want to permanently delete the database and backup volumes. A PostgreSQL initialization script only runs for a fresh data volume; it does not overwrite or reinitialize an existing volume.
 
-### Configure Google and Apple
+### Native PostgreSQL on macOS/Linux
 
-Create OAuth apps in the Google Cloud Console and Apple Developer portal, then set the credentials in Render's environment settings—not in source control or chat.
+The native scripts place PostgreSQL data outside the repository: on macOS, `~/Library/Application Support/KAI Studio/postgres`; on Linux, `${XDG_DATA_HOME:-~/.local/share}/kai-studio/postgres`. You can choose a different absolute path with `KAI_STATE_DIR`.
 
-- Google: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register `${APP_ORIGIN}/api/auth/google/callback` as an authorized redirect URI.
-- Apple: set `APPLE_CLIENT_ID` to the Sign in with Apple Services ID, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, and `APPLE_PRIVATE_KEY` to the contents of the Apple `.p8` key. Register `${APP_ORIGIN}/api/auth/apple/callback` as the return URL for the Services ID and enable Sign in with Apple for its primary App ID. Apple requires a verified HTTPS domain; local HTTP development cannot complete Apple sign-in.
+Install PostgreSQL 17 tools and the server conversion dependencies, then initialize only if the selected data directory does not already exist:
 
-After redeploying, the app reads provider availability from `/signature-config.js`; configured providers become clickable automatically. The server validates OAuth state and nonce for both providers, PKCE for Google, and provider identity tokens; it uses `HttpOnly`/`SameSite=Lax` session cookies (`Secure` in production), enforces same-origin and CSRF checks for writes, and stores signatures in SQLite scoped to the signed-in account. Keep the database on encrypted durable storage and protect backups. No OAuth tokens are stored in browser storage.
+```sh
+ops/local.sh init
+```
 
-The API provides `GET /api/auth/session`, `GET /api/auth/{google,apple}`, their OAuth callbacks, `POST /api/auth/logout`, and authenticated `GET/POST /api/signatures` plus `DELETE /api/signatures/{id}`. Account-saved signatures are reusable image signatures, not identity verification or certificate-backed PDF digital signatures.
+The script refuses to initialize an existing cluster. It creates `kai_studio`, applies migrations, and keeps secrets and backups outside the project. Configure optional values in `~/.config/kai-studio/native.env`; secret values should be referenced through the supported `*_FILE` settings, not pasted into source files.
+
+Run the API and worker in separate terminals:
+
+```sh
+ops/local.sh api
+ops/local.sh worker
+```
+
+The API listens on `http://localhost:8090` by default. `ops/local.sh` also provides `start-db`, `stop-db`, `migrate`, `psql`, `admin`, `import-sqlite`, `backup`, `backup-loop`, and `restore` commands. Inspect the script before using database-management commands; it never imports legacy accounts or restores a backup over the active database automatically.
+
+## Environment and secret settings
+
+Compose reads the non-secret values from the file passed with `--env-file`; the Node API reads environment variables and `*_FILE` secret-file references. Important settings:
+
+| Setting | Purpose |
+| --- | --- |
+| `APP_ORIGIN` | Exact public origin used for origin validation and OAuth redirects; use `https://your-domain` in production. |
+| `HTTP_PORT` | Loopback host port for Nginx; defaults to `8080`. |
+| `KAI_SECRETS_DIR` | Optional absolute path for Compose secret files; default is `~/.config/kai-studio/secrets`. |
+| `HOST` / `PORT` | API bind address and port; Compose uses `0.0.0.0:8000`, while the native launcher defaults to `127.0.0.1:8090`. |
+| `PGHOST` / `PGPORT` / `PGDATABASE` / `PGUSER` | PostgreSQL connection settings. Compose defaults to the private `db:5432` service and `kai_studio` database. |
+| `PGPASSWORD_FILE` / `DATABASE_URL` | Database password file or connection string. Compose uses secret files; `DATABASE_URL` is useful for native/managed PostgreSQL. |
+| `PGPOOL_MAX` | Maximum PostgreSQL connections in the application pool; defaults to 10. |
+| `GOOGLE_CLIENT_ID` | Public OAuth client ID; the client secret is read from `google_client_secret` or `GOOGLE_CLIENT_SECRET_FILE`. |
+| `OTP_SECRET_FILE` / `OTP_SECRET` | HMAC key for email OTP digests. The generated secret file is preferred. |
+| `SMTP_URL_FILE` / `SMTP_URL` | Nodemailer SMTP connection string for verification and reset messages; the secret-file form is preferred. |
+| `SMTP_FROM` | Verified sender address for OTP and password-reset email. SMTP credentials belong in the `smtp_url` secret. |
+| `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_FILE` | Optional Sign in with Apple OIDC configuration. |
+| `MAX_STORAGE_MB` | Per-user stored-file quota; defaults to 256 MiB. |
+| `WORKER_TEMP_DIR` | Worker scratch root; defaults to an OS temporary directory, or the configured Compose `/tmp` location. |
+| `TEMP_TTL_HOURS` | Minimum retention before stale worker scratch directories are deleted. |
+| `JOB_TIMEOUT_SECONDS` | Maximum time for one server conversion. |
+| `BACKUP_INTERVAL_SECONDS` / `BACKUP_RETENTION_DAYS` | Scheduled backup cadence and local archive retention. |
+| `NODE_ENV` | Set to `production` for a public HTTPS deployment; secure session cookies are enabled in production. |
+| `TRUST_PROXY` | Trust one configured reverse proxy only. Compose sets this for the internal Nginx hop. |
+
+`ops/init-secrets.mjs` generates required passwords and the OTP HMAC key. Optional secret files are created empty and must be filled using a secure local method. Do not commit `.env`, secret files, OAuth keys, database dumps, or tunnel tokens.
+
+## Google OAuth / OpenID Connect
+
+1. Create a Google OAuth 2.0 **Web application** client in Google Cloud Console.
+2. Add the exact public origin to **Authorized JavaScript origins** if required by the Google console configuration.
+3. Add this exact redirect URI to **Authorized redirect URIs**:
+
+   ```text
+   https://your-domain.example/api/auth/google/callback
+   ```
+
+   For local development, use the actual origin, such as `http://localhost:8080/api/auth/google/callback`.
+4. Put the client ID in `GOOGLE_CLIENT_ID` and the client secret in the private `google_client_secret` file. Set `APP_ORIGIN` to the exact browser origin and restart/recreate the API container.
+
+KAI validates OIDC issuer, audience, signature, nonce, state, and Google PKCE. It stores the provider subject, not a Google password, and does not store provider access tokens in browser storage.
+
+## Custom domain, HTTPS, and Cloudflare Tunnel
+
+For a public installation, set `NODE_ENV=production` and `APP_ORIGIN=https://your-domain.example`. Configure a Cloudflare Tunnel public hostname for that domain and point its origin service to `http://proxy:8081` on the Compose network. Port `8081` is internal to the Compose network and is not published to the host; port `8080` remains loopback-only by default.
+
+Place the Cloudflare Tunnel token in the private `tunnel_token` secret file, then start the tunnel profile:
+
+```sh
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" --profile tunnel up -d
+```
+
+Configure Cloudflare to terminate HTTPS for the hostname and preserve the configured public host. Update the Google callback URI to the HTTPS hostname. Do not expose PostgreSQL, the worker, or administrative services through router port forwarding. If you publish Nginx directly instead, secure it with a TLS-terminating reverse proxy and set `TRUST_PROXY` only for a proxy you control.
+
+## PostgreSQL, migrations, backup, and restoration
+
+The database name is `kai_studio`. Compose persists its cluster in the `pgdata` volume; the native scripts store cluster files in the OS-specific state directory above. Database migrations are ordered SQL files with stored SHA-256 checksums. Applied migration files must not be edited; add a new numbered migration for schema changes.
+
+Compose makes compressed, retention-managed backups in its private `archives` volume. Trigger one manually:
+
+```sh
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" exec backup /ops/backup.sh
+```
+
+Restoration deliberately creates a **new database name** and does not switch the application:
+
+```sh
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" exec backup \
+  /ops/restore.sh /backups/kai_studio-<timestamp>.dump kai_recovery
+```
+
+Verify the restored database before planning any cutover. Copy archives off the host securely and protect them as sensitive data. Database dumps do not contain the secret files needed for service startup. The native `ops/local.sh backup` and `ops/local.sh restore ARCHIVE NEW_DATABASE` commands follow the same non-overwrite rule.
+
+## Administration and privacy
+
+New users receive the `USER` role. Promote an account deliberately with the operator script after identifying the user's UUID:
+
+```sh
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" run --rm migrate \
+  node backend/set-admin.mjs <user-uuid>
+```
+
+The admin endpoint is role-protected and reports user/session/job/storage counts, host load and memory, and application health. Users can access only their own files and jobs. Passwords are bcrypt-hashed, session cookies are HttpOnly/SameSite and Secure in production, writes require same-origin and CSRF checks, and API routes are rate-limited. Uploads are size/type/signature checked; server conversions run in a separate worker with bounded input/output and temporary files.
+
+See the in-app [privacy policy](policies.html#privacy) and [terms of service](policies.html#terms). Users may delete their own account in Profile settings; this cascades their files and workspace data while retaining an anonymized account-deletion audit event. Backups remain subject to the operator's backup retention period.
+
+## Development and tests
+
+Install JavaScript dependencies and run the test suite:
+
+```sh
+npm ci
+npm test
+```
+
+Unit tests run without PostgreSQL. To enable PostgreSQL integration tests, create a disposable test database and set `TEST_DATABASE_URL` to it before running `npm test`. Tests create and remove a uniquely named schema inside that database; do not point this variable at a production database. OCR integration tests additionally require Python 3 with Pillow, Poppler, and Tesseract with English language data.
+
+The GitHub Actions workflow runs tests, starts the Compose services, checks health, and exercises backup/restore into a separate recovery database. It does not contain production OAuth, SMTP, or tunnel credentials. To run migrations manually against a configured local PostgreSQL instance, use `npm run migrate`; the API refuses to start until migrations are applied.
+
+## Optional Render configuration
+
+`render.yaml` is an optional API-only configuration and requires an operator-provided PostgreSQL database and production environment settings. It does not provision this self-hosted Compose stack, the conversion worker, SMTP, or Cloudflare Tunnel; server conversion jobs will not run without a separately deployed worker connected to the same database. Prefer the Compose deployment above for the complete self-hosted platform.

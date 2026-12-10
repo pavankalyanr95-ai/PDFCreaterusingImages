@@ -36,3 +36,9 @@ bin/
 !.env.example
 node_modules/
 data/
+
+# Operator state and backup archives
+secrets/
+backups/
+*.dump
+*.pgpass

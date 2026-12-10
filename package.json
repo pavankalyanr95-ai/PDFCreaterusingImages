@@ -4,15 +4,22 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "migrate": "node backend/migrate.mjs",
+    "worker": "node backend/worker.mjs",
+    "import:sqlite": "node backend/import-sqlite.mjs",
+    "admin": "node backend/set-admin.mjs",
+    "test": "node --test"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1",
+    "bcryptjs": "^3.0.3",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "jose": "^5.9.6"
+    "jose": "^5.9.6",
+    "nodemailer": "^10.6.6",
+    "pg": "^8.23.1"
   }
 }

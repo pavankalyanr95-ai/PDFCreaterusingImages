@@ -498,3 +498,35 @@ h1 span {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.workspace-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.workspace-links a { display: inline-flex; align-items: center; text-decoration: none; }
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #eeecf7; --muted: #c1bed1; --paper: #232330; --line: #49475e; --background: #171721;
+    --green: #b8acff; --green-dark: #bcb7ff; --accent-soft: #383353; --accent-ink: #c4bcff; --accent-border: #5a5375;
+  }
+  :root[data-theme="dark"] :is(.workspace, .tool-tabs, .workspace-footer, .crop-option, .image-card,
+    .signature-account-dialog, .signature-account-item, .camera-capture-wrap, .empty-state, .file-picker,
+    .pdf-tool-card, .speech-tools, .text-document-preview, .word-edit-toolbar, .word-find-replace,
+    .signature-options, .output-option, .output-option:has(input:checked), .pdf-to-pdf-options) {
+    background: var(--paper); color: var(--ink); border-color: var(--line);
+  }
+  :root[data-theme="dark"] :is(.tool-tab, .intro, .text-button, .footer-note) { color: var(--muted); }
+  :root[data-theme="dark"] :is(.tool-tab.is-active, .tool-tab:hover, .camera-button, .signature-button,
+    .add-more-button, .signature-provider-button, .upload-icon, .word-format-button, .signature-account-close,
+    .signature-account-dialog .signature-button, .signature-action, .install-app-button:hover) {
+    background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-border);
+  }
+  :root[data-theme="dark"] :is(.pdf-output-name, .word-format-control, .word-find-replace, .signature-size-control,
+    .pdf-rotation-control, .export-select-control, .text-source-label) :is(input:not([type=range]), select, textarea, option) {
+    background: #302f40; color: var(--ink); border-color: var(--line);
+  }
+  :root[data-theme="dark"] :is(.workspace-footer small, .crop-option-copy small, .format-note, .status-message) { color: var(--muted); }
+  :root[data-theme="dark"] .status-message.is-success { color: #92daba; }
+  :root[data-theme="dark"] .status-message.is-warning { color: #f4cf8a; }
+  :root[data-theme="dark"] :is(.word-editor, .document-page, .signature-pad, .text-document-preview textarea) {
+    color-scheme: light; color: #172f3b; --ink: #211d3b; --muted: #625f77;
+  }
+}

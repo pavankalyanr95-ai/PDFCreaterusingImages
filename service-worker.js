@@ -1,11 +1,11 @@
 "use strict";
 
-const CACHE_NAME = "kai-app-shell-v19";
+const CACHE_NAME = "kai-app-shell-v20";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=18",
-  "./app.js?v=19",
+  "./styles.css?v=20",
+  "./app.js?v=20",
   "./signature-account.js",
   "./pdf-tools.js?v=19",
   "./pdf-preview-editor.js",
@@ -17,6 +17,7 @@ const APP_SHELL = [
   "./text-dictation.js",
   "./ocr.js?v=19",
   "./pwa.js",
+  "./theme.js",
   "./manifest.webmanifest",
   "./icons/kai-mark.svg",
   "./icons/kai-180.png",
@@ -39,30 +40,19 @@ self.addEventListener("activate", (event) => {
     .then(() => self.clients.claim()));
 });
 
+const publicShell = new Set(APP_SHELL.map((path) => new URL(path, self.registration.scope).href));
+const indexUrl = new URL("./index.html", self.registration.scope);
+const rootUrl = new URL("./", self.registration.scope);
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || request.cache === "no-store") return;
-  if (url.pathname === "/signature-config.js") return;
-  if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
-
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request)
-      .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-        return response;
-      })
-      .catch(async () => (await caches.match(request)) ?? caches.match("./index.html")));
+    if (url.pathname !== indexUrl.pathname && url.pathname !== rootUrl.pathname) return;
+    event.respondWith(fetch(request).catch(() => caches.match(indexUrl.href)));
     return;
   }
-
-  event.respondWith(caches.match(request).then((cached) =>
-    cached ?? fetch(request).then((response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-      }
-      return response;
-    })));
+  if (!publicShell.has(url.href)) return;
+  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
 });

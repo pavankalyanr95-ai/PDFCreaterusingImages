@@ -13,9 +13,10 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=18">
+    <link rel="stylesheet" href="styles.css?v=20">
+    <script src="theme.js"></script>
     <script src="signature-config.js" defer></script>
-    <script src="app.js?v=19" defer></script>
+    <script src="app.js?v=20" defer></script>
     <script src="signature-account.js" defer></script>
     <script src="pdf-tools.js?v=19" defer></script>
     <script src="pdf-preview-editor.js" defer></script>
@@ -38,7 +39,7 @@
           <span class="brand-account-hint">Sign in · Saved signatures</span>
         </div>
         <button id="install-app" class="install-app-button" type="button" hidden>Install app</button>
-        <span class="private-note"><span class="privacy-dot"></span> Private by design</span>
+        <nav class="workspace-links" aria-label="Workspace"><a class="install-app-button" href="studio.html">My workspace</a><button type="button" data-theme-toggle class="install-app-button">Theme</button></nav>
       </header>
       <p id="install-help" class="install-help" role="status" aria-live="polite" hidden></p>
 
@@ -611,7 +612,7 @@
 
       <footer class="footer-note">
         <span class="lock-icon" aria-hidden="true">◈</span>
-        Document conversions run on your device.
+        On-device tools · <a href="policies.html#privacy">Privacy</a> · <a href="policies.html#terms">Terms</a>
       </footer>
     </main>
 
@@ -623,8 +624,9 @@
         </div>
         <button id="signature-account-close" class="signature-account-close" type="button" aria-label="Close signature library">×</button>
       </div>
-      <p class="signature-account-description">Connect Google or Apple through your organization’s secure backend to save signatures and reuse them across devices.</p>
+      <p class="signature-account-description">Sign in to save signatures and reuse them across devices.</p>
       <div id="signature-account-status" class="signature-account-status" role="status" aria-live="polite">Account sync is not configured. Local signatures continue to work.</div>
+      <a id="signature-workspace-login" href="studio.html" hidden>Sign in with email</a>
       <div class="signature-account-auth">
         <button id="signature-google-button" class="signature-provider-button" type="button" disabled>Continue with Google</button>
         <button id="signature-apple-button" class="signature-provider-button" type="button" disabled>Continue with Apple</button>
