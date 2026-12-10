@@ -15,6 +15,9 @@ const signatureGoogleButton = document.querySelector("#signature-google-button")
 const signatureAppleButton = document.querySelector("#signature-apple-button");
 
 const signatureAccountConfig = window.KAI_SIGNATURE_CONFIG ?? { enabled: false, apiBaseUrl: "/api" };
+const configuredSignatureProviders = Array.isArray(signatureAccountConfig.providers)
+  ? signatureAccountConfig.providers
+  : signatureAccountConfig.enabled === true ? ["google", "apple"] : [];
 let signatureAccountSession;
 let signatureAccountCsrfToken = "";
 let activeSignatureEditor;
@@ -42,14 +45,14 @@ window.addEventListener("kai:signature-selected", (event) => {
   updateSignatureSaveState();
 });
 
-if (signatureAccountConfig.enabled === true) {
-  signatureGoogleButton.disabled = false;
-  signatureAppleButton.disabled = false;
+if (configuredSignatureProviders.length > 0) {
+  signatureGoogleButton.disabled = !configuredSignatureProviders.includes("google");
+  signatureAppleButton.disabled = !configuredSignatureProviders.includes("apple");
   signatureAccountStatus.textContent = "Checking your secure account session…";
   window.addEventListener("load", handleSignatureAuthReturn, { once: true });
 } else {
   signatureAccountStatus.textContent =
-    "Account sync is not configured. Local signatures continue to work.";
+    "Account sync needs Google or Apple sign-in to be configured on the backend. Local signatures continue to work.";
 }
 
 function signatureAccountUrl(path) {
@@ -89,7 +92,7 @@ async function signatureAccountRequest(path, options = {}) {
 }
 
 async function refreshSignatureAccount() {
-  if (signatureAccountConfig.enabled !== true || signatureAccountBusy) return;
+  if (configuredSignatureProviders.length === 0 || signatureAccountBusy) return;
   signatureAccountBusy = true;
   setSignatureAccountStatus("Checking your secure account session…");
   try {
@@ -320,7 +323,7 @@ async function deleteAccountSignature(id, item) {
 }
 
 function startSignatureAccountSignIn(provider) {
-  if (signatureAccountConfig.enabled !== true || !["google", "apple"].includes(provider)) return;
+  if (!configuredSignatureProviders.includes(provider) || !["google", "apple"].includes(provider)) return;
   try {
     const url = signatureAccountUrl(`auth/${provider}`);
     url.searchParams.set("return_to", `${window.location.pathname}${window.location.search}${window.location.hash}`);
@@ -331,7 +334,7 @@ function startSignatureAccountSignIn(provider) {
 }
 
 async function signOutSignatureAccount() {
-  if (signatureAccountConfig.enabled !== true || signatureAccountBusy) return;
+  if (configuredSignatureProviders.length === 0 || signatureAccountBusy) return;
   signatureAccountBusy = true;
   setSignatureAccountStatus("Signing out…");
   try {

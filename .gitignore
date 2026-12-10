@@ -29,3 +29,10 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+# Local backend configuration and account data
+.env
+.env.*
+!.env.example
+node_modules/
+data/

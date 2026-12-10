@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "kai-app-shell-v13";
+const CACHE_NAME = "kai-app-shell-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -36,6 +36,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || request.cache === "no-store") return;
+  if (url.pathname === "/signature-config.js") return;
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {

@@ -57,7 +57,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  font-family: inherit;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
 }
 .brand:hover .brand-name { color: var(--accent-ink); }

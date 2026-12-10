@@ -24,26 +24,28 @@ Deploy KAI over HTTPS (for example, Cloudflare Pages). On Android, open the site
 - **PDF to Word:** choose editable text, full-page images, or OCR for scanned pages. OCR recognizes printed English text locally in the browser; review names, numbers, and layout before downloading because recognition can make mistakes. OCR engine and language data are downloaded on demand. All modes allow editing the preview and adding a handwritten signature before exporting to Word.
 - **PDF Tools:** merge multiple PDFs in a chosen order; split page ranges into separate files (for example `1-3,5; 6-8`); reorder all pages (for example `3,1,2`); rotate, remove, or extract selected pages. The **PDF to PDF** tool also offers batch processing with best-effort compression, A4/Letter/Legal resizing, text watermarks, or image flattening with quality settings; successful outputs are bundled in a ZIP, and any failed files are reported. Compression may not shrink already optimized PDFs; flattening removes selectable text. Editing creates new files and leaves the originals unchanged. PDF processing happens locally in the browser; libraries load on demand.
 
-## Account-backed signature library (backend scaffold)
+## Account-backed signature library
 
-The **Signature library** dialog keeps the existing local signing workflow available. Google/Apple sign-in and cross-device signature sync are intentionally disabled until your backend is deployed; this static application does not include OAuth credentials or a signature-storage service. To enable the UI, configure the same-origin API before `signature-account.js` loads:
+The repo now includes a Node.js API that serves KAI and supports Google/Apple OAuth, secure sessions, and saved-signature storage. It deliberately enables only providers whose credentials are configured. Until credentials are added and the backend is deployed, the signature library correctly remains unavailable and local document signing continues to work.
 
-```html
-<script>
-  window.KAI_SIGNATURE_CONFIG = { enabled: true, apiBaseUrl: "/api" };
-</script>
-<script src="signature-account.js" defer></script>
+### Run the backend
+
+Use Node.js 20 or later. Copy `.env.example` to `.env`, add the provider settings below, then run:
+
+```sh
+npm install
+npm start
 ```
 
-The backend owns the OAuth provider flows and secure sessions. The frontend expects these same-origin routes:
+Open `http://localhost:8000`. Configure an `APP_ORIGIN` matching the exact browser origin in use (including port), and keep `.env` private. In production, set `NODE_ENV=production`, use an HTTPS `APP_ORIGIN`, and set `TRUST_PROXY=true` only when the app is behind a trusted single reverse proxy. Set `DB_PATH` to durable storage; ephemeral container filesystems will lose accounts and saved signatures on redeploy. The service worker does not cache API or provider-configuration responses.
 
-| Route | Contract |
-| --- | --- |
-| `GET /api/auth/session` | `200` with `{ "user": { "id": "...", "name": "...", "email": "..." }, "csrfToken": "..." }`; return `401` when signed out. |
-| `GET /api/auth/google`, `GET /api/auth/apple` | Begin the provider flow, validate OAuth state/nonce (and PKCE where supported), then redirect back to KAI with `?signature_auth=connected` or `?signature_auth=error`. Validate `return_to` against an allowlist; never redirect to an arbitrary URL. |
-| `POST /api/auth/logout` | End the server session; require the `X-CSRF-Token` header and return `204` or JSON. |
-| `GET /api/signatures` | Return `{ "signatures": [{ "id": "...", "name": "...", "dataUrl": "data:image/png;base64,..." }] }` for the authenticated user. |
-| `POST /api/signatures` | Accept `{ "name": "...", "dataUrl": "data:image/png;base64,..." }`, enforce ownership, size/type limits, and CSRF validation, then persist and return success JSON or `204`. |
-| `DELETE /api/signatures/{id}` | Delete only a signature owned by the authenticated user; require CSRF validation and return `204` or JSON. |
+### Configure Google and Apple
 
-Use `HttpOnly`, `Secure`, `SameSite=Lax` session cookies, rotate sessions after authentication, and protect state-changing routes against CSRF. Do not put access or refresh tokens in browser storage. Validate payloads and authorization server-side; apply rate limits and data-retention controls, and encrypt stored signature images at rest. The service worker deliberately does not cache `/api` responses. Account-saved signatures are reusable image signatures, not identity verification or certificate-backed PDF digital signatures.
+Create OAuth apps in the Google Cloud Console and Apple Developer portal, then set the credentials in the hosting provider's secret/environment-variable settings—not in source control or chat.
+
+- Google: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register `${APP_ORIGIN}/api/auth/google/callback` as an authorized redirect URI.
+- Apple: set `APPLE_CLIENT_ID` to the Sign in with Apple Services ID, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, and `APPLE_PRIVATE_KEY` to the contents of the Apple `.p8` key. Register `${APP_ORIGIN}/api/auth/apple/callback` as the return URL for the Services ID and enable Sign in with Apple for its primary App ID. Apple requires a verified HTTPS domain; local HTTP development cannot complete Apple sign-in.
+
+After redeploying, the app reads provider availability from `/signature-config.js`; configured providers become clickable automatically. The server validates OAuth state and nonce for both providers, PKCE for Google, and provider identity tokens; it uses `HttpOnly`/`SameSite=Lax` session cookies (`Secure` in production), enforces same-origin and CSRF checks for writes, and stores signatures in SQLite scoped to the signed-in account. Keep the database on encrypted durable storage and protect backups. No OAuth tokens are stored in browser storage.
+
+The API provides `GET /api/auth/session`, `GET /api/auth/{google,apple}`, their OAuth callbacks, `POST /api/auth/logout`, and authenticated `GET/POST /api/signatures` plus `DELETE /api/signatures/{id}`. Account-saved signatures are reusable image signatures, not identity verification or certificate-backed PDF digital signatures.
