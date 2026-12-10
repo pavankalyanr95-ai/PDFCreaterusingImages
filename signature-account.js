@@ -2,6 +2,7 @@
 
 const signatureAccountDialog = document.querySelector("#signature-account-dialog");
 const signatureAccountOpen = document.querySelector("#signature-account-open");
+const signatureLogoOpen = document.querySelector("#signature-logo-open");
 const signatureAccountClose = document.querySelector("#signature-account-close");
 const signatureAccountStatus = document.querySelector("#signature-account-status");
 const signatureAccountUser = document.querySelector("#signature-account-user");
@@ -20,10 +21,12 @@ let signatureAccountCsrfToken = "";
 let activeSignatureEditor;
 let signatureAccountBusy = false;
 
-signatureAccountOpen.addEventListener("click", () => {
+function openSignatureAccountDialog() {
   signatureAccountDialog.showModal();
   refreshSignatureAccount();
-});
+}
+signatureAccountOpen.addEventListener("click", openSignatureAccountDialog);
+signatureLogoOpen.addEventListener("click", openSignatureAccountDialog);
 signatureAccountClose.addEventListener("click", () => signatureAccountDialog.close());
 signatureAccountDialog.addEventListener("click", (event) => {
   if (event.target === signatureAccountDialog) signatureAccountDialog.close();
