@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=18">
     <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
@@ -22,8 +22,11 @@
     <script src="signature-account.js" defer></script>
     <script src="pdf-tools.js" defer></script>
     <script src="pdf-preview-editor.js" defer></script>
-    <script src="text-converter.js" defer></script>
+    <script src="text-converter.js?v=18" defer></script>
     <script src="text-to-word.js" defer></script>
+    <script src="speech-transcriber.js" defer></script>
+    <script src="audio-transcript.js" defer></script>
+    <script src="text-dictation.js" defer></script>
     <script src="ocr.js" defer></script>
     <script src="pwa.js" defer></script>
   </head>
@@ -472,7 +475,7 @@
 
       <section id="text-tools-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-text-tools" hidden>
         <div class="workspace-heading">
-          <div><h2>Text to PDF &amp; Word</h2><p class="image-count">Write or paste text, format its page layout, then preview and export as a PDF or Word document.</p></div>
+          <div><h2>Text to PDF &amp; Word</h2><p class="image-count">Write, dictate, or transcribe text, then preview and export as a PDF or Word document.</p></div>
         </div>
         <div class="conversion-content text-converter-content">
           <div class="text-converter-settings">
@@ -526,17 +529,80 @@
               </select>
             </label>
           </div>
+          <section class="speech-tools" aria-labelledby="speech-tools-title">
+            <div class="speech-tools-heading">
+              <h3 id="speech-tools-title">Voice to text</h3>
+              <label class="pdf-output-name" for="speech-language">
+                <span>Spoken language</span>
+                <select id="speech-language">
+                  <option value="en-IN">English (India)</option>
+                  <option value="en-US">English (US)</option>
+                  <option value="hi-IN">Hindi</option>
+                  <option value="te-IN">Telugu</option>
+                  <option value="ta-IN">Tamil</option>
+                  <option value="kn-IN">Kannada</option>
+                  <option value="ml-IN">Malayalam</option>
+                  <option value="mr-IN">Marathi</option>
+                  <option value="bn-IN">Bengali</option>
+                  <option value="gu-IN">Gujarati</option>
+                  <option value="pa-IN">Punjabi</option>
+                  <option value="es-ES">Spanish</option>
+                  <option value="fr-FR">French</option>
+                  <option value="de-DE">German</option>
+                </select>
+              </label>
+            </div>
+            <p class="speech-note">Recordings are transcribed on this device. Live dictation may send audio to your browser’s speech service.</p>
+            <div class="speech-actions">
+              <button id="text-dictation-toggle" class="signature-button" type="button">Start live dictation</button>
+              <button id="text-recording-toggle" class="signature-button" type="button">Record audio</button>
+              <a id="text-recording-download" class="signature-button" download hidden>Save recording</a>
+            </div>
+            <p id="text-dictation-status" class="speech-status" role="status"></p>
+            <p id="text-dictation-interim" class="speech-note"></p>
+            <p id="text-recording-status" class="speech-status" role="status"></p>
+            <audio id="text-recording-playback" controls hidden></audio>
+            <div class="speech-file-actions">
+              <label class="pdf-output-name" for="audio-transcript-file">
+                <span>Choose an audio recording</span>
+                <input id="audio-transcript-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac">
+              </label>
+              <div class="speech-actions">
+                <button id="audio-transcript-start" class="signature-button" type="button" disabled>Transcribe recording</button>
+                <button id="audio-transcript-cancel" class="signature-button" type="button" hidden>Cancel transcription</button>
+              </div>
+            </div>
+            <p id="audio-transcript-selected" class="speech-note"></p>
+            <p id="audio-transcript-status" class="speech-status" role="status"></p>
+            <div id="audio-transcript-result-wrap" hidden>
+              <label class="pdf-output-name text-source-label" for="audio-transcript-result">
+                <span>Review transcript</span>
+                <textarea id="audio-transcript-result" rows="5" maxlength="50000"></textarea>
+              </label>
+              <div class="speech-actions">
+                <button id="audio-transcript-insert" class="signature-button" type="button">Add transcript to text</button>
+                <button id="audio-transcript-download" class="signature-button" type="button">Download transcript (.txt)</button>
+              </div>
+            </div>
+          </section>
           <label class="pdf-output-name text-source-label" for="text-source">
             <span>Your text</span>
             <textarea id="text-source" rows="12" maxlength="50000" placeholder="Type or paste your text here. Separate paragraphs with a blank line."></textarea>
           </label>
-          <div class="preview-heading">
-            <strong>PDF page preview</strong>
-            <span>Word may reflow text using the selected page and paragraph settings.</span>
+          <div class="text-preview-heading">
+            <div class="preview-heading">
+              <strong>PDF page preview</strong>
+              <span>Word may reflow text using the selected page and paragraph settings.</span>
+            </div>
+            <button id="text-preview-edit" class="signature-button" type="button" aria-expanded="false" aria-controls="text-preview-editor">Edit preview</button>
           </div>
           <div id="text-preview" class="text-document-preview">
             <p id="text-preview-message" role="status">Enter text to preview your PDF.</p>
-            <canvas id="text-preview-page" role="img" hidden></canvas>
+            <button id="text-preview-sheet" class="text-preview-sheet" type="button" aria-label="Edit text in preview" aria-controls="text-preview-editor" hidden>
+              <canvas id="text-preview-page" aria-hidden="true"></canvas>
+              <span class="text-preview-sheet-action" aria-hidden="true">Edit text on the page</span>
+            </button>
+            <textarea id="text-preview-editor" aria-label="Edit document text in preview" placeholder="Type or paste your text here." rows="12" spellcheck="true" hidden></textarea>
           </div>
           <div id="text-preview-navigation" class="text-preview-navigation" hidden>
             <button id="text-preview-previous" class="signature-button" type="button">Previous page</button>
@@ -553,7 +619,7 @@
 
       <footer class="footer-note">
         <span class="lock-icon" aria-hidden="true">◈</span>
-        Your files stay on your device. Nothing is uploaded.
+        Document conversions run on your device.
       </footer>
     </main>
 

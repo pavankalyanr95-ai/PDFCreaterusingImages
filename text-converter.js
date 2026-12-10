@@ -11,7 +11,10 @@ const textToPdfButton = document.querySelector("#text-to-pdf-button");
 const textToWordButton = document.querySelector("#text-to-word-button");
 const textConverterStatus = document.querySelector("#text-converter-status");
 const textPreviewMessage = document.querySelector("#text-preview-message");
+const textPreviewSheet = document.querySelector("#text-preview-sheet");
 const textPreviewPage = document.querySelector("#text-preview-page");
+const textPreviewEditButton = document.querySelector("#text-preview-edit");
+const textPreviewEditor = document.querySelector("#text-preview-editor");
 const textPreviewNavigation = document.querySelector("#text-preview-navigation");
 const textPreviewPrevious = document.querySelector("#text-preview-previous");
 const textPreviewNext = document.querySelector("#text-preview-next");
@@ -89,6 +92,15 @@ function queueTextPdfPreview() {
   clearTimeout(textPreviewTimer);
   const revision = ++textPreviewRevision;
   const settings = getTextDocument();
+  if (!textPreviewEditor.hidden) {
+    textPreviewEditor.style.width = `${settings.pageWidth}px`;
+    textPreviewEditor.style.fontFamily = textPreviewFonts[settings.fontFamily];
+    textPreviewEditor.style.fontSize = `max(1rem, ${settings.fontSize}px)`;
+    textPreviewEditor.style.lineHeight = String(settings.lineSpacing);
+    textPreviewEditor.style.textAlign = settings.alignment;
+    renderTextPdfPreview();
+    return;
+  }
   if (!settings.text.trim()) {
     textPreviewPageIndex = 0;
     textPreviewLayout = undefined;
@@ -232,9 +244,11 @@ function positionTextPdfLine(line, margin, contentWidth, alignment, measure) {
 }
 
 function renderTextPdfPreview(message = "") {
-  textPreviewPage.hidden = !textPreviewLayout;
-  textPreviewMessage.hidden = !!textPreviewLayout;
-  textPreviewNavigation.hidden = !textPreviewLayout || textPreviewLayout.pages.length < 2;
+  const editing = !textPreviewEditor.hidden;
+  textPreviewSheet.hidden = editing || !textPreviewLayout;
+  textPreviewMessage.hidden = editing || Boolean(textPreviewLayout);
+  textPreviewNavigation.hidden = editing || !textPreviewLayout || textPreviewLayout.pages.length < 2;
+  if (editing) return;
   if (!textPreviewLayout) {
     textPreviewMessage.textContent = message;
     return;
@@ -243,11 +257,11 @@ function renderTextPdfPreview(message = "") {
   const { settings, pages, lineHeight, firstBaseline } = textPreviewLayout;
   const { pageWidth, pageHeight, fontFamily, fontSize } = settings;
   const pageLabel = `Page ${textPreviewPageIndex + 1} of ${pages.length}`;
-  textPreviewPage.setAttribute("aria-label", `PDF preview. ${pageLabel}`);
+  textPreviewSheet.setAttribute("aria-label", `Edit text in preview. ${pageLabel}`);
   textPreviewPageNumber.textContent = pageLabel;
   textPreviewPrevious.disabled = textPreviewPageIndex === 0;
   textPreviewNext.disabled = textPreviewPageIndex === pages.length - 1;
-  textPreviewPage.style.width = `${pageWidth}px`;
+  textPreviewSheet.style.width = `${pageWidth}px`;
   textPreviewPage.width = Math.round(pageWidth * 2);
   textPreviewPage.height = Math.round(pageHeight * 2);
 
@@ -303,7 +317,35 @@ async function downloadTextPdf() {
   }
 }
 
-textSource.addEventListener("input", queueTextPdfPreview);
+function setTextPreviewEditing(editing) {
+  textPreviewEditor.hidden = !editing;
+  textPreviewEditButton.textContent = editing ? "Done editing" : "Edit preview";
+  textPreviewEditButton.setAttribute("aria-expanded", String(editing));
+  if (editing) {
+    textPreviewEditor.value = textSource.value;
+  } else {
+    textPreviewLayout = undefined;
+  }
+  queueTextPdfPreview();
+  (editing ? textPreviewEditor : textPreviewEditButton).focus();
+}
+
+textPreviewEditor.maxLength = textSource.maxLength;
+textPreviewEditButton.addEventListener("click", () => setTextPreviewEditing(textPreviewEditor.hidden));
+textPreviewSheet.addEventListener("click", () => setTextPreviewEditing(true));
+textPreviewEditor.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.isComposing) setTextPreviewEditing(false);
+});
+textPreviewEditor.addEventListener("input", () => {
+  textSource.value = textPreviewEditor.value;
+  textSource.dispatchEvent(new Event("input", { bubbles: true }));
+});
+textSource.addEventListener("input", () => {
+  if (!textPreviewEditor.hidden && textPreviewEditor.value !== textSource.value) {
+    textPreviewEditor.value = textSource.value;
+  }
+  queueTextPdfPreview();
+});
 textDocumentTitle.addEventListener("input", () => setTextConversionStatus(""));
 [textPageSize, textFontFamily, textFontSize, textAlignment, textLineSpacing].forEach((control) => {
   control.addEventListener("change", queueTextPdfPreview);
