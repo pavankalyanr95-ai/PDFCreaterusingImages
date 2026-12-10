@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: kai-studio
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ORIGIN
+        value: https://kai-studio.onrender.com
+      - key: DB_PATH
+        value: /tmp/kai-signatures.sqlite
+      - key: TRUST_PROXY
+        value: "true"

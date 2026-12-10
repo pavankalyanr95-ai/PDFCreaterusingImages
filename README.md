@@ -28,6 +28,10 @@ Deploy KAI over HTTPS (for example, Cloudflare Pages). On Android, open the site
 
 The repo now includes a Node.js API that serves KAI and supports Google/Apple OAuth, secure sessions, and saved-signature storage. It deliberately enables only providers whose credentials are configured. Until credentials are added and the backend is deployed, the signature library correctly remains unavailable and local document signing continues to work.
 
+### Deploy a free Render test service
+
+The included `render.yaml` creates a free Node service. In Render, choose **New → Blueprint**, connect this repository, and deploy. Confirm the service URL and set `APP_ORIGIN` to that exact HTTPS origin in the Render environment settings, then redeploy. The free instance may sleep when idle and its database is ephemeral; signatures can disappear after restarts or redeploys. Use this only to test sign-in and sync, not for important saved signatures.
+
 ### Run the backend
 
 Use Node.js 20 or later. Copy `.env.example` to `.env`, add the provider settings below, then run:
@@ -41,7 +45,7 @@ Open `http://localhost:8000`. Configure an `APP_ORIGIN` matching the exact brows
 
 ### Configure Google and Apple
 
-Create OAuth apps in the Google Cloud Console and Apple Developer portal, then set the credentials in the hosting provider's secret/environment-variable settings—not in source control or chat.
+Create OAuth apps in the Google Cloud Console and Apple Developer portal, then set the credentials in Render's environment settings—not in source control or chat.
 
 - Google: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register `${APP_ORIGIN}/api/auth/google/callback` as an authorized redirect URI.
 - Apple: set `APPLE_CLIENT_ID` to the Sign in with Apple Services ID, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, and `APPLE_PRIVATE_KEY` to the contents of the Apple `.p8` key. Register `${APP_ORIGIN}/api/auth/apple/callback` as the return URL for the Services ID and enable Sign in with Apple for its primary App ID. Apple requires a verified HTTPS domain; local HTTP development cannot complete Apple sign-in.
