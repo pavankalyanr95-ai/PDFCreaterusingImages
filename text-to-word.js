@@ -9,8 +9,7 @@ textToWordButton.addEventListener("click", async () => {
   textToWordButton.textContent = "Creating Word document…";
 
   try {
-    const docx = window.docx;
-    if (!docx) throw new Error("The Word export library could not load. Check your internet connection and reload.");
+    const docx = await loadDocumentLibrary("docx");
 
     const title = safePdfOutputName(settings.title.replace(/\.docx$/i, ""), "my-document");
     const wordDocument = createTextWordDocument(docx, settings, title);

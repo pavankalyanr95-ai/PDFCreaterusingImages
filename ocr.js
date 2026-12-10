@@ -1,15 +1,22 @@
 "use strict";
 
 (function () {
+  const engineVersion = "6.0.1";
+  const engineUrl = `https://cdn.jsdelivr.net/npm/tesseract.js@${engineVersion}/dist`;
+  const englishData = "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int";
   let tesseractPromise;
   let workerPromise;
+  let releaseTimer;
+  let pendingJobs = 0;
+  let queue = Promise.resolve();
+  let reportProgress;
 
   async function loadTesseract() {
     if (window.Tesseract) return window.Tesseract;
     if (!tesseractPromise) {
       tesseractPromise = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+        script.src = `${engineUrl}/tesseract.min.js`;
         script.onload = () => {
           if (window.Tesseract) resolve(window.Tesseract);
           else reject(new Error("The OCR library loaded without its API."));
@@ -24,32 +31,68 @@
     return tesseractPromise;
   }
 
-  async function getWorker(onProgress) {
+  function getWorker() {
     if (!workerPromise) {
-      workerPromise = loadTesseract().then(({ createWorker }) => createWorker("eng", 1, {
-        workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
-        corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
-        langPath: "https://tessdata.projectnaptha.com/4.0.0",
-        logger: (progress) => onProgress?.(progress)
+      workerPromise = loadTesseract().then(({ createWorker }) => new Promise((resolve, reject) => {
+        createWorker("eng", 1, {
+          workerPath: `${engineUrl}/worker.min.js`,
+          corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0",
+          langPath: englishData,
+          cachePath: "kai-english-lstm",
+          logger: (progress) => reportProgress?.(progress),
+          errorHandler: (error) => reject(error)
+        }).then(resolve, reject);
       })).catch((error) => {
         workerPromise = undefined;
-        throw error;
+        throw error instanceof Error ? error : new Error(String(error));
       });
     }
     return workerPromise;
   }
 
-  async function recognize(canvas, onProgress) {
-    const worker = await getWorker(onProgress);
-    return worker.recognize(canvas);
+  function releaseWhenIdle() {
+    clearTimeout(releaseTimer);
+    if (!workerPromise || pendingJobs) return;
+    const idleWorker = workerPromise;
+    idleWorker.then((worker) => {
+      if (workerPromise !== idleWorker || pendingJobs) return;
+      clearTimeout(releaseTimer);
+      releaseTimer = setTimeout(() => {
+        workerPromise = undefined;
+        worker.terminate();
+      }, 60000);
+    }, () => {});
   }
 
-  async function dispose() {
-    if (!workerPromise) return;
-    const worker = await workerPromise;
-    workerPromise = undefined;
-    await worker.terminate();
+  async function prepare() {
+    await getWorker();
+    releaseWhenIdle();
   }
 
-  window.KaiOcr = { recognize, dispose };
+  function recognize(canvas, onProgress) {
+    clearTimeout(releaseTimer);
+    pendingJobs += 1;
+    const job = queue.then(async () => {
+      reportProgress = onProgress;
+      try {
+        const [worker, image] = await Promise.all([
+          getWorker(),
+          new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the page image for OCR.")));
+          })
+        ]);
+        return await worker.recognize(image);
+      } catch (error) {
+        throw error instanceof Error ? error : new Error(String(error));
+      } finally {
+        reportProgress = undefined;
+        pendingJobs -= 1;
+        releaseWhenIdle();
+      }
+    });
+    queue = job.catch(() => {});
+    return job;
+  }
+
+  window.KaiOcr = { prepare, recognize };
 })();

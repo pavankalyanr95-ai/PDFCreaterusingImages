@@ -38,7 +38,14 @@ const pdfStatus = document.querySelector("#pdf-status");
 const pdfPreviewWrap = document.querySelector("#pdf-preview-wrap");
 const pdfPreviewNote = document.querySelector("#pdf-preview-note");
 const pdfEditor = document.querySelector("#pdf-editor");
+const pdfOutputOptions = document.querySelectorAll('input[name="pdf-output"]');
 const printDocument = document.querySelector("#print-document");
+const documentLibraries = {
+  mammoth: ["mammoth@1.9.0/mammoth.browser.min.js", "Word preview"],
+  docx: ["docx@8.5.0/build/index.umd.js", "Word export"],
+  JSZip: ["jszip@3.10.1/dist/jszip.min.js", "ZIP"]
+};
+const documentLibraryLoads = new Map();
 
 /** @type {{file: File, url: string}[]} */
 let images = [];
@@ -59,7 +66,6 @@ const wordWordStatus = document.querySelector("#word-word-status");
 const wordEditStatus = document.querySelector("#word-edit-status");
 let wordWordPreviewReady = false;
 let savedWordSelection;
-let ocrWorkerActive = false;
 let wordFontAliasSequence = 0;
 const wordFontFaceStates = new WeakMap();
 
@@ -166,12 +172,13 @@ pdfInput.addEventListener("change", () => {
   pdfStatus.textContent = "";
   pdfStatus.classList.remove("is-success");
 });
-document.querySelectorAll('input[name="pdf-output"]').forEach((input) => {
+pdfOutputOptions.forEach((input) => {
   input.addEventListener("change", () => {
     resetPdfPreview();
     pdfConvertButton.innerHTML = 'Preview PDF conversion <span aria-hidden="true">→</span>';
     pdfStatus.textContent = "";
     pdfStatus.classList.remove("is-success");
+    if (input.checked && input.value === "ocr") preparePdfOcr();
   });
 });
 pdfConvertButton.addEventListener("click", convertPdfToWord);
@@ -224,6 +231,27 @@ function selectTool(selectedTab) {
   toolPanels.forEach((panel) => {
     panel.hidden = panel.id !== selectedTab.dataset.panel;
   });
+}
+
+async function loadDocumentLibrary(globalName) {
+  if (window[globalName]) return window[globalName];
+  if (!documentLibraryLoads.has(globalName)) {
+    const [path, label] = documentLibraries[globalName];
+    const script = document.createElement("script");
+    script.src = `https://cdn.jsdelivr.net/npm/${path}`;
+    const loading = new Promise((resolve, reject) => {
+      const fail = () => reject(new Error(`The ${label} library could not load. Check your connection and try again.`));
+      script.onload = () => window[globalName] ? resolve(window[globalName]) : fail();
+      script.onerror = fail;
+      document.head.append(script);
+    }).catch((error) => {
+      script.remove();
+      documentLibraryLoads.delete(globalName);
+      throw error;
+    });
+    documentLibraryLoads.set(globalName, loading);
+  }
+  return documentLibraryLoads.get(globalName);
 }
 
 function addSignaturePad(editor) {
@@ -594,13 +622,15 @@ function renderImages() {
     : "No images added yet";
   imageList.replaceChildren();
 
-  images.forEach(({ file, url }, index) => {
+  images.forEach((entry, index) => {
+    const { file, url } = entry;
     const card = document.createElement("article");
     card.className = "image-card";
 
     const preview = document.createElement("img");
     preview.src = url;
     preview.alt = file.name;
+    entry.preview = preview;
 
     const pageNumber = document.createElement("span");
     pageNumber.className = "image-index";
@@ -636,12 +666,17 @@ async function createPdf() {
   statusMessage.classList.remove("is-success", "is-warning");
 
   try {
+    const pageSize = pdfPageSize.value;
+    const target = pdfTargetSize.selectedOptions[0];
+    const targetBytes = Number(target.value);
+    const shouldAutoCrop = autoCrop.checked;
+    const shouldOptimize = optimizeSize.checked;
     const pages = [];
-    for (const { file } of images) {
-      pages.push(await imageToPdfPage(file, autoCrop.checked, optimizeSize.checked));
+    for (const { file, preview } of images.slice()) {
+      pages.push(await imageToPdfPage(file, shouldAutoCrop, shouldOptimize, !targetBytes, preview));
     }
 
-    const blob = buildPdf(pages, pdfPageSize.value);
+    const blob = buildPdf(pages, pageSize);
     const downloadUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = downloadUrl;
@@ -651,17 +686,16 @@ async function createPdf() {
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
     const size = formatBytes(blob.size);
-    const targetBytes = Number(pdfTargetSize.value);
     if (targetBytes && blob.size > targetBytes) {
       statusMessage.classList.add("is-warning");
       statusMessage.textContent =
-        `Created ${size} PDF, above the selected ${pdfTargetSize.selectedOptions[0].textContent} target. ` +
+        `Created ${size} PDF, above the selected ${target.textContent} target. ` +
         "Image quality and original resolution were preserved; meeting the target would require lossy compression.";
     } else {
       statusMessage.classList.add("is-success");
       statusMessage.textContent = targetBytes
         ? `Created ${size} PDF and met the selected size target. Image quality and original resolution were preserved.`
-        : `Created ${size} ${pdfPageSize.value} PDF. Image quality and original resolution were preserved.`;
+        : `Created ${size} ${pageSize} PDF. Image quality and original resolution were preserved.`;
     }
   } catch (error) {
     statusMessage.textContent = error instanceof Error
@@ -673,8 +707,8 @@ async function createPdf() {
   }
 }
 
-async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize) {
-  const image = await loadImage(file);
+async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview) {
+  const image = file.type === "image/jpeg" && preview?.complete && preview.naturalWidth ? preview : await loadImage(file);
   const crop = shouldAutoCrop ? detectPaperCrop(image) : null;
   const sourceX = crop?.x ?? 0;
   const sourceY = crop?.y ?? 0;
@@ -693,16 +727,29 @@ async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize) {
     }
   }
 
+  const decodeParameters = `/DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${sourceWidth} >>`;
+  const fastCompression = shouldOptimizeSize && useFastCompression;
+  if (!crop && fastCompression && file.type === "image/png") {
+    const data = await readPdfCompatiblePng(file, sourceWidth, sourceHeight);
+    if (data) return { width: sourceWidth, height: sourceHeight, data, filter: "FlateDecode", decodeParameters };
+  }
+
   const canvas = document.createElement("canvas");
   canvas.width = sourceWidth;
   canvas.height = sourceHeight;
 
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
   if (!context) throw new Error("Your browser could not process an image.");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight,
     0, 0, sourceWidth, sourceHeight);
+
+  if (fastCompression) {
+    const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const data = png && await readPdfCompatiblePng(png, sourceWidth, sourceHeight);
+    if (data) return { width: sourceWidth, height: sourceHeight, data, filter: "FlateDecode", decodeParameters };
+  }
 
   if (shouldOptimizeSize && typeof CompressionStream === "undefined") {
     throw new Error("Lossless image compression is not supported by this browser. Update your browser and try again.");
@@ -714,10 +761,47 @@ async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize) {
     height: sourceHeight,
     data: data.bytes,
     filter: data.compressed ? "FlateDecode" : undefined,
-    decodeParameters: data.compressed
-      ? `/DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${sourceWidth} >>`
-      : undefined
+    decodeParameters: data.compressed ? decodeParameters : undefined
   };
+}
+
+async function readPdfCompatiblePng(file, width, height) {
+  if (file.size < 33) return null;
+  const header = await file.slice(0, 29).arrayBuffer();
+  const signature = new DataView(header);
+  // PDF can reuse the PNG scanlines if they contain standard RGB samples with no alpha or interlacing.
+  if (signature.getUint32(0) !== 0x89504e47 || signature.getUint32(4) !== 0x0d0a1a0a || signature.getUint32(8) !== 13
+    || signature.getUint32(12) !== 0x49484452 || signature.getUint32(16) !== width || signature.getUint32(20) !== height
+    || signature.getUint32(24) !== 0x08020000 || signature.getUint8(28) !== 0) return null;
+
+  const view = new DataView(await file.arrayBuffer());
+  const bytes = new Uint8Array(view.buffer);
+  const chunks = [];
+  let size = 0;
+  for (let offset = 33; offset + 12 <= bytes.length;) {
+    const length = view.getUint32(offset);
+    const start = offset + 8;
+    const end = start + length;
+    if (end + 4 > bytes.length) return null;
+    const type = String.fromCharCode(...bytes.subarray(offset + 4, start));
+    if (type === "IDAT") {
+      chunks.push(bytes.subarray(start, end));
+      size += length;
+    } else if (type === "IEND" && length === 0 && size > 0) {
+      if (chunks.length === 1) return chunks[0];
+      const data = new Uint8Array(size);
+      let position = 0;
+      for (const chunk of chunks) {
+        data.set(chunk, position);
+        position += chunk.length;
+      }
+      return data;
+    } else if (["acTL", "tRNS", "iCCP", "gAMA", "cHRM", "cICP", "eXIf"].includes(type)) {
+      return null;
+    }
+    offset = end + 4;
+  }
+  return null;
 }
 
 async function encodeCanvasRgb(context, width, height, shouldCompress) {
@@ -727,31 +811,25 @@ async function encodeCanvasRgb(context, width, height, shouldCompress) {
     ? new Response(compression.readable).arrayBuffer()
     : null;
   const output = shouldCompress ? null : new Uint8Array(width * height * 3);
-  let outputOffset = 0;
   const rowsPerChunk = 64;
+  const rowLength = width * 3 + (shouldCompress ? 1 : 0);
 
   for (let y = 0; y < height; y += rowsPerChunk) {
     const rowCount = Math.min(rowsPerChunk, height - y);
     const pixels = context.getImageData(0, y, width, rowCount).data;
-    const rowLength = width * 3 + (shouldCompress ? 1 : 0);
-    const rgb = new Uint8Array(rowLength * rowCount);
+    const rgb = output ?? new Uint8Array(rowLength * rowCount);
+    let source = 0;
+    let target = output ? y * rowLength : 0;
     for (let row = 0; row < rowCount; row += 1) {
-      const sourceStart = row * width * 4;
-      const targetStart = row * rowLength;
-      if (shouldCompress) rgb[targetStart] = 0;
+      if (shouldCompress) target += 1;
       for (let x = 0; x < width; x += 1) {
-        const sourcePixel = sourceStart + x * 4;
-        const targetPixel = targetStart + (shouldCompress ? 1 : 0) + x * 3;
-        rgb[targetPixel] = pixels[sourcePixel];
-        rgb[targetPixel + 1] = pixels[sourcePixel + 1];
-        rgb[targetPixel + 2] = pixels[sourcePixel + 2];
+        rgb[target++] = pixels[source++];
+        rgb[target++] = pixels[source++];
+        rgb[target++] = pixels[source++];
+        source += 1;
       }
     }
     if (writer) await writer.write(rgb);
-    else {
-      output.set(rgb, outputOffset);
-      outputOffset += rgb.length;
-    }
   }
   if (writer && compressed) {
     await writer.close();
@@ -1053,12 +1131,6 @@ function buildPdf(pages, paperSize) {
   }
   appendText(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
 
-  const pdf = new Uint8Array(length);
-  let position = 0;
-  for (const chunk of chunks) {
-    pdf.set(chunk, position);
-    position += chunk.length;
-  }
   return new Blob(chunks, { type: "application/pdf" });
 }
 
@@ -1071,9 +1143,9 @@ async function convertWordToPdf() {
   wordStatus.classList.remove("is-success");
 
   try {
-    if (!window.mammoth) throw new Error("The Word conversion library could not load. Check your internet connection and reload.");
     if (!wordPreviewReady) {
-      const result = await window.mammoth.convertToHtml({
+      const [mammoth] = await Promise.all([loadDocumentLibrary("mammoth"), loadDocumentLibrary("JSZip")]);
+      const result = await mammoth.convertToHtml({
         arrayBuffer: await file.arrayBuffer()
       });
       const previewNodes = sanitizeWordPreview(result.value);
@@ -1700,9 +1772,9 @@ async function convertWordToWord() {
   wordWordStatus.classList.remove("is-success");
 
   try {
-    if (!window.mammoth) throw new Error("The Word conversion library could not load. Check your internet connection and reload.");
     if (!wordWordPreviewReady) {
-      const result = await window.mammoth.convertToHtml({
+      const [mammoth] = await Promise.all([loadDocumentLibrary("mammoth"), loadDocumentLibrary("JSZip")]);
+      const result = await mammoth.convertToHtml({
         arrayBuffer: await file.arrayBuffer()
       });
       const previewNodes = sanitizeWordPreview(result.value);
@@ -1726,10 +1798,11 @@ async function convertWordToWord() {
       return;
     }
 
+    const docx = await loadDocumentLibrary("docx");
     const sections = await createWordSectionsFromPreview(wordWordEditor, false);
     if (sections.length === 0) throw new Error("The preview is empty. Add content before creating a Word file.");
     const documentFile = createDocxDocument(sections);
-    const blob = await window.docx.Packer.toBlob(documentFile);
+    const blob = await docx.Packer.toBlob(documentFile);
     const fontPreservedBlob = await preserveEmbeddedWordFonts(blob, file);
     const outputName = `${file.name.replace(/\.docx$/i, "")}-edited.docx`;
     downloadBlob(fontPreservedBlob, outputName);
@@ -1836,18 +1909,20 @@ async function convertPdfToWord() {
   const file = pdfInput.files?.[0];
   if (!file || pdfConvertButton.disabled) return;
   pdfConvertButton.disabled = true;
+  pdfInput.disabled = true;
+  pdfOutputOptions.forEach((input) => { input.disabled = true; });
   pdfConvertButton.textContent = pdfPreviewReady ? "Creating Word file…" : "Preparing preview…";
   pdfStatus.textContent = "";
   pdfStatus.classList.remove("is-success");
 
   try {
-    if (!window.docx) throw new Error("The Word export library could not load. Check your internet connection and reload.");
     if (!pdfPreviewReady) {
       resetPdfPreview();
       pdfPreviewMode = document.querySelector('input[name="pdf-output"]:checked').value;
-      const pdfjs = await loadPdfJs();
+      if (pdfPreviewMode === "ocr") preparePdfOcr();
+      const [pdfjs, bytes] = await Promise.all([loadPdfJs(), file.arrayBuffer()]);
       const pdfDocument = await pdfjs.getDocument({
-        data: new Uint8Array(await file.arrayBuffer())
+        data: new Uint8Array(bytes)
       }).promise;
       try {
         const result = await buildPdfPreview(pdfDocument, pdfPreviewMode);
@@ -1871,19 +1946,16 @@ async function convertPdfToWord() {
           : `Preview ready with ${result.pages} editable page(s). Edit the text above before downloading.${result.scanned ? ` ${result.scanned} scanned or text-free page(s) were skipped.` : ""}`;
         pdfPreviewWrap.scrollIntoView({ behavior: "smooth", block: "center" });
       } finally {
-        if (pdfPreviewMode === "ocr" && window.KaiOcr) {
-          await window.KaiOcr.dispose();
-          ocrWorkerActive = false;
-        }
         await pdfDocument.destroy();
       }
       return;
     }
 
+    const docx = await loadDocumentLibrary("docx");
     const sections = await createWordSectionsFromPreview(pdfEditor, pdfPreviewMode === "visual");
     if (sections.length === 0) throw new Error("The preview is empty. Add content before creating a Word file.");
     const documentFile = createDocxDocument(sections);
-    const blob = await window.docx.Packer.toBlob(documentFile);
+    const blob = await docx.Packer.toBlob(documentFile);
     const outputName = `${file.name.replace(/\.pdf$/i, "")}.docx`;
     downloadBlob(blob, outputName);
     pdfStatus.classList.add("is-success");
@@ -1894,11 +1966,17 @@ async function convertPdfToWord() {
       ? `Could not convert this PDF: ${error.message}`
       : "Could not convert this PDF. Please check the file and try again.";
   } finally {
+    pdfInput.disabled = false;
+    pdfOutputOptions.forEach((input) => { input.disabled = false; });
     pdfConvertButton.disabled = !pdfInput.files?.[0];
     pdfConvertButton.innerHTML = pdfPreviewReady
       ? 'Download edited Word file <span aria-hidden="true">→</span>'
       : 'Preview PDF conversion <span aria-hidden="true">→</span>';
   }
+}
+
+function preparePdfOcr() {
+  window.KaiOcr?.prepare().catch(() => {});
 }
 
 function resetPdfPreview() {
@@ -1970,7 +2048,7 @@ async function buildPdfPreview(pdfDocument, mode) {
   let skipped = 0;
   let scanned = 0;
   for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
-    pdfStatus.textContent = `${mode === "visual" ? "Rendering" : "Extracting"} page ${pageNumber} of ${pdfDocument.numPages}…`;
+    pdfStatus.textContent = `${mode === "editable" ? "Extracting" : "Rendering"} page ${pageNumber} of ${pdfDocument.numPages}…`;
     const page = await pdfDocument.getPage(pageNumber);
     const landscape = page.view[2] - page.view[0] > page.view[3] - page.view[1];
     const pageElement = document.createElement("div");
@@ -2022,32 +2100,32 @@ async function buildPdfPreview(pdfDocument, mode) {
       canvas.height = Math.ceil(viewport.height);
       const context = canvas.getContext("2d", { alpha: false });
       if (!context) throw new Error(`Could not render PDF page ${pageNumber} for OCR.`);
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: context, viewport }).promise;
       if (!window.KaiOcr) throw new Error("The OCR module could not load. Reload the page and try again.");
-      ocrWorkerActive = true;
-      const result = await window.KaiOcr.recognize(canvas, (progress) => {
-        if (progress.status === "recognizing text") {
-          const percent = Math.round(progress.progress * 100);
-          pdfStatus.textContent = `Recognizing page ${pageNumber} of ${pdfDocument.numPages} (${percent}%)…`;
-        } else {
-          pdfStatus.textContent = `Preparing OCR for page ${pageNumber} of ${pdfDocument.numPages}…`;
-        }
-      });
-      const recognizedText = result.data.text.trim();
+      let recognizedText;
+      try {
+        await page.render({ canvasContext: context, viewport, background: "#fff" }).promise;
+        pdfStatus.textContent = `Preparing OCR for page ${pageNumber} of ${pdfDocument.numPages}…`;
+        const result = await window.KaiOcr.recognize(canvas, (progress) => {
+          if (progress.status === "recognizing text") {
+            const percent = Math.round(progress.progress * 100);
+            pdfStatus.textContent = `Recognizing page ${pageNumber} of ${pdfDocument.numPages} (${percent}%)…`;
+          }
+        });
+        recognizedText = result.data.text.trim();
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
       if (!recognizedText) {
         skipped += 1;
         scanned += 1;
-      } else {
-        recognizedText.split(/\n+/).map((line) => line.trim()).filter(Boolean).forEach((line) => {
-          const paragraph = document.createElement("p");
-          paragraph.textContent = line;
-          pageElement.append(paragraph);
-        });
+        continue;
       }
-      canvas.width = 0;
-      canvas.height = 0;
+      recognizedText.split(/\n+/).map((line) => line.trim()).filter(Boolean).forEach((line) => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = line;
+        pageElement.append(paragraph);
+      });
     } else {
       const content = await page.getTextContent();
       const lines = extractPdfLines(content.items, content.styles);

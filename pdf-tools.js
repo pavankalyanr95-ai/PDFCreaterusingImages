@@ -277,8 +277,8 @@ async function splitPdf() {
     if (parts.length === 1) {
       downloadPdfToolBlob(new Blob([parts[0].bytes], { type: "application/pdf" }), parts[0].name);
     } else {
-      if (!window.JSZip) throw new Error("The ZIP library could not load. Check your internet connection and reload.");
-      const archive = new window.JSZip();
+      const Zip = await loadDocumentLibrary("JSZip");
+      const archive = new Zip();
       parts.forEach((part) => archive.file(part.name, part.bytes));
       const blob = await archive.generateAsync({ type: "blob" });
       downloadPdfToolBlob(blob, `${outputName}-split.zip`);
@@ -432,7 +432,8 @@ async function convertPdfToPdf() {
   pdfToPdfStatus.classList.remove("is-warning");
   pdfToPdfStatus.textContent = `Preparing ${pdfToPdfFiles.length} PDF${pdfToPdfFiles.length === 1 ? "" : "s"}…`;
   try {
-    const archive = new window.JSZip();
+    const Zip = await loadDocumentLibrary("JSZip");
+    const archive = new Zip();
     const completed = [];
     const failures = [];
     const usedNames = new Set();
