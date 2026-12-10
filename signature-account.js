@@ -1,7 +1,6 @@
 "use strict";
 
 const signatureAccountDialog = document.querySelector("#signature-account-dialog");
-const signatureAccountOpen = document.querySelector("#signature-account-open");
 const signatureLogoOpen = document.querySelector("#signature-logo-open");
 const signatureAccountClose = document.querySelector("#signature-account-close");
 const signatureAccountStatus = document.querySelector("#signature-account-status");
@@ -25,7 +24,6 @@ function openSignatureAccountDialog() {
   signatureAccountDialog.showModal();
   refreshSignatureAccount();
 }
-signatureAccountOpen.addEventListener("click", openSignatureAccountDialog);
 signatureLogoOpen.addEventListener("click", openSignatureAccountDialog);
 signatureAccountClose.addEventListener("click", () => signatureAccountDialog.close());
 signatureAccountDialog.addEventListener("click", (event) => {

@@ -47,6 +47,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; }
+.brand-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .brand {
   display: inline-flex;
   gap: 10px;
@@ -59,7 +60,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   font-family: inherit;
   text-decoration: none;
 }
+.brand:hover .brand-name { color: var(--accent-ink); }
+.brand:focus-visible { border-radius: 6px; outline: 3px solid #9587ed; outline-offset: 4px; }
 .brand-name { display: flex; align-items: baseline; gap: 7px; color: var(--ink); font-size: 17px; font-weight: 850; letter-spacing: .14em; }
+.brand-account-hint { padding-left: 48px; color: var(--accent-ink); font-size: 10px; font-weight: 650; letter-spacing: .01em; }
 .brand-name small { color: var(--accent-ink); font-size: 9px; font-weight: 750; letter-spacing: .2em; }
 .brand-mark {
   display: block;
@@ -71,8 +75,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand:hover .brand-mark { filter: drop-shadow(0 7px 11px rgba(83, 66, 190, .28)); transform: translateY(-1px) rotate(-2deg); }
 .install-app-button { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; transition: background .2s var(--ease-ui), border-color .2s var(--ease-ui), transform .2s var(--ease-ui); }
 .install-app-button:hover { border-color: #bcb1f1; background: #e8e3ff; transform: translateY(-1px); }
-.signature-account-open { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: linear-gradient(120deg, #f0edff, #edf5ff); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; transition: transform .2s var(--ease-ui), border-color .2s var(--ease-ui); }
-.signature-account-open:hover { transform: translateY(-1px); border-color: #bcb1f1; }
 .install-help { margin: 12px 0 -18px; padding: 10px 12px; border: 1px solid var(--accent-border); border-radius: 9px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; line-height: 1.5; }
 .install-help[hidden] { display: none; }
 .private-note { display: flex; gap: 8px; align-items: center; color: #687b81; font-size: 12px; }
@@ -398,8 +400,8 @@ h1 span {
 @media (max-width: 540px) {
   .app-shell { padding: max(19px, env(safe-area-inset-top)) 12px 24px; }
   .topbar { flex-wrap: wrap; gap: 8px; }
-  .brand { flex: 1 1 auto; }
-  .signature-account-open { order: 2; padding-inline: 9px; font-size: 10px; }
+  .brand-stack { flex: 1 1 auto; }
+  .brand-account-hint { font-size: 9px; }
   .private-note { order: 3; margin-right: auto; }
   .install-app-button { order: 4; }
   .install-app-button { padding-inline: 8px; font-size: 10px; }
