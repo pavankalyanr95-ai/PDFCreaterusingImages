@@ -23,3 +23,27 @@ Deploy KAI over HTTPS (for example, Cloudflare Pages). On Android, open the site
 - **Word to Word:** choose a `.docx` file, edit the in-browser preview with bold, italic, underline, headings, lists, font family, text size, text color, paragraph alignment, and find/replace. Named fonts are retained, and embedded fonts are copied into the edited document where present. Optionally add and position a handwritten signature, set its width and height with sliders or exact pixel values, or delete it, then download a new `.docx`. Paragraph indentation and editable table structure/column widths are retained where available; complex Word-specific formatting may differ.
 - **PDF to Word:** choose editable text, full-page images, or OCR for scanned pages. OCR recognizes printed English text locally in the browser; review names, numbers, and layout before downloading because recognition can make mistakes. OCR engine and language data are downloaded on demand. All modes allow editing the preview and adding a handwritten signature before exporting to Word.
 - **PDF Tools:** merge multiple PDFs in a chosen order; split page ranges into separate files (for example `1-3,5; 6-8`); reorder all pages (for example `3,1,2`); rotate, remove, or extract selected pages. The **PDF to PDF** tool also offers batch processing with best-effort compression, A4/Letter/Legal resizing, text watermarks, or image flattening with quality settings; successful outputs are bundled in a ZIP, and any failed files are reported. Compression may not shrink already optimized PDFs; flattening removes selectable text. Editing creates new files and leaves the originals unchanged. PDF processing happens locally in the browser; libraries load on demand.
+
+## Account-backed signature library (backend scaffold)
+
+The **Signature library** dialog keeps the existing local signing workflow available. Google/Apple sign-in and cross-device signature sync are intentionally disabled until your backend is deployed; this static application does not include OAuth credentials or a signature-storage service. To enable the UI, configure the same-origin API before `signature-account.js` loads:
+
+```html
+<script>
+  window.KAI_SIGNATURE_CONFIG = { enabled: true, apiBaseUrl: "/api" };
+</script>
+<script src="signature-account.js" defer></script>
+```
+
+The backend owns the OAuth provider flows and secure sessions. The frontend expects these same-origin routes:
+
+| Route | Contract |
+| --- | --- |
+| `GET /api/auth/session` | `200` with `{ "user": { "id": "...", "name": "...", "email": "..." }, "csrfToken": "..." }`; return `401` when signed out. |
+| `GET /api/auth/google`, `GET /api/auth/apple` | Begin the provider flow, validate OAuth state/nonce (and PKCE where supported), then redirect back to KAI with `?signature_auth=connected` or `?signature_auth=error`. Validate `return_to` against an allowlist; never redirect to an arbitrary URL. |
+| `POST /api/auth/logout` | End the server session; require the `X-CSRF-Token` header and return `204` or JSON. |
+| `GET /api/signatures` | Return `{ "signatures": [{ "id": "...", "name": "...", "dataUrl": "data:image/png;base64,..." }] }` for the authenticated user. |
+| `POST /api/signatures` | Accept `{ "name": "...", "dataUrl": "data:image/png;base64,..." }`, enforce ownership, size/type limits, and CSRF validation, then persist and return success JSON or `204`. |
+| `DELETE /api/signatures/{id}` | Delete only a signature owned by the authenticated user; require CSRF validation and return `204` or JSON. |
+
+Use `HttpOnly`, `Secure`, `SameSite=Lax` session cookies, rotate sessions after authentication, and protect state-changing routes against CSRF. Do not put access or refresh tokens in browser storage. Validate payloads and authorization server-side; apply rate limits and data-retention controls, and encrypt stored signature images at rest. The service worker deliberately does not cache `/api` responses. Account-saved signatures are reusable image signatures, not identity verification or certificate-backed PDF digital signatures.

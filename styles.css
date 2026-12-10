@@ -67,6 +67,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand:hover .brand-mark { filter: drop-shadow(0 7px 11px rgba(83, 66, 190, .28)); transform: translateY(-1px) rotate(-2deg); }
 .install-app-button { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; transition: background .2s var(--ease-ui), border-color .2s var(--ease-ui), transform .2s var(--ease-ui); }
 .install-app-button:hover { border-color: #bcb1f1; background: #e8e3ff; transform: translateY(-1px); }
+.signature-account-open { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: linear-gradient(120deg, #f0edff, #edf5ff); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; transition: transform .2s var(--ease-ui), border-color .2s var(--ease-ui); }
+.signature-account-open:hover { transform: translateY(-1px); border-color: #bcb1f1; }
 .install-help { margin: 12px 0 -18px; padding: 10px 12px; border: 1px solid var(--accent-border); border-radius: 9px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; line-height: 1.5; }
 .install-help[hidden] { display: none; }
 .private-note { display: flex; gap: 8px; align-items: center; color: #687b81; font-size: 12px; }
@@ -321,6 +323,35 @@ h1 span {
 .document-signature.is-selected { outline: 2px solid var(--green); outline-offset: 3px; }
 .document-signature.is-moving { cursor: grabbing; }
 .document-signature:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.signature-account-dialog { width: min(520px, calc(100vw - 28px)); max-height: min(84vh, 780px); padding: 23px; border: 1px solid var(--accent-border); border-radius: 18px; background: linear-gradient(150deg, #fff 45%, #f5f4ff); color: var(--ink); box-shadow: 0 24px 80px rgba(38, 30, 82, .25); }
+.signature-account-dialog::backdrop { background: rgba(31, 26, 59, .46); backdrop-filter: blur(4px); }
+.signature-account-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.signature-account-header .eyebrow { margin-bottom: 6px; }
+.signature-account-header h2 { margin: 0; font-size: 22px; }
+.signature-account-close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--muted); cursor: pointer; font-size: 23px; line-height: 1; }
+.signature-account-description { margin: 12px 0 15px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.signature-account-status { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--accent-border); border-radius: 9px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; line-height: 1.5; }
+.signature-account-status.is-error { border-color: #f0c3bd; background: #fff1ef; color: #a63d30; }
+.signature-account-auth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.signature-provider-button, .signature-account-dialog .signature-button, .signature-account-dialog .signature-delete { min-height: 36px; padding: 8px 11px; border: 1px solid var(--accent-border); border-radius: 8px; background: #fff; color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; }
+.signature-provider-button:not(:disabled):hover, .signature-account-dialog .signature-button:not(:disabled):hover { background: var(--accent-soft); }
+.signature-provider-button:disabled, .signature-account-dialog .signature-button:disabled { cursor: not-allowed; opacity: .48; }
+.signature-account-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; color: var(--ink); font-size: 12px; }
+.signature-library-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; margin-top: 16px; }
+.signature-library-actions .pdf-output-name { min-width: 0; }
+.signature-library-actions input { width: 100%; }
+.signature-account-save { min-height: 39px; padding: 8px 12px; font-size: 11px; }
+.signature-account-save:disabled { cursor: not-allowed; opacity: .55; }
+.signature-account-hint { margin: 8px 0 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.signature-account-list { display: grid; gap: 8px; max-height: 250px; overflow: auto; }
+.signature-account-item { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.82); }
+.signature-account-item > img { width: 68px; height: 42px; object-fit: contain; }
+.signature-account-item > strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
+.signature-account-item-actions { display: flex; align-items: center; gap: 6px; }
+.signature-account-item-actions .signature-button, .signature-account-item-actions .signature-delete { min-height: 31px; padding: 6px 8px; }
+.signature-account-dialog .signature-delete { border-color: #f0c3bd; color: #a63d30; }
+.signature-account-empty { margin: 0; padding: 15px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); font-size: 11px; text-align: center; }
+.signature-account-legal { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .word-editor { min-height: max(360px, calc(100vh - 340px)); padding: 34px; background: white; }
 .word-editor:empty::before { color: #91a1a1; content: "Your Word document preview will appear here."; }
 .conversion-content > .status-message { white-space: pre-line; }
@@ -362,9 +393,19 @@ h1 span {
 
 @media (max-width: 540px) {
   .app-shell { padding: max(19px, env(safe-area-inset-top)) 12px 24px; }
-  .topbar { gap: 8px; }
+  .topbar { flex-wrap: wrap; gap: 8px; }
+  .brand { flex: 1 1 auto; }
+  .signature-account-open { order: 2; padding-inline: 9px; font-size: 10px; }
+  .private-note { order: 3; margin-right: auto; }
+  .install-app-button { order: 4; }
   .install-app-button { padding-inline: 8px; font-size: 10px; }
   .private-note { gap: 5px; font-size: 10px; }
+  .signature-account-dialog { padding: 18px; }
+  .signature-account-item { grid-template-columns: 58px minmax(0, 1fr); }
+  .signature-account-item > img { width: 58px; }
+  .signature-account-item-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .signature-library-actions { grid-template-columns: 1fr; }
+  .signature-account-save { width: 100%; }
   .hero { padding: 54px 7px 25px; }
   h1 { font-size: clamp(38px, 10vw, 49px); }
   .intro { max-width: 350px; font-size: 13px; }

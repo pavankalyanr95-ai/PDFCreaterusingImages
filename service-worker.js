@@ -1,11 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "kai-app-shell-v11";
+const CACHE_NAME = "kai-app-shell-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./signature-account.js",
   "./pdf-tools.js",
   "./ocr.js",
   "./pwa.js",
@@ -34,7 +35,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin || request.cache === "no-store") return;
+  if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(fetch(request)

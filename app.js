@@ -178,7 +178,38 @@ pdfConvertButton.addEventListener("click", convertPdfToWord);
 document.querySelectorAll("[data-signature-for]").forEach((button) => {
   const editor = document.getElementById(button.dataset.signatureFor);
   if (!editor) throw new Error(`Missing signature editor: ${button.dataset.signatureFor}`);
-  button.addEventListener("click", () => addSignaturePad(editor));
+  button.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("kai:signature-editor-active", { detail: { editor } }));
+    addSignaturePad(editor);
+  });
+});
+window.addEventListener("kai:insert-signature", (event) => {
+  const { editorId, dataUrl, name } = event.detail ?? {};
+  const editor = document.getElementById(editorId);
+  if (!["word-editor", "pdf-editor", "word-word-editor"].includes(editorId)
+    || !editor || editor.closest(".tool-panel")?.hidden || !editor.isContentEditable
+    || !/^data:image\/png;base64,/.test(dataUrl ?? "")) {
+    throw new Error("Open an editable document preview before using a saved signature.");
+  }
+  const image = document.createElement("img");
+  image.className = "document-signature";
+  image.alt = name ? `Signature: ${name}` : "Saved handwritten signature";
+  image.width = 420;
+  image.height = 120;
+  image.tabIndex = 0;
+  image.draggable = false;
+  image.src = dataUrl;
+  image.dataset.signatureX = "0.55";
+  image.dataset.signatureY = "0.75";
+  image.style.width = "240px";
+  image.style.height = "69px";
+  const pages = Array.from(editor.children).filter((child) =>
+    child.classList.contains("document-page"));
+  const host = pages[pages.length - 1] ?? editor;
+  host.append(image);
+  setSignaturePosition(image, 0.55, 0.75);
+  enableSignatureMovement(image);
+  selectSignature(editor, image);
 });
 window.addEventListener("afterprint", cleanupPrintDocument);
 
@@ -308,6 +339,9 @@ function selectSignature(editor, signature) {
   editor.querySelectorAll(".document-signature").forEach((item) => {
     item.classList.toggle("is-selected", item === signature);
   });
+  window.dispatchEvent(new CustomEvent("kai:signature-selected", {
+    detail: { editor, signature }
+  }));
   let controls = editor.parentElement.querySelector(".signature-options");
   if (!controls) {
     controls = document.createElement("div");
