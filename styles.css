@@ -1,18 +1,18 @@
 :root {
   color-scheme: light;
-  --ink: #292541;
-  --muted: #74718b;
-  --green: #6554d9;
-  --green-dark: #4f42bd;
-  --line: #e5e2f0;
+  --ink: #211d3b;
+  --muted: #706c86;
+  --green: #6251e5;
+  --green-dark: #4939c6;
+  --line: #e5e2f1;
   --paper: #ffffff;
-  --background: #f6f5fb;
-  --accent-blue: #4385df;
-  --accent-violet: #8c62d7;
-  --accent-coral: #e88370;
+  --background: #f6f5fc;
+  --accent-blue: #3e86ec;
+  --accent-violet: #925bd9;
+  --accent-coral: #f27b68;
   --accent-soft: #f0edff;
-  --accent-border: #d9d2fa;
-  --accent-ink: #5446b5;
+  --accent-border: #d7d0fb;
+  --accent-ink: #5042bd;
   --ease-ui: cubic-bezier(.2, .75, .25, 1);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
@@ -27,9 +27,9 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 7% 6%, rgba(144, 126, 238, .18), transparent 34%),
-    radial-gradient(ellipse at 93% 8%, rgba(112, 166, 239, .16), transparent 31%),
-    radial-gradient(ellipse at 70% 72%, rgba(244, 173, 151, .12), transparent 36%),
+    radial-gradient(ellipse at 7% 6%, rgba(132, 112, 239, .2), transparent 34%),
+    radial-gradient(ellipse at 93% 8%, rgba(87, 155, 244, .19), transparent 31%),
+    radial-gradient(ellipse at 70% 72%, rgba(247, 158, 133, .14), transparent 36%),
     var(--background);
   color: var(--ink);
   scroll-behavior: smooth;
@@ -49,27 +49,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .topbar { display: flex; align-items: center; justify-content: space-between; }
 .brand {
   display: inline-flex;
-  gap: 9px;
+  gap: 10px;
   align-items: center;
   color: var(--ink);
   font-family: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: .12em;
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: .17em;
   text-decoration: none;
 }
 .brand-mark {
-  display: grid;
-  width: 31px;
-  height: 31px;
-  place-items: center;
-  border-radius: 10px;
-  background: linear-gradient(145deg, #806cf0, #5749c9);
-  color: white;
-  font-size: 17px;
-  letter-spacing: 0;
-  box-shadow: 0 5px 13px rgba(91, 73, 201, .24);
+  display: block;
+  width: 38px;
+  height: 38px;
+  filter: drop-shadow(0 5px 8px rgba(83, 66, 190, .2));
+  transition: filter .22s var(--ease-ui), transform .22s var(--ease-ui);
 }
+.brand:hover .brand-mark { filter: drop-shadow(0 7px 11px rgba(83, 66, 190, .28)); transform: translateY(-1px) rotate(-2deg); }
 .install-app-button { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; transition: background .2s var(--ease-ui), border-color .2s var(--ease-ui), transform .2s var(--ease-ui); }
 .install-app-button:hover { border-color: #bcb1f1; background: #e8e3ff; transform: translateY(-1px); }
 .install-help { margin: 12px 0 -18px; padding: 10px 12px; border: 1px solid var(--accent-border); border-radius: 9px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; line-height: 1.5; }
@@ -78,7 +74,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: #36a879; box-shadow: 0 0 0 3px rgba(54, 168, 121, .13); }
 
 .hero { padding: 64px 10px 32px; text-align: center; }
-.eyebrow { margin: 0 0 13px; color: var(--accent-ink); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.eyebrow { margin: 0 0 13px; color: var(--accent-ink); font-size: 10px; font-weight: 750; letter-spacing: .19em; }
 h1, h2, h3, p { margin-top: 0; }
 h1 {
   margin-bottom: 12px;
@@ -90,7 +86,7 @@ h1 {
 }
 h1 span {
   color: var(--green);
-  background: linear-gradient(105deg, #6554d9 5%, #4385df 54%, #e88370 100%);
+  background: linear-gradient(105deg, #6251e5 4%, #3e86ec 53%, #f27b68 100%);
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -140,7 +136,7 @@ h1 span {
   gap: 9px;
   border: 0;
   border-radius: 9px;
-  background: linear-gradient(110deg, #6554d9, #4385df 70%, #805fc9);
+  background: linear-gradient(110deg, #6251e5, #3e86ec 68%, #8056d9);
   color: white;
   cursor: pointer;
   font-size: 12px;
@@ -153,7 +149,7 @@ h1 span {
 .camera-button svg { width: 17px; height: 17px; }
 .camera-button:hover:not(:disabled) { border-color: #b7acf0; background: linear-gradient(120deg, #eae5ff, #e5efff 70%, #ffebe5); box-shadow: 0 5px 13px rgba(91, 73, 201, .12); transform: translateY(-1px); }
 .camera-button:disabled { opacity: .65; cursor: wait; }
-.primary-button:hover, .create-button:not(:disabled):hover { background: linear-gradient(110deg, #5544c5, #3475ce 70%, #704dbb); box-shadow: 0 9px 22px rgba(81, 65, 183, .28); filter: saturate(1.06); transform: translateY(-1px); }
+.primary-button:hover, .create-button:not(:disabled):hover { background: linear-gradient(110deg, #4f3fcf, #3276dc 68%, #7049c8); box-shadow: 0 9px 22px rgba(81, 65, 183, .28); filter: saturate(1.06); transform: translateY(-1px); }
 .primary-button:active, .create-button:not(:disabled):active { transform: translateY(0); }
 .primary-button svg { width: 16px; height: 16px; }
 .format-note { margin-top: 12px; color: #839697; font-size: 10px; }
