@@ -258,8 +258,16 @@ h1 span {
 .pdf-edit-page { position: relative; max-width: 100%; margin: auto; container-type: inline-size; background: #fff; box-shadow: 0 1px 8px #26203226; }
 .pdf-edit-page canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .pdf-edit-overlay { position: absolute; inset: 0; }
+.pdf-edit-text-target { position: absolute; z-index: 1; min-width: 2px; min-height: 3px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: transparent; color: transparent; cursor: text; }
+.pdf-edit-text-target:hover, .pdf-edit-text-target:focus-visible { border-color: #7866cf; background: #7866cf24; outline: 1px solid #7866cf; }
+.pdf-edit-text-target.is-replaced { border-color: #34846b; background: #34846b18; }
+.pdf-edit-text-target.is-selected { z-index: 3; border-color: #5343b8; background: #5343b82b; }
 .pdf-edit-form-field { position: absolute; padding: 0 2px; border: 1px solid #7161c8; border-radius: 0; background: #f4f1ff; color: #202033; font-family: Arial, Helvetica, sans-serif; resize: none; }
 .pdf-edit-form-field:focus { z-index: 2; background: #fff; }
+.pdf-edit-replace-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fbfaff; }
+.pdf-edit-replace-toolbar .pdf-output-name { min-width: 0; margin: 0; }
+.pdf-edit-replace-toolbar > button { min-height: 36px; }
+.pdf-edit-replacement { position: absolute; z-index: 2; display: flex; align-items: center; overflow: hidden; padding: 0; background: #fff; line-height: 1; white-space: nowrap; cursor: text; }
 .pdf-edit-text-box { position: absolute; font-family: Arial, Helvetica, sans-serif; line-height: 1.25; }
 .pdf-edit-text-box:focus-within { z-index: 3; }
 .pdf-edit-text-content { min-height: 1.25em; white-space: pre-line; overflow-wrap: anywhere; outline: 1px dashed #7866cf; }
@@ -451,6 +459,7 @@ h1 span {
 }
 
 @media (max-width: 540px) {
+  .pdf-edit-replace-toolbar { grid-template-columns: minmax(0, 1fr); }
   .app-shell { padding: max(19px, env(safe-area-inset-top)) 12px 24px; }
   .topbar { flex-wrap: wrap; gap: 8px; }
   .brand-stack { flex: 1 1 auto; }
@@ -529,4 +538,36 @@ h1 span {
   :root[data-theme="dark"] :is(.word-editor, .document-page, .signature-pad, .text-document-preview textarea) {
     color-scheme: light; color: #172f3b; --ink: #211d3b; --muted: #625f77;
   }
+}
+
+.kai-font-manager { grid-column: 1 / -1; min-width: 0; width: 100%; }
+.kai-font-manager-details { border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.kai-font-manager-details > summary { padding: 10px 12px; color: var(--accent-ink); cursor: pointer; font-size: 11px; font-weight: 700; }
+.kai-font-manager-body { display: grid; gap: 10px; padding: 0 12px 12px; }
+.kai-font-manager-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 9px; }
+.kai-font-manager-grid label, .kai-font-sample-label { display: grid; min-width: 0; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 650; }
+.kai-font-manager-grid input, .kai-font-manager-grid select, .kai-font-sample-label input {
+  width: 100%; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 11px;
+}
+.kai-font-manager-grid input[type="color"] { min-height: 34px; padding: 3px; }
+.kai-font-style-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
+.kai-font-style-row label { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-size: 10px; }
+.kai-font-style-row input { accent-color: var(--accent-ink); }
+.kai-font-style-row button { min-height: 30px; padding: 5px 8px; font-size: 10px; }
+.kai-font-preview { min-height: 48px; overflow-wrap: anywhere; padding: 10px; border: 1px solid var(--line); border-radius: 7px; }
+.kai-font-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.kai-font-upload { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; color: var(--accent-ink); cursor: pointer; font-size: 10px; font-weight: 700; }
+.kai-font-upload input { width: min(250px, 100%); font-size: 10px; }
+.kai-font-upload-row button { min-height: 30px; padding: 5px 8px; font-size: 10px; }
+.kai-font-notice, .kai-font-license-note { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.kai-font-notice[data-state="warning"] { color: #94620d; }
+.kai-font-notice[data-state="success"] { color: #24785b; }
+:root[data-theme="dark"] .kai-font-manager-details,
+:root[data-theme="dark"] .kai-font-manager-grid :is(input, select),
+:root[data-theme="dark"] .kai-font-sample-label input { background: #302f40; color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .kai-font-preview { border-color: var(--line); }
+@media (max-width: 520px) {
+  .kai-font-manager-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kai-font-manager-grid label:first-child, .kai-font-manager-grid label:nth-child(4) { grid-column: 1 / -1; }
 }

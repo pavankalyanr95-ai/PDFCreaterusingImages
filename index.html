@@ -13,15 +13,16 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=20">
+    <link rel="stylesheet" href="styles.css?v=25">
     <script src="theme.js"></script>
+    <script type="module" src="font-manager.js"></script>
     <script src="signature-config.js" defer></script>
-    <script src="app.js?v=20" defer></script>
+    <script src="app.js?v=22" defer></script>
     <script src="signature-account.js" defer></script>
-    <script src="pdf-tools.js?v=19" defer></script>
-    <script src="pdf-preview-editor.js" defer></script>
-    <script src="text-converter.js?v=19" defer></script>
-    <script src="text-to-word.js?v=19" defer></script>
+    <script src="pdf-tools.js?v=20" defer></script>
+    <script src="pdf-preview-editor.js?v=7" defer></script>
+    <script src="text-converter.js?v=21" defer></script>
+    <script src="text-to-word.js?v=21" defer></script>
     <script src="speech-transcriber.js" defer></script>
     <script src="audio-transcript.js?v=19" defer></script>
     <script src="text-dictation.js" defer></script>
@@ -178,6 +179,7 @@
               <button class="signature-button" type="button" data-signature-for="word-editor">Add signature</button>
               <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
             </div>
+            <div data-font-manager data-font-target="word-editor"></div>
             <div id="word-editor" class="document-editor word-editor" contenteditable="true" role="textbox" aria-label="Editable Word document preview" aria-multiline="true" spellcheck="true"></div>
           </div>
           <p class="conversion-note">Review and edit your document first. Then choose Save as PDF in your browser’s print dialog.</p>
@@ -223,6 +225,7 @@
               <button class="signature-button" type="button" data-signature-for="pdf-editor">Add signature</button>
               <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
             </div>
+            <div data-font-manager data-font-target="pdf-editor"></div>
             <div id="pdf-editor" class="document-editor" contenteditable="true" role="textbox" aria-label="Editable PDF conversion preview" aria-multiline="true" spellcheck="true"></div>
           </div>
           <button id="pdf-convert-button" class="create-button conversion-button" type="button" disabled>Convert to Word <span aria-hidden="true">→</span></button>
@@ -283,6 +286,7 @@
               <label class="word-format-control word-color-control">Text color
                 <input id="word-text-color" type="color" value="#172f3b" aria-label="Text color">
               </label>
+              <div data-font-manager data-font-target="word-word-editor"></div>
               <button class="word-format-button" type="button" data-word-command="justifyLeft" aria-label="Align left">Left</button>
               <button class="word-format-button" type="button" data-word-command="justifyCenter" aria-label="Center align">Center</button>
               <button class="word-format-button" type="button" data-word-command="justifyRight" aria-label="Align right">Right</button>
@@ -379,7 +383,7 @@
 
           <section class="pdf-tool-card pdf-tool-card-wide" aria-labelledby="pdf-to-pdf-title">
             <h3 id="pdf-to-pdf-title">PDF to PDF</h3>
-            <p class="conversion-note">Edit a PDF in preview or process a batch with compression, resizing, watermarks, or image flattening.</p>
+            <p class="conversion-note">Edit one PDF in preview, or choose a batch operation to process multiple files. PDF text replacement is a visual overlay, not secure redaction.</p>
             <label class="file-picker compact-picker" for="pdf-to-pdf-input">
               <strong id="pdf-to-pdf-file-name">Choose PDF files</strong>
               <small id="pdf-to-pdf-info">Choose one or more PDFs to process.</small>
@@ -389,7 +393,7 @@
               <span>PDF operation</span>
               <select id="pdf-to-pdf-operation">
                 <option value="edit">Edit PDF in preview</option>
-                <option value="compress" selected>Compress PDF (best effort)</option>
+                <option value="compress">Compress PDF (best effort)</option>
                 <option value="resize">Resize pages to paper size</option>
                 <option value="watermark">Add a text watermark</option>
                 <option value="flatten">Flatten pages to images</option>
@@ -422,7 +426,7 @@
             <button id="pdf-to-pdf-button" class="create-button conversion-button" type="button" disabled>Process PDFs <span aria-hidden="true">→</span></button>
             <p id="pdf-to-pdf-status" class="status-message" role="status" aria-live="polite"></p>
             <div id="pdf-preview-editor" hidden>
-              <p class="conversion-note">Select a page to add and position text or fill highlighted form fields.</p>
+              <p class="conversion-note">Click horizontal text on an unrotated page to replace it, fill highlighted form fields, or add and position new text. Replacement keeps the text baseline and approximates the original font; custom font/color may differ. The white overlay works best on plain backgrounds and does not erase original text or metadata.</p>
               <small id="pdf-preview-edit-info"></small>
               <div class="pdf-edit-toolbar">
                 <label class="pdf-output-name" for="pdf-preview-edit-page">
@@ -431,14 +435,7 @@
                 </label>
                 <label class="pdf-output-name" for="pdf-preview-edit-size">
                   <span>Font size</span>
-                  <select id="pdf-preview-edit-size">
-                    <option value="10">10 pt</option>
-                    <option value="12" selected>12 pt</option>
-                    <option value="16">16 pt</option>
-                    <option value="20">20 pt</option>
-                    <option value="24">24 pt</option>
-                    <option value="32">32 pt</option>
-                  </select>
+                  <input id="pdf-preview-edit-size" type="number" min="4" max="72" step="0.5" value="12">
                 </label>
                 <label class="pdf-output-name" for="pdf-preview-edit-align">
                   <span>Alignment</span>
@@ -453,11 +450,24 @@
                   <span>Text color</span>
                   <input id="pdf-preview-edit-color" type="color" value="#202033">
                 </label>
+                <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
                 <label class="pdf-output-name pdf-edit-text-setting" for="pdf-preview-edit-text">
                   <span>Text to add</span>
                   <textarea id="pdf-preview-edit-text" rows="2" maxlength="500"></textarea>
                 </label>
                 <button id="pdf-preview-edit-add" class="signature-button" type="button" disabled>Add text to preview</button>
+              </div>
+              <div class="pdf-edit-replace-toolbar">
+                <label class="pdf-output-name" for="pdf-preview-edit-original">
+                  <span>Selected PDF text</span>
+                  <input id="pdf-preview-edit-original" type="text" readonly placeholder="Click text on the page preview">
+                </label>
+                <label class="pdf-output-name" for="pdf-preview-edit-replacement">
+                  <span>Replace with</span>
+                  <input id="pdf-preview-edit-replacement" type="text" maxlength="300" autocomplete="off">
+                </label>
+                <button id="pdf-preview-edit-replace" class="signature-button" type="button" disabled>Replace selected text</button>
+                <button id="pdf-preview-edit-clear" class="signature-delete" type="button" disabled>Clear selection</button>
               </div>
               <p id="pdf-preview-edit-status" class="status-message" role="status" aria-live="polite"></p>
               <div id="pdf-preview-edit-pages" class="pdf-edit-pages" aria-label="Editable PDF page preview"></div>
@@ -490,25 +500,7 @@
                 <option value="Legal">Legal</option>
               </select>
             </label>
-            <label class="pdf-output-name" for="text-font-family">
-              <span>Font</span>
-              <select id="text-font-family">
-                <option value="Helvetica">Arial / Helvetica</option>
-                <option value="TimesRoman">Times New Roman</option>
-                <option value="Courier">Courier</option>
-              </select>
-            </label>
-            <label class="pdf-output-name" for="text-font-size">
-              <span>Font size</span>
-              <select id="text-font-size">
-                <option value="10">10 pt</option>
-                <option value="11">11 pt</option>
-                <option value="12" selected>12 pt</option>
-                <option value="14">14 pt</option>
-                <option value="16">16 pt</option>
-                <option value="18">18 pt</option>
-              </select>
-            </label>
+            <div data-font-manager data-font-target="text"></div>
             <label class="pdf-output-name" for="text-alignment">
               <span>Text alignment</span>
               <select id="text-alignment">
@@ -516,14 +508,6 @@
                 <option value="center">Center</option>
                 <option value="right">Right</option>
                 <option value="justify">Justify paragraphs</option>
-              </select>
-            </label>
-            <label class="pdf-output-name" for="text-line-spacing">
-              <span>Line spacing</span>
-              <select id="text-line-spacing">
-                <option value="1.15">Compact</option>
-                <option value="1.4" selected>Comfortable</option>
-                <option value="1.8">Relaxed</option>
               </select>
             </label>
           </div>

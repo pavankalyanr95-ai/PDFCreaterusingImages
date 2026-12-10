@@ -1,0 +1,635 @@
+import {
+  detectFontFormat,
+  FONT_CATALOG,
+  FONT_CATEGORIES,
+  FONT_LANGUAGES,
+  getFontWeight,
+  matchesUnicodeRange,
+  MAX_FONT_FILE_BYTES,
+  MAX_FONT_STORAGE_BYTES,
+  requiresComplexShaping
+} from "./font-manager-core.mjs";
+
+const DATABASE_NAME = "kai-studio-fonts";
+const DATABASE_VERSION = 1;
+const FONT_STORE = "fonts";
+const GOOGLE_CSS = "https://fonts.googleapis.com/css2";
+const FONTKIT_URL = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js";
+const STANDARD_FONTS = new Map([
+  ["Arial", "Helvetica"],
+  ["Times New Roman", "TimesRoman"],
+  ["Courier New", "Courier"]
+]);
+const ROOTS = [...document.querySelectorAll("[data-font-manager]")];
+const databasePromise = openDatabase();
+const fontkitPromise = { current: undefined };
+const pdfLibPromise = { current: undefined };
+const googleRequests = new Map();
+
+for (const root of ROOTS) renderFontManager(root);
+
+window.KaiFontManager = Object.freeze({
+  getSettings,
+  loadFontForText,
+  preparePdfFont,
+  restoreSelection,
+  fontCatalog: FONT_CATALOG
+});
+window.dispatchEvent(new Event("kai:font-manager-ready"));
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("This browser does not support local font storage."));
+      return;
+    }
+    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(FONT_STORE)) {
+        request.result.createObjectStore(FONT_STORE, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Could not open local font storage."));
+  });
+}
+
+function storeRequest(mode, operation) {
+  return databasePromise.then((database) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(FONT_STORE, mode);
+    const request = operation(transaction.objectStore(FONT_STORE));
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Could not access locally stored fonts."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Font storage transaction was aborted."));
+  }));
+}
+
+function listStoredFonts() {
+  return storeRequest("readonly", (store) => store.getAll());
+}
+
+function renderFontManager(root) {
+  root.classList.add("kai-font-manager");
+  root.innerHTML = `
+    <details class="kai-font-manager-details">
+      <summary>Font manager <span data-font-summary></span></summary>
+      <div class="kai-font-manager-body">
+        <div class="kai-font-manager-grid">
+          <label>Search fonts
+            <input type="search" data-font-search placeholder="Search families" autocomplete="off">
+          </label>
+          <label>Category
+            <select data-font-category><option value="">All categories</option></select>
+          </label>
+          <label>Language
+            <select data-font-language><option value="">All languages</option></select>
+          </label>
+          <label>Font family
+            <select data-font-family></select>
+          </label>
+          <label>Recent fonts
+            <select data-font-recent><option value="">Choose a recent font</option></select>
+          </label>
+          <label>Weight
+            <select data-font-weight>${[100,200,300,400,500,600,700,800,900]
+              .map((weight) => `<option value="${weight}"${weight === 400 ? " selected" : ""}>${weight}</option>`).join("")}</select>
+          </label>
+          <label>Size (pt)
+            <input data-font-size type="number" min="6" max="200" value="12" step="1">
+          </label>
+          <label>Text color
+            <input data-font-color type="color" value="#000000">
+          </label>
+          <label>Highlight
+            <input data-font-highlight type="color" value="#fff29a">
+          </label>
+          <label>Letter spacing (px)
+            <input data-font-letter-spacing type="number" min="-5" max="20" value="0" step="0.1">
+          </label>
+          <label>Line spacing
+            <input data-font-line-spacing type="number" min="0.8" max="3" value="1.4" step="0.05">
+          </label>
+        </div>
+        <div class="kai-font-style-row" role="group" aria-label="Text style">
+          <label><input data-font-bold type="checkbox"> Bold</label>
+          <label><input data-font-italic type="checkbox"> Italic</label>
+          <label><input data-font-underline type="checkbox"> Underline</label>
+          <label><input data-font-strike type="checkbox"> Strikethrough</label>
+          <label><input data-font-superscript type="checkbox"> Superscript</label>
+          <label><input data-font-subscript type="checkbox"> Subscript</label>
+          <button type="button" class="signature-button" data-font-favorite aria-pressed="false">☆ Favorite</button>
+        </div>
+        <label class="kai-font-sample-label">Preview text
+          <input data-font-sample value="The quick brown fox jumps over the lazy dog">
+        </label>
+        <div data-font-preview class="kai-font-preview" aria-live="polite"></div>
+        <div class="kai-font-upload-row">
+          <label class="kai-font-upload">Add a licensed font
+            <input data-font-upload type="file" accept=".ttf,.otf,.woff,.woff2">
+          </label>
+          <button type="button" class="signature-button" data-font-cache>Cache selected font offline</button>
+          <button type="button" class="signature-delete" data-font-remove disabled>Remove uploaded font</button>
+        </div>
+        <p data-font-notice class="kai-font-notice" role="status" aria-live="polite">
+          Google Fonts load on demand. Custom font files remain in this browser; you are responsible for font licensing.
+        </p>
+        <p class="kai-font-license-note">Some document formats reference fonts by name rather than embedding them. PDF embedding depends on the selected face and script support; browser preview may differ on other devices.</p>
+      </div>
+    </details>`;
+
+  const category = root.querySelector("[data-font-category]");
+  const language = root.querySelector("[data-font-language]");
+  for (const value of FONT_CATEGORIES) category.add(new Option(value, value));
+  for (const value of FONT_LANGUAGES) language.add(new Option(value, value));
+
+  const controls = [...root.querySelectorAll("input, select, button")];
+  const superscript = root.querySelector("[data-font-superscript]");
+  const subscript = root.querySelector("[data-font-subscript]");
+  const clearSubscript = () => {
+    if (superscript.checked) subscript.checked = false;
+  };
+  const clearSuperscript = () => {
+    if (subscript.checked) superscript.checked = false;
+  };
+  superscript.addEventListener("input", clearSubscript);
+  superscript.addEventListener("change", clearSubscript);
+  subscript.addEventListener("input", clearSuperscript);
+  subscript.addEventListener("change", clearSuperscript);
+  for (const control of controls) {
+    control.addEventListener("pointerdown", () => rememberSelection(root));
+    control.addEventListener("focus", () => rememberSelection(root));
+    control.addEventListener("input", () => recordFontChange(root, control));
+    control.addEventListener("change", () => recordFontChange(root, control));
+  }
+  root.addEventListener("input", (event) => recordFontChange(root, event.target));
+  root.addEventListener("change", (event) => recordFontChange(root, event.target));
+  root.querySelector("[data-font-search]").addEventListener("input", refreshFontOptions);
+  category.addEventListener("change", () => void refreshFontOptions());
+  language.addEventListener("change", () => void refreshFontOptions());
+  root.querySelector("[data-font-family]").addEventListener("change", () => {
+    const entry = getCatalogEntry(root.querySelector("[data-font-family]").value);
+    if (entry?.source === "upload") {
+      root.querySelector("[data-font-weight]").value = String(entry.weight);
+      root.querySelector("[data-font-italic]").checked = entry.style === "italic" || entry.italic === true;
+    }
+    updateFontSummary(root);
+    void announceSettings(root);
+  });
+  root.querySelector("[data-font-recent]").addEventListener("change", (event) => {
+    if (!event.currentTarget.value) return;
+    const family = root.querySelector("[data-font-family]");
+    family.value = event.currentTarget.value;
+    recordFontChange(root, family);
+    updateFontSummary(root);
+    void announceSettings(root);
+  });
+  root.querySelector("[data-font-favorite]").addEventListener("click", () => toggleFavorite(root));
+  root.querySelector("[data-font-cache]").addEventListener("click", () => cacheSelectedFont(root));
+  root.querySelector("[data-font-remove]").addEventListener("click", () => removeSelectedFont(root));
+  root.querySelector("[data-font-upload]").addEventListener("change", (event) => addUploadedFont(root, event.currentTarget));
+  root.querySelector("[data-font-sample]").addEventListener("input", () => void announceSettings(root));
+  for (const control of root.querySelectorAll("[data-font-weight], [data-font-size], [data-font-color], [data-font-highlight], [data-font-letter-spacing], [data-font-line-spacing], [data-font-bold], [data-font-italic], [data-font-underline], [data-font-strike], [data-font-superscript], [data-font-subscript]")) {
+    control.addEventListener("input", () => void announceSettings(root));
+    control.addEventListener("change", () => void announceSettings(root));
+  }
+  void refreshFontOptions().catch((error) => setNotice(root, error.message, "warning"));
+}
+
+function getCatalogEntry(value) {
+  const [source, ...parts] = value.split(":");
+  const family = parts.join(":");
+  return [...FONT_CATALOG, ...(window.__kaiUploadedFonts ?? [])]
+    .find((entry) => entry.source === source && (entry.id ? entry.id === family : entry.family === family));
+}
+
+async function refreshFontOptions() {
+  let uploaded;
+  try {
+    uploaded = (await listStoredFonts()).filter((font) => font.source === "upload");
+  } catch (error) {
+    for (const root of ROOTS) setNotice(root, `Local font storage is unavailable. ${error.message}`, "warning");
+    return;
+  }
+  window.__kaiUploadedFonts = uploaded.map((font) => ({
+    family: font.family,
+    category: font.category ?? "Sans Serif",
+    languages: font.languages ?? ["English"],
+    source: "upload",
+    weight: font.weight,
+    italic: font.italic,
+    style: font.style,
+    id: font.id
+  }));
+  for (const root of ROOTS) {
+    const select = root.querySelector("[data-font-family]");
+    if (!select) continue;
+    const priorValue = select.value || root.dataset.fontFamily || "system:Arial";
+    const search = root.querySelector("[data-font-search]").value.trim().toLowerCase();
+    const selectedCategory = root.querySelector("[data-font-category]").value;
+    const selectedLanguage = root.querySelector("[data-font-language]").value;
+    let favorites = [];
+    try {
+      favorites = readStoredList("kai-font-favorites");
+    } catch (error) {
+      setNotice(root, error.message, "warning");
+    }
+    const families = [...FONT_CATALOG, ...window.__kaiUploadedFonts]
+      .filter((font) => (!selectedCategory || font.category === selectedCategory)
+        && (!selectedLanguage || font.languages.includes(selectedLanguage))
+        && (!search || font.family.toLowerCase().includes(search)))
+      .sort((a, b) => a.family.localeCompare(b.family));
+    select.replaceChildren(...families.map((font) => {
+      const variant = font.source === "upload" ? ` · ${font.weight}${font.italic ? " italic" : ""}` : "";
+      const option = new Option(`${font.family}${variant}${favorites.includes(fontKey(font)) ? " ★" : ""}`, fontKey(font));
+      option.style.fontFamily = JSON.stringify(font.family);
+      return option;
+    }));
+    if ([...select.options].some((option) => option.value === priorValue)) select.value = priorValue;
+    else if (select.options.length) select.selectedIndex = 0;
+    const recent = root.querySelector("[data-font-recent]");
+    const recentOptions = readStoredList("kai-font-recent")
+      .filter((value) => [...FONT_CATALOG, ...window.__kaiUploadedFonts].some((font) => fontKey(font) === value));
+    recent.replaceChildren(new Option("Choose a recent font", ""), ...recentOptions.map((value) => {
+      const entry = getCatalogEntry(value);
+      return new Option(entry?.family ?? value, value);
+    }));
+    updateFontSummary(root);
+  }
+}
+
+function fontKey(font) {
+  return `${font.source}:${font.id ? font.id : font.family}`;
+}
+
+function recordFontChange(root, target) {
+  const field = {
+    "data-font-family": "family",
+    "data-font-weight": "weight",
+    "data-font-size": "size",
+    "data-font-color": "color",
+    "data-font-highlight": "highlight",
+    "data-font-letter-spacing": "letterSpacing",
+    "data-font-line-spacing": "lineSpacing",
+    "data-font-bold": "bold",
+    "data-font-italic": "italic",
+    "data-font-underline": "underline",
+    "data-font-strike": "strike",
+    "data-font-superscript": "superscript",
+    "data-font-subscript": "subscript"
+  };
+  const key = Object.keys(field).find((attribute) => target.hasAttribute(attribute));
+  if (!key) return;
+  root.__kaiFontModified ??= new Set();
+  root.__kaiFontModified.add(field[key]);
+  root.dataset.fontChanged = "true";
+}
+
+function getSettings(root) {
+  if (!root) throw new Error("This font control is not connected to a document.");
+  const selected = root.querySelector("[data-font-family]").value || "system:Arial";
+  const entry = getCatalogEntry(selected) ?? FONT_CATALOG[0];
+  const size = Number(root.querySelector("[data-font-size]").value);
+  const weight = Number(root.querySelector("[data-font-weight]").value);
+  const letterSpacing = Number(root.querySelector("[data-font-letter-spacing]").value);
+  const lineSpacing = Number(root.querySelector("[data-font-line-spacing]").value);
+  return {
+    key: selected,
+    family: entry.family,
+    source: entry.source,
+    fontId: entry.id,
+    standardFont: STANDARD_FONTS.get(entry.family),
+    customized: Boolean(root.__kaiFontModified?.size),
+    modified: [...(root.__kaiFontModified ?? [])],
+    size: Number.isFinite(size) ? Math.min(200, Math.max(6, size)) : 12,
+    bold: root.querySelector("[data-font-bold]").checked,
+    italic: root.querySelector("[data-font-italic]").checked,
+    underline: root.querySelector("[data-font-underline]").checked,
+    strike: root.querySelector("[data-font-strike]").checked,
+    superscript: root.querySelector("[data-font-superscript]").checked,
+    subscript: root.querySelector("[data-font-subscript]").checked,
+    weight: root.querySelector("[data-font-bold]").checked ? Math.max(weight, 700) : Number.isFinite(weight) ? weight : 400,
+    color: root.querySelector("[data-font-color]").value,
+    highlight: root.querySelector("[data-font-highlight]").value,
+    letterSpacing: Number.isFinite(letterSpacing) ? letterSpacing : 0,
+    lineSpacing: Number.isFinite(lineSpacing) ? Math.min(3, Math.max(0.8, lineSpacing)) : 1.25,
+    sample: root.querySelector("[data-font-sample]").value
+  };
+}
+
+function updateFontSummary(root) {
+  const settings = getSettings(root);
+  const preview = root.querySelector("[data-font-preview]");
+  const scriptScale = settings.superscript || settings.subscript ? 0.65 : 1;
+  root.querySelector("[data-font-summary]").textContent = ` · ${settings.family}, ${settings.size} pt`;
+  preview.textContent = settings.sample;
+  preview.style.fontFamily = JSON.stringify(settings.family);
+  preview.style.fontSize = `${settings.size * scriptScale * 4 / 3}px`;
+  preview.style.fontWeight = String(settings.weight);
+  preview.style.fontStyle = settings.italic ? "italic" : "normal";
+  preview.style.textDecoration =
+    [settings.underline && "underline", settings.strike && "line-through"].filter(Boolean).join(" ") || "none";
+  preview.style.color = settings.color;
+  preview.style.backgroundColor = settings.modified.includes("highlight") ? settings.highlight : "transparent";
+  preview.style.letterSpacing = `${settings.letterSpacing}px`;
+  preview.style.lineHeight = String(settings.lineSpacing);
+  preview.style.transform = settings.superscript ? "translateY(-0.2em)"
+    : settings.subscript ? "translateY(0.12em)" : "";
+  let favorite = false;
+  try {
+    favorite = readStoredList("kai-font-favorites").includes(settings.key);
+  } catch (error) {
+    setNotice(root, error.message, "warning");
+  }
+  const button = root.querySelector("[data-font-favorite]");
+  button.textContent = favorite ? "★ Favorited" : "☆ Favorite";
+  button.setAttribute("aria-pressed", String(favorite));
+  root.querySelector("[data-font-remove]").disabled = settings.source !== "upload";
+  clearTimeout(root.__kaiFontLoadTimer);
+  root.__kaiFontLoadTimer = setTimeout(() => {
+    void loadFontForText(settings, settings.sample).catch((error) => setNotice(root, error.message, "warning"));
+  }, 180);
+}
+
+function announceSettings(root) {
+  const settings = getSettings(root);
+  updateFontSummary(root);
+  root.dispatchEvent(new CustomEvent("kai:font-settings-change", { bubbles: true, detail: settings }));
+  try {
+    addStoredListValue("kai-font-recent", settings.key, 8);
+  } catch (error) {
+    setNotice(root, error.message, "warning");
+  }
+  return loadFontForText(settings, settings.sample);
+}
+
+function rememberSelection(root) {
+  const editor = document.getElementById(root.dataset.fontTarget);
+  const selection = document.getSelection();
+  if (!editor || !selection?.rangeCount || !editor.contains(selection.anchorNode)) return;
+  root.__kaiFontSelection = selection.getRangeAt(0).cloneRange();
+}
+
+function restoreSelection(root) {
+  const editor = document.getElementById(root.dataset.fontTarget);
+  const range = root.__kaiFontSelection;
+  if (!editor || !range || !editor.contains(range.commonAncestorContainer)) return false;
+  const selection = document.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  editor.focus();
+  return true;
+}
+
+function readStoredList(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+  } catch (error) {
+    throw new Error(`Could not read local font preferences. ${error.message}`);
+  }
+}
+
+function addStoredListValue(key, value, limit) {
+  const next = [value, ...readStoredList(key).filter((entry) => entry !== value)].slice(0, limit);
+  try {
+    localStorage.setItem(key, JSON.stringify(next));
+  } catch (error) {
+    throw new Error(`Could not save local font preferences. ${error.message}`);
+  }
+}
+
+function toggleFavorite(root) {
+  const settings = getSettings(root);
+  try {
+    const favorites = readStoredList("kai-font-favorites");
+    const next = favorites.includes(settings.key)
+      ? favorites.filter((value) => value !== settings.key)
+      : [...favorites, settings.key];
+    localStorage.setItem("kai-font-favorites", JSON.stringify(next));
+  } catch (error) {
+    setNotice(root, `Could not save this favorite. ${error.message}`, "warning");
+    return;
+  }
+  void refreshFontOptions();
+}
+
+async function addUploadedFont(root, input) {
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  if (file.size > MAX_FONT_FILE_BYTES) {
+    setNotice(root, "Font files must be 5 MB or smaller.", "warning");
+    return;
+  }
+  try {
+    const bytes = await file.arrayBuffer();
+    const format = detectFontFormat(bytes);
+    if (!format) throw new Error("The file is not a supported TTF, OTF, WOFF or WOFF2 font.");
+    const fontkit = await loadFontkit();
+    const parsed = fontkit.create(bytes);
+    const family = String(parsed.familyName || file.name.replace(/\.(ttf|otf|woff2?)$/i, "")).trim();
+    if (!family || family.length > 100) throw new Error("The font family name is invalid.");
+    const existing = await listStoredFonts();
+    const totalBytes = existing.reduce((sum, font) => sum + font.bytes.byteLength, 0);
+    if (totalBytes + bytes.byteLength > MAX_FONT_STORAGE_BYTES) {
+      throw new Error("Local font storage is full (20 MB maximum). Remove an uploaded font first.");
+    }
+    const weight = getFontWeight(parsed.subfamilyName);
+    const italic = /italic|oblique/i.test(parsed.subfamilyName ?? "");
+    const id = `upload:${family}:${weight}:${italic ? "italic" : "normal"}`;
+    await storeRequest("readwrite", (store) => store.put({
+      id, family, source: "upload", format, weight, italic, category: "Sans Serif",
+      languages: ["English"], bytes, licenseNote: "User-supplied; license not verified"
+    }));
+    await refreshFontOptions();
+    const select = root.querySelector("[data-font-family]");
+    select.value = `upload:${id}`;
+    root.querySelector("[data-font-weight]").value = String(weight);
+    root.querySelector("[data-font-italic]").checked = italic;
+    root.__kaiFontModified ??= new Set();
+    root.__kaiFontModified.add("family");
+    root.dataset.fontChanged = "true";
+    updateFontSummary(root);
+    setNotice(root, `${family} was saved in this browser. Its license and embedding permissions were not verified.`, "success");
+    await announceSettings(root);
+  } catch (error) {
+    setNotice(root, `Could not add this font. ${error.message}`, "warning");
+  }
+}
+
+async function removeSelectedFont(root) {
+  const settings = getSettings(root);
+  if (settings.source !== "upload") return;
+  const confirmed = window.confirm(`Remove "${settings.family}" from this browser?`);
+  if (!confirmed) return;
+  try {
+    await storeRequest("readwrite", (store) => store.delete(settings.fontId));
+    await refreshFontOptions();
+    root.querySelector("[data-font-family]").value = "system:Arial";
+    updateFontSummary(root);
+    setNotice(root, `${settings.family} was removed from local font storage.`, "success");
+  } catch (error) {
+    setNotice(root, `Could not remove this font. ${error.message}`, "warning");
+  }
+}
+
+async function cacheSelectedFont(root) {
+  const settings = getSettings(root);
+  try {
+    await loadFontForText(settings, settings.sample);
+    if (settings.source === "system") {
+      throw new Error("System fonts are managed by your operating system and cannot be cached here.");
+    }
+    setNotice(root, `${settings.family} is cached locally for the displayed sample text and weight.`, "success");
+  } catch (error) {
+    setNotice(root, `Could not cache this font. ${error.message}`, "warning");
+  }
+}
+
+async function loadFontForText(settings, text) {
+  if (!text.trim()) return;
+  if (settings.source === "system") return;
+  if (settings.source === "upload") {
+    const font = await storeRequest("readonly", (store) => store.get(settings.fontId));
+    if (!font) throw new Error("This uploaded font is no longer available.");
+    if (font.weight !== settings.weight || font.italic !== settings.italic) {
+      throw new Error(`The uploaded face is ${font.weight}${font.italic ? " italic" : ""}; upload the requested weight/style to use it.`);
+    }
+    await installFontFace(font, font.unicodeRange);
+    return;
+  }
+  const cached = await listStoredFonts();
+  const matching = cached.filter((font) => font.source === "google" && font.family === settings.family
+    && font.weight === settings.weight && font.italic === settings.italic);
+  if (matching.length && [...text].every((character) => !/\S/u.test(character)
+      || matching.some((font) => matchesUnicodeRange(font.unicodeRange, character)))) {
+    await Promise.all(matching.map((font) => installFontFace(font, font.unicodeRange)));
+    return;
+  }
+  const cacheKey = `${settings.family}:${settings.weight}:${settings.italic}:${text}`;
+  if (googleRequests.has(cacheKey)) return googleRequests.get(cacheKey);
+  const request = fetchGoogleFontFaces(settings, text).finally(() => googleRequests.delete(cacheKey));
+  googleRequests.set(cacheKey, request);
+  return request;
+}
+
+async function fetchGoogleFontFaces(settings, text) {
+  const family = encodeURIComponent(settings.family).replace(/%20/g, "+");
+  const axis = settings.italic ? "ital,wght" : "wght";
+  const values = settings.italic
+    ? `0,${settings.weight};1,${settings.weight}`
+    : String(settings.weight);
+  const cssUrl = `${GOOGLE_CSS}?family=${family}:${axis}@${values}&display=swap`;
+  const response = await fetch(cssUrl, { mode: "cors", credentials: "omit" });
+  if (!response.ok) throw new Error(`Google Fonts returned HTTP ${response.status}.`);
+  const css = await response.text();
+  const faces = css.split("}").map((block) => {
+    const range = block.match(/unicode-range:\s*([^;]+)/i)?.[1]?.trim();
+    const url = block.match(/url\(["']?(https:[^"')]+)["']?\)/i)?.[1];
+    const italic = /font-style:\s*italic/i.test(block);
+    return range && url && italic === settings.italic ? { range, url } : undefined;
+  }).filter(Boolean);
+  const required = [...new Set([...text].filter((character) => /\S/u.test(character)))];
+  if (!faces.length) throw new Error("Google Fonts did not provide a usable font face.");
+  const selected = faces.filter((face) => required.some((character) => matchesUnicodeRange(face.range, character)));
+  if (!selected.length) throw new Error("No Google Fonts subset covers the preview text.");
+  const loaded = await Promise.all(selected.map(async (face) => {
+    const fontResponse = await fetch(face.url, { mode: "cors", credentials: "omit" });
+    if (!fontResponse.ok) throw new Error(`Could not download a font subset (HTTP ${fontResponse.status}).`);
+    const bytes = await fontResponse.arrayBuffer();
+    if (!detectFontFormat(bytes)) throw new Error("Google Fonts returned an unsupported font file.");
+    const id = `google:${settings.family}:${settings.weight}:${settings.italic ? "italic" : "normal"}:${face.range}`;
+    const font = {
+      id, family: settings.family, source: "google", format: detectFontFormat(bytes),
+      weight: settings.weight, italic: settings.italic, unicodeRange: face.range, bytes,
+      licenseNote: "Google Fonts family; verify its license before redistribution"
+    };
+    await storeRequest("readwrite", (store) => store.put(font));
+    await installFontFace(font, face.range);
+    return font;
+  }));
+  return loaded;
+}
+
+async function installFontFace(font, unicodeRange = "") {
+  const face = new FontFace(font.family, font.bytes, {
+    style: font.italic ? "italic" : "normal",
+    weight: String(font.weight),
+    ...(unicodeRange ? { unicodeRange } : {})
+  });
+  await face.load();
+  document.fonts.add(face);
+}
+
+async function preparePdfFont(pdf, settings, text) {
+  const { StandardFonts } = await loadPdfLib();
+  if (!text.trim()) return pdf.embedFont(StandardFonts.Helvetica);
+  if (requiresComplexShaping(text)) {
+    throw new Error("PDF text export cannot shape right-to-left, Indic, or other complex scripts. Use Word export to preserve text shaping.");
+  }
+  if (settings.source === "system" && settings.standardFont) {
+    const family = settings.standardFont;
+    const suffix = settings.bold || settings.weight >= 600
+      ? family === "TimesRoman" ? "Bold" : "Bold"
+      : "";
+    const slant = settings.italic ? family === "TimesRoman" ? "Italic" : "Oblique" : "";
+    const name = `${family}${suffix}${slant}`;
+    if (StandardFonts[name]) return pdf.embedFont(StandardFonts[name]);
+  }
+  if (settings.source === "google") await loadFontForText(settings, text);
+  const cachedFonts = settings.source === "google" ? await listStoredFonts() : [];
+  const font = settings.source === "upload"
+    ? await storeRequest("readonly", (store) => store.get(settings.fontId))
+    : cachedFonts.find((face) => face.source === "google" && face.family === settings.family
+      && face.weight === settings.weight && face.italic === settings.italic
+      && [...text].filter((character) => /\S/u.test(character))
+        .every((character) => matchesUnicodeRange(face.unicodeRange, character)));
+  if (!font) throw new Error("The selected font file is unavailable for PDF embedding.");
+  if (font.source === "google" && new Set([...text].filter((character) => /\S/u.test(character))
+    .map((character) => [...font.unicodeRange.split(",")].find((range) => matchesUnicodeRange(range, character)))).size > 1) {
+    throw new Error("PDF export cannot combine multiple script subsets into one font. Use a licensed font file covering the text or export as Word.");
+  }
+  const fontkit = await loadFontkit();
+  pdf.registerFontkit(fontkit);
+  return pdf.embedFont(font.bytes, { subset: true });
+}
+
+function loadFontkit() {
+  if (window.fontkit) return Promise.resolve(window.fontkit);
+  if (fontkitPromise.current) return fontkitPromise.current;
+  fontkitPromise.current = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = FONTKIT_URL;
+    script.onload = () => window.fontkit ? resolve(window.fontkit) : reject(new Error("The font parser did not initialize."));
+    script.onerror = () => reject(new Error("Could not load the font parser. Check your connection and retry."));
+    document.head.append(script);
+  }).catch((error) => {
+    fontkitPromise.current = undefined;
+    throw error;
+  });
+  return fontkitPromise.current;
+}
+
+async function loadPdfLib() {
+  if (window.PDFLib) return window.PDFLib;
+  if (pdfLibPromise.current) return pdfLibPromise.current;
+  pdfLibPromise.current = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+    script.onload = () => window.PDFLib
+      ? resolve(window.PDFLib)
+      : reject(new Error("The PDF library loaded without its API."));
+    script.onerror = () => reject(new Error("Could not load the PDF library. Check your connection and retry."));
+    document.head.append(script);
+  }).catch((error) => {
+    pdfLibPromise.current = undefined;
+    throw error;
+  });
+  return pdfLibPromise.current;
+}
+
+function setNotice(root, message, state = "") {
+  const notice = root.querySelector("[data-font-notice]");
+  notice.textContent = message;
+  notice.dataset.state = state;
+}

@@ -1,0 +1,43 @@
+# 05 — Installation and setup
+
+## Recommended: Docker Compose
+
+Prerequisites: Docker Engine/Desktop with Compose plugin; Node.js is needed only for generating secrets if not provided through an approved alternative. Set secret/config paths outside the repository. These commands are from the existing README and Compose configuration; they were not run in this environment.
+
+```sh
+mkdir -p "$HOME/.config/kai-studio"
+cp .env.example "$HOME/.config/kai-studio/compose.env"
+node ops/init-secrets.mjs
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" up -d --build
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" ps
+```
+
+The secret initializer creates missing secrets but does not replace existing ones. Configure non-secret settings in `compose.env`; set `NODE_ENV=development`, `APP_ORIGIN=http://localhost:8080`, and `HTTP_PORT=8080` for local use. Browse `http://localhost:8080/` for local tools and `/studio.html` for the workspace. Initial migration initializes the Compose database only when the PostgreSQL data volume is fresh. Never run `docker compose down -v` unless you intend to delete database and backup volumes.
+
+To configure email, set `SMTP_FROM` and fill the private `smtp_url` secret. For Google, configure `GOOGLE_CLIENT_ID` in the env file, fill `google_client_secret`, and register the exact redirect URI `https://your-domain/api/auth/google/callback` (or actual local origin) with Google. The API's `APP_ORIGIN` must match the browser origin.
+
+## Native macOS/Linux
+
+Install Node.js >=22.13, PostgreSQL 17 tools/server, Python 3, Pillow, Poppler and Tesseract English data. Then inspect and run:
+
+```sh
+ops/local.sh init
+```
+
+This refuses to initialize when its selected PostgreSQL data directory already exists. It stores database data, secrets and backups outside the repository. Start the API and worker in separate terminals with `ops/local.sh api` and `ops/local.sh worker`. See [commands](06_COMMAND_REFERENCE.md) and [database guide](10_DATABASE_ARCHITECTURE.md).
+
+## Browser-only local tools
+
+Without accounts/backend, serve the repository through a local static server:
+
+```sh
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000`. Browser libraries/OCR data require network access. Camera, microphone and service-worker features need localhost or HTTPS.
+
+## Environment and secret references
+
+`.env.example` is non-secret Compose configuration. `README.md` contains the detailed variable table. Important settings: `APP_ORIGIN`, `HTTP_PORT`, `NODE_ENV`, `KAI_SECRETS_DIR`, PostgreSQL `PG*`, `PGPOOL_MAX`, `GOOGLE_CLIENT_ID`, `SMTP_FROM`, `MAX_STORAGE_MB`, `TEMP_TTL_HOURS`, `JOB_TIMEOUT_SECONDS`, backup cadence/retention and `TRUST_PROXY`. Credentials belong in supported secret files or deployment secret stores, never tracked files.
+
+For Google/SMTP, database, restore and production details see [deployment guide](18_DEPLOYMENT_GUIDE.md), [Cloudflare](08_CLOUDFLARE_SETUP.md) and [backup/recovery](16_BACKUP_AND_RECOVERY.md).

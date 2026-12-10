@@ -1,0 +1,38 @@
+# 11 — Document processing workflows
+
+## Browser-only workflows
+
+The browser app is served from `index.html`; `app.js` connects controls and coordinates lazy loading/conversion. `pdf-tools.js` and `pdf-preview-editor.js` provide PDF operations and previews. Word conversion uses Mammoth for DOCX-to-HTML, `docx` for export and JSZip for document package handling; PDF.js parses/renders PDFs. OCR uses the `KaiOcr` API from `ocr.js`, which creates one English Tesseract worker, queues recognition, reports recognition progress and terminates an idle worker after a delay.
+
+The browser workflow is deliberately local: selected files are handled in browser memory/object URLs; preview edits remain in the page; outputs are downloaded or passed to the browser print dialog. CDN availability and document-specific fidelity are limitations. Do not describe PDF-to-Word as exact layout preservation: editable extraction and visual page-image modes have different tradeoffs.
+
+## Account-backed server job flow
+
+1. `POST /api/files` accepts raw PDF/JPEG/PNG bytes with a URL-encoded name. `validateUpload()` in `backend/processing.mjs` decodes/NFC-normalizes the name, rejects path/control characters, checks non-empty/16 MiB bounds and validates MIME against magic bytes.
+2. `lockAccount()` serializes quota usage. `insertFile()` stores bytes in `user_files.content` after per-user quota check; upload counters and audit event are written transactionally.
+3. `POST /api/jobs` checks supported kind, UUID, owner, MIME compatibility and at most ten queued/running jobs for the user. It stores a queued row.
+4. `claim()` in `backend/worker.mjs` atomically claims the oldest job with `FOR UPDATE SKIP LOCKED`, increments attempts and sets a UUID lease.
+5. Worker reads the owner-matched input bytes, creates a private temporary directory and runs `backend/converter.py` via `python3` with a deadline, heartbeat and process-group cancellation.
+6. Converter outputs progress lines, checks PDF pages (1–100), image dimensions (25 MP limit), output bytes (16 MiB), and ensures extracted/OCR text is nonempty. It uses `pdfinfo`, `pdftotext`, `pdftoppm`, Tesseract or Pillow depending on input and conversion kind.
+7. `finish()` verifies lease ownership, locks owner quota, stores result as a user file, sets `completed`/100%, updates usage and audit data. Failures are normalized to safe user-facing messages.
+8. Workspace retrieves owner-scoped jobs/files and polls while jobs are active. Download endpoint returns only the current user's file as attachment with restrictive CSP. `studio.js` renders native `<progress>` and cancel/retry actions.
+9. Worker removes the attempt directory in `finally`; periodic `cleanScratch()` removes old matching worker directories. Expired worker leases are requeued until attempt limit, then marked failed.
+
+Supported server kinds (`backend/processing.mjs`): `pdf-text` PDF→text; `ocr-text` PDF/JPEG/PNG→English text; `image-pdf` JPEG/PNG→PDF; `image-png` JPEG/PNG→PNG. Upload types and outputs are not a general document-conversion API.
+
+## Scope and known constraints
+
+- Server PDF OCR is English only, bounded to 100 pages and processing timeout configured by `JOB_TIMEOUT_SECONDS`.
+- Max input/output size is 16 MiB; image processing rejects above 25 megapixels. These controls are not a complete malware scanning/sandboxing system.
+- PDF password unlocking, complex table extraction, faithful font/layout reconstruction, Word server conversion and arbitrary format conversion are not provided by the worker.
+- Browser processing progress can be more granular for OCR than server conversion; server progress is persisted and polled, not pushed.
+- On delete, an active input file cannot be deleted until its job is cancelled. Retry is bounded by the schema's three-attempt maximum.
+- Conversion animations are separate from conversion logic; there is no dedicated cartoon popup/chase loader.
+
+## Exceptions and validation
+
+Upload validation and limits are in `backend/processing.mjs`; converter errors are reduced to allowlisted messages in `backend/worker.mjs`. Python subprocess stderr is not sent to users. API errors use HTTP status/message handling in `server.mjs`; unexpected 5xx returns a generic message, with server-side console logging. Browser conversion libraries and OCR recognition can fail due to unavailable CDN, browser memory, unsupported inputs or library parsing.
+
+## Test coverage
+
+`tests/processing.test.mjs` checks upload signatures/names, generates image/PDF conversions when the dependencies exist, and tests queue ownership/lifecycle/quota under PostgreSQL. Integration OCR checks are skipped when required binaries are absent. Tests were not executed here due to missing Node/npm.

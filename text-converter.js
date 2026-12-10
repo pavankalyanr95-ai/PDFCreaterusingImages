@@ -2,10 +2,8 @@
 
 const textDocumentTitle = document.querySelector("#text-document-title");
 const textPageSize = document.querySelector("#text-page-size");
-const textFontFamily = document.querySelector("#text-font-family");
-const textFontSize = document.querySelector("#text-font-size");
 const textAlignment = document.querySelector("#text-alignment");
-const textLineSpacing = document.querySelector("#text-line-spacing");
+const textFontManager = document.querySelector('[data-font-target="text"]');
 const textSource = document.querySelector("#text-source");
 const textToPdfButton = document.querySelector("#text-to-pdf-button");
 const textToWordButton = document.querySelector("#text-to-word-button");
@@ -26,31 +24,34 @@ const textPaperSizes = {
   A5: [419.53, 595.28],
   Legal: [612, 1008]
 };
-const textPreviewFonts = {
-  Helvetica: "Arial, Helvetica, sans-serif",
-  TimesRoman: '"Times New Roman", Times, serif',
-  Courier: '"Courier New", Courier, monospace'
-};
-
 let textConversionBusy = false;
 let textPreviewTimer;
+let textFontLoadTimer;
 let textPreviewRevision = 0;
 let textPreviewLayout;
 let textPreviewPageIndex = 0;
 
 function getTextDocument() {
   const [pageWidth, pageHeight] = textPaperSizes[textPageSize.value];
+  const font = KaiFontManager.getSettings(textFontManager);
   return {
     title: textDocumentTitle.value,
     text: textSource.value.replace(/\r\n?/g, "\n").replace(/\t/g, "    "),
     pageWidth,
     pageHeight,
     margin: 54,
-    fontFamily: textFontFamily.value,
-    fontSize: Number(textFontSize.value),
+    fontFamily: font.family,
+    fontSize: font.size,
+    font,
     alignment: textAlignment.value,
-    lineSpacing: Number(textLineSpacing.value)
+    lineSpacing: font.lineSpacing
   };
+}
+
+function getTextCssFont(font, size) {
+  const style = font.italic ? "italic " : "";
+  const weight = font.weight === 400 ? "" : `${font.weight} `;
+  return `${style}${weight}${size}px ${JSON.stringify(font.family)}`;
 }
 
 function getTextDocumentParagraphs(text) {
@@ -94,8 +95,12 @@ function queueTextPdfPreview() {
   const settings = getTextDocument();
   if (!textSource.hidden) {
     textSource.style.width = `${settings.pageWidth}px`;
-    textSource.style.fontFamily = textPreviewFonts[settings.fontFamily];
+    textSource.style.fontFamily = JSON.stringify(settings.fontFamily);
     textSource.style.fontSize = `max(1rem, ${settings.fontSize}px)`;
+    textSource.style.fontWeight = String(settings.font.weight);
+    textSource.style.fontStyle = settings.font.italic ? "italic" : "normal";
+    textSource.style.color = settings.font.color;
+    textSource.style.letterSpacing = `${settings.font.letterSpacing}px`;
     textSource.style.lineHeight = String(settings.lineSpacing);
     textSource.style.textAlign = settings.alignment;
     renderTextPdfPreview();
@@ -110,6 +115,16 @@ function queueTextPdfPreview() {
 
   if (!textPreviewLayout) renderTextPdfPreview("Preparing PDF preview…");
   textPreviewTimer = setTimeout(() => refreshTextPdfPreview(settings, revision), 140);
+}
+
+function queueTextFontLoad() {
+  clearTimeout(textFontLoadTimer);
+  textFontLoadTimer = setTimeout(() => {
+    const settings = KaiFontManager.getSettings(textFontManager);
+    void KaiFontManager.loadFontForText(settings, textSource.value).catch((error) => {
+      setTextConversionStatus(`Selected font could not load for the document text. ${error.message}`, "warning");
+    });
+  }, 250);
 }
 
 async function refreshTextPdfPreview(settings, revision) {
@@ -128,9 +143,9 @@ async function refreshTextPdfPreview(settings, revision) {
 }
 
 async function createTextPdfDocument(settings) {
-  const { PDFDocument, StandardFonts } = await loadPdfLib();
+  const { PDFDocument } = await loadPdfLib();
   const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts[settings.fontFamily]);
+  const font = await KaiFontManager.preparePdfFont(pdf, settings.font, settings.text);
   return { pdf, font };
 }
 
@@ -145,6 +160,7 @@ function layoutTextPdf(settings, font) {
   const glyphWidths = new Map();
   function measure(textRun) {
     let width = 0;
+    let characterCount = 0;
     for (const character of textRun) {
       if (!glyphWidths.has(character)) {
         try {
@@ -154,8 +170,9 @@ function layoutTextPdf(settings, font) {
         }
       }
       width += glyphWidths.get(character);
+      characterCount += 1;
     }
-    return width;
+    return width + Math.max(0, characterCount - 1) * settings.font.letterSpacing * 0.75;
   }
 
   const lines = getTextDocumentParagraphs(text).flatMap((paragraph) => {
@@ -268,10 +285,15 @@ function renderTextPdfPreview(message = "") {
   const context = textPreviewPage.getContext("2d");
   if (!context) throw new Error("This browser could not draw the page preview.");
   context.scale(textPreviewPage.width / pageWidth, textPreviewPage.height / pageHeight);
-  context.font = `${fontSize}px ${textPreviewFonts[fontFamily]}`;
+  const scriptScale = settings.font.superscript || settings.font.subscript ? 0.65 : 1;
+  const renderedFontSize = fontSize * scriptScale;
+  context.font = getTextCssFont(settings.font, renderedFontSize);
   context.fontKerning = "none";
+  context.fillStyle = settings.font.color;
+  context.letterSpacing = `${settings.font.letterSpacing * 0.75}px`;
   for (const [lineIndex, runs] of pages[textPreviewPageIndex].entries()) {
-    const baseline = firstBaseline + lineIndex * lineHeight;
+    const baseline = firstBaseline + lineIndex * lineHeight
+      + (settings.font.subscript ? fontSize * 0.15 : settings.font.superscript ? -fontSize * 0.25 : 0);
     for (const run of runs) {
       const measuredWidth = context.measureText(run.text).width;
       if (!measuredWidth) continue;
@@ -279,6 +301,11 @@ function renderTextPdfPreview(message = "") {
       context.translate(run.x, baseline);
       context.scale(run.width / measuredWidth, 1);
       context.fillText(run.text, 0, 0);
+      if (settings.font.underline || settings.font.strike) {
+        const thickness = Math.max(0.35, renderedFontSize / 20);
+        const offset = settings.font.underline ? renderedFontSize * 0.1 : -renderedFontSize * 0.3;
+        context.fillRect(0, offset, measuredWidth, thickness);
+      }
       context.restore();
     }
   }
@@ -291,18 +318,37 @@ async function downloadTextPdf() {
   setTextConversionStatus("Creating PDF…");
   try {
     const { pdf, font } = await createTextPdfDocument(settings);
+    const { rgb } = await loadPdfLib();
     const { pages, lineHeight, firstBaseline } = layoutTextPdf(settings, font);
     const { pageWidth, pageHeight, fontSize, title } = settings;
     const filename = `${safePdfOutputName(title, "my-document")}.pdf`;
+    const channels = settings.font.color.slice(1).match(/../g).map((hex) => Number.parseInt(hex, 16) / 255);
     pdf.setTitle(title.trim() || "my-document");
     for (const lines of pages) {
       const page = pdf.addPage([pageWidth, pageHeight]);
       page.setFont(font);
-      page.setFontSize(fontSize);
       for (const [lineIndex, runs] of lines.entries()) {
-        const y = pageHeight - firstBaseline - lineIndex * lineHeight;
+        const scriptScale = settings.font.superscript || settings.font.subscript ? 0.65 : 1;
+        const renderedFontSize = fontSize * scriptScale;
+        const baseline = pageHeight - firstBaseline - lineIndex * lineHeight
+          + (settings.font.superscript ? fontSize * 0.25 : settings.font.subscript ? -fontSize * 0.15 : 0);
+        const y = baseline;
         for (const { text, x } of runs) {
-          page.drawText(text, { x, y });
+          page.drawText(text, {
+            x, y, size: renderedFontSize, color: rgb(...channels),
+            characterSpacing: settings.font.letterSpacing * 0.75
+          });
+          if (settings.font.underline || settings.font.strike) {
+            const width = font.widthOfTextAtSize(text, renderedFontSize)
+              + Math.max(0, [...text].length - 1) * settings.font.letterSpacing * 0.75;
+            page.drawRectangle({
+              x,
+              y: baseline + (settings.font.underline ? -renderedFontSize * 0.1 : renderedFontSize * 0.3),
+              width,
+              height: Math.max(0.35, renderedFontSize / 20),
+              color: rgb(...channels)
+            });
+          }
         }
       }
     }
@@ -329,10 +375,17 @@ function setTextPreviewEditing(editing) {
 
 textPreviewEditButton.addEventListener("click", () => setTextPreviewEditing(textSource.hidden));
 textPreviewSheet.addEventListener("click", () => setTextPreviewEditing(true));
-textSource.addEventListener("input", queueTextPdfPreview);
+textSource.addEventListener("input", () => {
+  queueTextPdfPreview();
+  queueTextFontLoad();
+});
 textDocumentTitle.addEventListener("input", () => setTextConversionStatus(""));
-[textPageSize, textFontFamily, textFontSize, textAlignment, textLineSpacing].forEach((control) => {
+[textPageSize, textAlignment].forEach((control) => {
   control.addEventListener("change", queueTextPdfPreview);
+});
+textFontManager.addEventListener("kai:font-settings-change", () => {
+  queueTextPdfPreview();
+  queueTextFontLoad();
 });
 textToPdfButton.addEventListener("click", downloadTextPdf);
 textPreviewPrevious.addEventListener("click", () => {
@@ -343,4 +396,5 @@ textPreviewNext.addEventListener("click", () => {
   textPreviewPageIndex += 1;
   renderTextPdfPreview();
 });
-queueTextPdfPreview();
+if (window.KaiFontManager) queueTextPdfPreview();
+else window.addEventListener("kai:font-manager-ready", queueTextPdfPreview, { once: true });

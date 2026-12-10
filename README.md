@@ -2,10 +2,17 @@
 
 KAI Studio combines private, on-device document tools with an optional self-hosted account workspace. The browser tools do not upload selected files. Files are sent to the server only when a signed-in user explicitly uploads them to **My files** or starts an account-backed conversion.
 
+## Technical documentation
+
+This repository's technical documentation is under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) defines maintenance expectations for future coding agents.
+
+The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. For the font-manager update, Node.js 22.24 was available: `npm test` passed 8 tests and skipped 3 that require PostgreSQL/OCR dependencies. Docker, `cloudflared`, and PostgreSQL client tools were not available for deployment checks.
+
 ## Features
 
 - **Image and PDF tools:** create PDFs from images and camera captures; merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
 - **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, extract PDF text, and create PDF/Word files from text.
+- **Font manager:** search a curated Google/system font catalog, filter by style/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **OCR and voice:** browser OCR uses Tesseract.js with English data loaded on demand; local audio transcription and live dictation are available in supported browsers. Server-side jobs support PDF/image OCR in English.
 - **Accounts and workspace:** Google OIDC and email/password registration with email OTP verification and password reset; private sessions, profile management, file library, saved signature library, conversion history, and account deletion. Apple sign-in remains optional.
 - **Server conversions:** asynchronous PDF text extraction, OCR, image-to-PDF, and image-to-PNG jobs, with progress, cancellation, failure reporting, and bounded retries.

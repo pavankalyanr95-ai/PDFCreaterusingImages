@@ -117,6 +117,7 @@ pdfToPdfOperation.addEventListener("change", () => {
   pdfToPdfStatus.textContent = "";
   pdfToPdfStatus.classList.remove("is-success", "is-warning");
 });
+document.addEventListener("DOMContentLoaded", updatePdfToPdfMode, { once: true });
 
 function updatePdfToPdfMode() {
   const operation = pdfToPdfOperation.value;

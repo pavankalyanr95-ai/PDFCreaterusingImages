@@ -162,6 +162,40 @@ document.querySelector("#word-text-color").addEventListener("input", (event) => 
 });
 document.querySelector("#word-replace-button").addEventListener("click", replaceWordText);
 document.addEventListener("selectionchange", rememberWordSelection);
+document.addEventListener("kai:font-settings-change", (event) => {
+  const root = event.target.closest?.("[data-font-manager][data-font-target]");
+  if (!root) return;
+  const editor = document.getElementById(root.dataset.fontTarget);
+  if (!editor?.isContentEditable) return;
+  applyManagedFontSettings(root, editor, event.detail);
+  void window.KaiFontManager.loadFontForText(event.detail, editor.textContent).catch((error) => {
+    const notice = root.querySelector("[data-font-notice]");
+    if (notice) {
+      notice.textContent = `Font preview could not load. ${error.message}`;
+      notice.dataset.state = "warning";
+    }
+  });
+});
+const managedFontLoadTimers = new WeakMap();
+for (const editor of [wordEditor, pdfEditor, wordWordEditor]) {
+  editor.addEventListener("input", () => {
+    if (!window.KaiFontManager?.getSettings) return;
+    const root = document.querySelector(`[data-font-target="${editor.id}"]`);
+    if (!root) return;
+    const settings = window.KaiFontManager.getSettings(root);
+    if (settings.source === "system") return;
+    clearTimeout(managedFontLoadTimers.get(root));
+    managedFontLoadTimers.set(root, setTimeout(() => {
+      void window.KaiFontManager.loadFontForText(settings, editor.textContent).catch((error) => {
+        const notice = root.querySelector("[data-font-notice]");
+        if (notice) {
+          notice.textContent = `Font preview could not load for the document text. ${error.message}`;
+          notice.dataset.state = "warning";
+        }
+      });
+    }, 250));
+  });
+}
 pdfInput.addEventListener("change", () => {
   const file = pdfInput.files?.[0];
   pdfFileName.textContent = file?.name ?? "Choose a PDF";
@@ -1866,6 +1900,57 @@ function applyWordInlineStyle(property, value) {
   selection.addRange(selected);
 }
 
+function applyManagedFontSettings(root, editor, settings) {
+  if (!settings.customized) return;
+  const modified = new Set(settings.modified);
+  const styles = {};
+  if (modified.has("family")) styles.fontFamily = JSON.stringify(settings.family);
+  if (modified.has("size")) styles.fontSize = `${settings.size * 4 / 3}px`;
+  if (modified.has("weight") || modified.has("bold")) styles.fontWeight = String(settings.weight);
+  if (modified.has("italic")) styles.fontStyle = settings.italic ? "italic" : "normal";
+  if (modified.has("color")) styles.color = settings.color;
+  if (modified.has("highlight")) styles.backgroundColor = settings.highlight;
+  if (modified.has("letterSpacing")) styles.letterSpacing = `${settings.letterSpacing}px`;
+  if (modified.has("lineSpacing")) styles.lineHeight = String(settings.lineSpacing);
+  if (modified.has("underline") || modified.has("strike")) {
+    styles.textDecoration = [
+      settings.underline && "underline",
+      settings.strike && "line-through"
+    ].filter(Boolean).join(" ") || "none";
+  }
+  if (modified.has("superscript") || modified.has("subscript")) {
+    const scriptScale = settings.superscript || settings.subscript ? 0.65 : 1;
+    styles.verticalAlign = settings.superscript ? "super" : settings.subscript ? "sub" : "baseline";
+    styles.fontSize = modified.has("size")
+      ? `${settings.size * scriptScale * 4 / 3}px`
+      : `${scriptScale * 100}%`;
+  }
+  if (!Object.keys(styles).length) return;
+  if (!window.KaiFontManager.restoreSelection(root)) {
+    Object.assign(editor.style, styles);
+    return;
+  }
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || selection.isCollapsed) {
+    Object.assign(editor.style, styles);
+    return;
+  }
+  const range = selection.getRangeAt(0);
+  if (!editor.contains(range.commonAncestorContainer)) return;
+  const wrapper = document.createElement("span");
+  Object.assign(wrapper.style, styles);
+  try {
+    range.surroundContents(wrapper);
+  } catch {
+    wrapper.append(range.extractContents());
+    range.insertNode(wrapper);
+  }
+  selection.removeAllRanges();
+  const selected = document.createRange();
+  selected.selectNodeContents(wrapper);
+  selection.addRange(selected);
+}
+
 function applyWordFontSize(value) {
   if (!wordWordPreviewReady) return;
   restoreWordSelection();
@@ -2224,9 +2309,13 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
       color: docxTextColor(node)
     }, landscape);
     if (runs.length === 0) continue;
+    const lineSpacing = Number.parseFloat(node.style?.lineHeight ?? "");
     const paragraphOptions = {
       children: runs,
-      spacing: { after: isHeading ? 120 : 80 },
+      spacing: {
+        after: isHeading ? 120 : 80,
+        ...(Number.isFinite(lineSpacing) ? { line: Math.round(lineSpacing * 240), lineRule: window.docx.LineRuleType.AUTO } : {})
+      },
       ...(tag === "LI" && node.closest("ol")
         ? { numbering: { reference: "kai-numbered-list", level: 0 } }
         : tag === "LI" ? { bullet: { indent: 360 } } : {})
@@ -2330,7 +2419,11 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
           ...(formatting.underline ? { underline: {} } : {}),
           ...(formatting.strike ? { strike: true } : {}),
           ...(formatting.fontSize ? { size: formatting.fontSize } : {}),
-          ...(formatting.color ? { color: formatting.color } : {})
+          ...(formatting.color ? { color: formatting.color } : {}),
+          ...(formatting.characterSpacing ? { characterSpacing: formatting.characterSpacing } : {}),
+          ...(formatting.backgroundColor ? { shading: { fill: formatting.backgroundColor } } : {}),
+          ...(formatting.superScript ? { superScript: true } : {}),
+          ...(formatting.subScript ? { subScript: true } : {})
         }));
       }
       continue;
@@ -2348,12 +2441,19 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
     const nextFormatting = {
       ...formatting,
       font: formatting.font || docxFontFamily(node),
-      bold: formatting.bold || node.tagName === "B" || node.tagName === "STRONG",
-      italics: formatting.italics || node.tagName === "I" || node.tagName === "EM",
-      underline: formatting.underline || node.tagName === "U",
-      strike: formatting.strike || node.tagName === "S" || node.tagName === "DEL",
+      bold: formatting.bold || node.tagName === "B" || node.tagName === "STRONG"
+        || Number.parseInt(node.style?.fontWeight ?? "", 10) >= 600,
+      italics: formatting.italics || node.tagName === "I" || node.tagName === "EM"
+        || node.style?.fontStyle === "italic",
+      underline: formatting.underline || node.tagName === "U" || /underline/.test(node.style?.textDecoration ?? ""),
+      strike: formatting.strike || node.tagName === "S" || node.tagName === "DEL"
+        || /line-through/.test(node.style?.textDecoration ?? ""),
       fontSize: formatting.fontSize || docxFontSize(node),
-      color: formatting.color || docxTextColor(node)
+      color: formatting.color || docxTextColor(node),
+      characterSpacing: formatting.characterSpacing || docxCharacterSpacing(node),
+      backgroundColor: formatting.backgroundColor || docxBackgroundColor(node),
+      superScript: formatting.superScript || node.style?.verticalAlign === "super",
+      subScript: formatting.subScript || node.style?.verticalAlign === "sub"
     };
     runs.push(...await createDocxRuns(node.childNodes, nextFormatting, landscape));
   }
@@ -2377,6 +2477,21 @@ function docxTextColor(element) {
   const hex = color.match(/^#([0-9a-f]{6})$/i);
   if (hex) return hex[1].toUpperCase();
   const rgb = color.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (!rgb) return undefined;
+  return rgb.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+function docxCharacterSpacing(element) {
+  const pixels = Number.parseFloat(element.style?.letterSpacing ?? "");
+  return Number.isFinite(pixels) && pixels !== 0 ? Math.round(pixels * 15) : undefined;
+}
+
+function docxBackgroundColor(element) {
+  const background = element.style?.backgroundColor;
+  if (!background || background === "transparent") return undefined;
+  const hex = background.match(/^#([0-9a-f]{6})$/i);
+  if (hex) return hex[1].toUpperCase();
+  const rgb = background.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
   if (!rgb) return undefined;
   return rgb.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, "0")).join("").toUpperCase();
 }

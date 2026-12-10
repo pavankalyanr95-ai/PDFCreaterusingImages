@@ -9,13 +9,17 @@ textToWordButton.addEventListener("click", async () => {
   textToWordButton.textContent = "Creating Word document…";
 
   try {
+    await KaiFontManager.loadFontForText(settings.font, settings.text);
     const docx = await loadDocumentLibrary("docx");
 
     const title = safePdfOutputName(settings.title.replace(/\.docx$/i, ""), "my-document");
     const wordDocument = createTextWordDocument(docx, settings, title);
     const filename = `${title}.docx`;
     downloadBlob(await docx.Packer.toBlob(wordDocument), filename);
-    setTextConversionStatus(`Downloaded ${filename}.`, "success");
+    const fontNote = settings.font.source === "system"
+      ? ""
+      : ` Font "${settings.font.family}" is referenced by name and may need to be installed on the device opening the file.`;
+    setTextConversionStatus(`Downloaded ${filename}.${fontNote}`, "success");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Please try again.";
     setTextConversionStatus(`Could not create the Word document. ${message}`);
@@ -28,11 +32,7 @@ textToWordButton.addEventListener("click", async () => {
 function createTextWordDocument(docx, settings, title) {
   const twipsPerPoint = 20;
   const singleLineSpacing = 240;
-  const font = {
-    Helvetica: "Arial",
-    TimesRoman: "Times New Roman",
-    Courier: "Courier New"
-  }[settings.fontFamily];
+  const font = settings.font.family;
   const alignment = {
     left: docx.AlignmentType.LEFT,
     center: docx.AlignmentType.CENTER,
@@ -52,7 +52,18 @@ function createTextWordDocument(docx, settings, title) {
       spacing,
       children: lines.map((line, index) => new docx.TextRun({
         text: replaceInvalidWordCharacters(line),
-        break: index === 0 ? 0 : 1
+        break: index === 0 ? 0 : 1,
+        bold: settings.font.bold || settings.font.weight >= 600,
+        italics: settings.font.italic,
+        underline: settings.font.underline ? { type: docx.UnderlineType.SINGLE } : undefined,
+        strike: settings.font.strike,
+        superScript: settings.font.superscript,
+        subScript: settings.font.subscript,
+        color: settings.font.color.slice(1).toUpperCase(),
+        ...(settings.font.modified.includes("highlight")
+          ? { shading: { fill: settings.font.highlight.slice(1).toUpperCase() } }
+          : {}),
+        characterSpacing: Math.round(settings.font.letterSpacing * 15)
       }))
     })
   ));
@@ -60,7 +71,20 @@ function createTextWordDocument(docx, settings, title) {
   return new docx.Document({
     title: replaceInvalidWordCharacters(title),
     styles: {
-      default: { document: { run: { font, size: settings.fontSize * 2 } } }
+      default: {
+        document: {
+          run: {
+            font,
+            size: settings.fontSize * 2,
+            bold: settings.font.bold || settings.font.weight >= 600,
+            italics: settings.font.italic,
+            color: settings.font.color.slice(1).toUpperCase(),
+            ...(settings.font.modified.includes("highlight")
+              ? { shading: { fill: settings.font.highlight.slice(1).toUpperCase() } }
+              : {})
+          }
+        }
+      }
     },
     sections: [{
       properties: {

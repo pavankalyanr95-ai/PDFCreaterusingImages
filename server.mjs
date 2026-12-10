@@ -13,7 +13,8 @@ import { asyncRoute, cookieOptions, cookieName, publicSession, requireSession, r
 const root = path.dirname(fileURLToPath(import.meta.url));
 const browserFiles = new Set([
   '/', '/index.html', '/studio.html', '/studio.css', '/studio.js', '/theme.js', '/policies.html',
-  '/app.js', '/styles.css', '/signature-account.js', '/pdf-tools.js', '/pdf-preview-editor.js',
+  '/app.js', '/styles.css', '/font-manager.js', '/font-manager-core.mjs', '/signature-account.js',
+  '/pdf-tools.js', '/pdf-preview-editor.js',
   '/text-converter.js', '/text-to-word.js', '/speech-transcriber.js', '/audio-transcript.js',
   '/text-dictation.js', '/ocr.js', '/pwa.js', '/speech-transcription-worker.js', '/service-worker.js',
   '/manifest.webmanifest','/icons/kai-192.png','/icons/kai-180.png','/icons/kai-mark.svg',
