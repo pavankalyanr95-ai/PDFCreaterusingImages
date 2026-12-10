@@ -21,6 +21,8 @@
     <script src="app.js" defer></script>
     <script src="signature-account.js" defer></script>
     <script src="pdf-tools.js" defer></script>
+    <script src="pdf-preview-editor.js" defer></script>
+    <script src="text-converter.js" defer></script>
     <script src="ocr.js" defer></script>
     <script src="pwa.js" defer></script>
   </head>
@@ -51,6 +53,7 @@
         <button id="tab-pdf" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-panel" data-panel="pdf-panel">PDF to Word</button>
         <button id="tab-word-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-word-panel" data-panel="word-word-panel">Word to Word</button>
         <button id="tab-pdf-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-tools-panel" data-panel="pdf-tools-panel">PDF Tools</button>
+        <button id="tab-text-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="text-tools-panel" data-panel="text-tools-panel">Text tools</button>
       </nav>
 
       <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images">
@@ -416,6 +419,131 @@
             <button id="pdf-to-pdf-button" class="create-button conversion-button" type="button" disabled>Process PDFs <span aria-hidden="true">→</span></button>
             <p id="pdf-to-pdf-status" class="status-message" role="status" aria-live="polite"></p>
           </section>
+
+          <section class="pdf-tool-card pdf-tool-card-wide" aria-labelledby="pdf-preview-edit-title">
+            <h3 id="pdf-preview-edit-title">Edit PDF in preview</h3>
+            <p class="conversion-note">Preview a PDF, add editable text overlays, position them on the page, then export a new PDF. Existing page content is preserved; this tool does not rewrite existing PDF text.</p>
+            <label class="file-picker compact-picker" for="pdf-preview-edit-input">
+              <strong id="pdf-preview-edit-file-name">Choose one PDF to preview</strong>
+              <small id="pdf-preview-edit-info">Add text to pages without changing the original file.</small>
+              <span class="primary-button">Choose PDF file</span>
+            </label>
+            <div class="pdf-edit-toolbar">
+              <label class="pdf-output-name" for="pdf-preview-edit-text">
+                <span>Text to add</span>
+                <textarea id="pdf-preview-edit-text" rows="2" maxlength="500" placeholder="Type text to place on the selected page"></textarea>
+              </label>
+              <label class="pdf-output-name" for="pdf-preview-edit-page">
+                <span>Page</span>
+                <select id="pdf-preview-edit-page" disabled><option value="">Choose PDF first</option></select>
+              </label>
+              <label class="pdf-output-name" for="pdf-preview-edit-size">
+                <span>Font size</span>
+                <select id="pdf-preview-edit-size">
+                  <option value="10">10 pt</option>
+                  <option value="12" selected>12 pt</option>
+                  <option value="16">16 pt</option>
+                  <option value="20">20 pt</option>
+                  <option value="24">24 pt</option>
+                  <option value="32">32 pt</option>
+                </select>
+              </label>
+              <label class="pdf-output-name" for="pdf-preview-edit-align">
+                <span>Alignment</span>
+                <select id="pdf-preview-edit-align">
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                  <option value="justify">Justify</option>
+                </select>
+              </label>
+              <label class="pdf-output-name" for="pdf-preview-edit-color">
+                <span>Text color</span>
+                <input id="pdf-preview-edit-color" type="color" value="#202033">
+              </label>
+              <button id="pdf-preview-edit-add" class="signature-button" type="button" disabled>Add text to preview</button>
+            </div>
+            <div id="pdf-preview-edit-pages" class="pdf-edit-pages" aria-label="Editable PDF page previews"></div>
+            <label class="pdf-output-name" for="pdf-preview-edit-name">
+              <span>Output filename</span>
+              <input id="pdf-preview-edit-name" type="text" value="edited-document" maxlength="100">
+            </label>
+            <button id="pdf-preview-edit-export" class="create-button conversion-button" type="button" disabled>Download edited PDF <span aria-hidden="true">→</span></button>
+            <p id="pdf-preview-edit-status" class="status-message" role="status" aria-live="polite"></p>
+          </section>
+        </div>
+      </section>
+
+      <section id="text-tools-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-text-tools" hidden>
+        <div class="workspace-heading">
+          <div><h2>Text to PDF &amp; Word</h2><p class="image-count">Write or paste text, format its page layout, then preview and export as a PDF or Word document.</p></div>
+        </div>
+        <div class="conversion-content text-converter-content">
+          <div class="text-converter-settings">
+            <label class="pdf-output-name" for="text-document-title">
+              <span>Document title</span>
+              <input id="text-document-title" type="text" maxlength="100" value="my-document">
+            </label>
+            <label class="pdf-output-name" for="text-page-size">
+              <span>Page size</span>
+              <select id="text-page-size">
+                <option value="A4" selected>A4</option>
+                <option value="Letter">Letter</option>
+                <option value="A5">A5</option>
+                <option value="Legal">Legal</option>
+              </select>
+            </label>
+            <label class="pdf-output-name" for="text-font-family">
+              <span>Font</span>
+              <select id="text-font-family">
+                <option value="Helvetica">Arial / Helvetica</option>
+                <option value="TimesRoman">Times New Roman</option>
+                <option value="Courier">Courier</option>
+              </select>
+            </label>
+            <label class="pdf-output-name" for="text-font-size">
+              <span>Font size</span>
+              <select id="text-font-size">
+                <option value="10">10 pt</option>
+                <option value="11">11 pt</option>
+                <option value="12" selected>12 pt</option>
+                <option value="14">14 pt</option>
+                <option value="16">16 pt</option>
+                <option value="18">18 pt</option>
+              </select>
+            </label>
+            <label class="pdf-output-name" for="text-alignment">
+              <span>Text alignment</span>
+              <select id="text-alignment">
+                <option value="left" selected>Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+                <option value="justify">Justify paragraphs</option>
+              </select>
+            </label>
+            <label class="pdf-output-name" for="text-line-spacing">
+              <span>Line spacing</span>
+              <select id="text-line-spacing">
+                <option value="1.15">Compact</option>
+                <option value="1.4" selected>Comfortable</option>
+                <option value="1.8">Relaxed</option>
+              </select>
+            </label>
+          </div>
+          <label class="pdf-output-name text-source-label" for="text-source">
+            <span>Your text</span>
+            <textarea id="text-source" rows="12" maxlength="50000" placeholder="Type or paste your text here. Separate paragraphs with a blank line."></textarea>
+          </label>
+          <div class="preview-heading">
+            <strong>Live page preview</strong>
+            <span>Line wrapping, margins, and alignment are applied consistently to the exported files.</span>
+          </div>
+          <div id="text-preview" class="text-document-preview" aria-live="polite"></div>
+          <div class="text-export-actions">
+            <button id="text-to-pdf-button" class="create-button" type="button" disabled>Download PDF <span aria-hidden="true">→</span></button>
+            <button id="text-to-word-button" class="signature-button" type="button" disabled>Download Word document</button>
+          </div>
+          <p id="text-converter-status" class="status-message" role="status" aria-live="polite"></p>
         </div>
       </section>
 
@@ -464,6 +592,7 @@
     <input id="split-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
     <input id="manage-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
     <input id="pdf-to-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" multiple>
+    <input id="pdf-preview-edit-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
     <div id="print-document" class="print-document" hidden></div>
   </body>
 </html>
