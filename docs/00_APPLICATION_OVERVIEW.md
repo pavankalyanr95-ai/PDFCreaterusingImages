@@ -23,8 +23,8 @@ The application uses plain HTML/CSS/JavaScript, Node.js 22.13+, Express 4, Postg
 
 Google OIDC, SMTP email, optional Apple sign-in, Cloudflare Tunnel and CDN-hosted browser libraries/data require operator or network configuration. AI, Data, Developer and Automation studios are navigation placeholders. Subscriptions are plan records without billing. Server conversions are limited to PDF text extraction, English OCR for PDF/image, image-to-PDF and JPEG/PNG-to-PNG. The account file store holds file bytes in PostgreSQL (16 MiB per file by default in schema; per-user quota configurable). A worker must be running for queued account conversions.
 
-Cloudflare Quick Tunnel is not configured or started by the project. Compose contains an optional token-based named-tunnel service. See [Cloudflare setup](08_CLOUDFLARE_SETUP.md).
+An allowlisted browser preview can be exposed manually with a temporary Cloudflare Quick Tunnel; it does not include account/API services. Compose also contains a separate optional token-based named-tunnel service. See [Cloudflare setup](08_CLOUDFLARE_SETUP.md).
 
 ## Evidence and verification
 
-This documentation is derived from repository source/configuration and available Git metadata. At documentation time, `node`, `npm`, `docker`, `cloudflared` and `psql` were unavailable in the environment. Tests, builds, Compose validation, tunnel connectivity, and a live database were therefore not executed. No historical terminal command history was available.
+Latest local verification: Node.js/npm and `cloudflared` 2026.12.0 were available; `npm test` passed 22 tests and skipped 3 environment-dependent tests. The temporary Quick Tunnel returned the preview app successfully and rejected repository metadata and API paths. Docker and PostgreSQL client tools were unavailable, so Compose/named-tunnel validation and live-database checks were not run.

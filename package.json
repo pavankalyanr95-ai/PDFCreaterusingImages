@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
+    "preview": "node ops/preview.mjs",
     "migrate": "node backend/migrate.mjs",
     "worker": "node backend/worker.mjs",
     "import:sqlite": "node backend/import-sqlite.mjs",

@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyJsonCopy, compareJson, formatJson, mapJsonLines, parseJson } from "../code-tools-core.mjs";
-import { findLargestPaperRegion, fitPaperQuadrilateral } from "../document-crop-core.mjs";
+import {
+  createPaperMask,
+  findLargestPaperRegion,
+  fitPaperQuadrilateral,
+  isValidPaperQuadrilateral
+} from "../document-crop-core.mjs";
 
 const projectFixture = {
   project: "KAI Studio",
@@ -158,4 +163,43 @@ test("joins fragmented page regions and fits their corners without a distant obj
   for (const corner of corners) {
     assert.ok(result.some((found) => Math.hypot(found.x - corner.x, found.y - corner.y) < 5));
   }
+});
+
+test("segments a light paper page from a darker background using adaptive brightness", () => {
+  const width = 32;
+  const height = 32;
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const isPage = x >= 6 && x < 26 && y >= 5 && y < 27;
+      const color = isPage ? 220 : 38;
+      pixels[offset] = color;
+      pixels[offset + 1] = color;
+      pixels[offset + 2] = color;
+      pixels[offset + 3] = 255;
+    }
+  }
+
+  const { mask, count } = createPaperMask(pixels, width, height);
+  assert.equal(count, 20 * 22);
+  assert.equal(mask[0], 0);
+  assert.equal(mask[16 * width + 16], 1);
+});
+
+test("validates editable quadrilaterals and rejects crossed or undersized edges", () => {
+  const page = [
+    { x: 0, y: 0 },
+    { x: 99, y: 0 },
+    { x: 99, y: 149 },
+    { x: 0, y: 149 }
+  ];
+  assert.equal(isValidPaperQuadrilateral(page, 100, 150), true);
+  assert.equal(isValidPaperQuadrilateral([page[0], page[2], page[1], page[3]], 100, 150), false);
+  assert.equal(isValidPaperQuadrilateral([
+    { x: 10, y: 10 },
+    { x: 15, y: 10 },
+    { x: 15, y: 15 },
+    { x: 10, y: 15 }
+  ], 100, 150), false);
 });

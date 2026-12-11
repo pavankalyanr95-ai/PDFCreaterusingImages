@@ -6,7 +6,7 @@ KAI Studio combines private, on-device document tools with an optional self-host
 
 This repository's technical documentation is under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) defines maintenance expectations for future coding agents.
 
-The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. For the font-manager update, Node.js 22.24 was available: `npm test` passed 8 tests and skipped 3 that require PostgreSQL/OCR dependencies. Docker, `cloudflared`, and PostgreSQL client tools were not available for deployment checks.
+The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. In the latest local setup check, Node.js 22.24 and `cloudflared` 2026.12.0 were available; Docker and PostgreSQL client tools were not installed.
 
 ## Features
 
@@ -33,10 +33,10 @@ The workspace dashboard also reserves navigation for AI, Data, Developer, and Au
 The document tools can run without the account backend:
 
 ```sh
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8000`. Browser conversion libraries and OCR data are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. Camera and microphone access require browser permission and HTTPS or localhost.
+Open `http://localhost:8000`. This is for local use only: Python's server exposes repository files. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. The allowlisted preview excludes repository metadata and account/API routes. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. Browser conversion libraries and OCR data are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. Camera and microphone access require browser permission and HTTPS or localhost.
 
 ## Self-host with Docker Compose
 
@@ -145,17 +145,9 @@ Compose reads the non-secret values from the file passed with `--env-file`; the 
 
 KAI validates OIDC issuer, audience, signature, nonce, state, and Google PKCE. It stores the provider subject, not a Google password, and does not store provider access tokens in browser storage.
 
-## Custom domain, HTTPS, and Cloudflare Tunnel
+## Cloudflare
 
-For a public installation, set `NODE_ENV=production` and `APP_ORIGIN=https://your-domain.example`. Configure a Cloudflare Tunnel public hostname for that domain and point its origin service to `http://proxy:8081` on the Compose network. Port `8081` is internal to the Compose network and is not published to the host; port `8080` remains loopback-only by default.
-
-Place the Cloudflare Tunnel token in the private `tunnel_token` secret file, then start the tunnel profile:
-
-```sh
-docker compose --env-file "$HOME/.config/kai-studio/compose.env" --profile tunnel up -d
-```
-
-Configure Cloudflare to terminate HTTPS for the hostname and preserve the configured public host. Update the Google callback URI to the HTTPS hostname. Do not expose PostgreSQL, the worker, or administrative services through router port forwarding. If you publish Nginx directly instead, secure it with a TLS-terminating reverse proxy and set `TRUST_PROXY` only for a proxy you control.
+For the temporary browser-only Quick Tunnel, use the tested commands in [`docs/08_CLOUDFLARE_SETUP.md`](docs/08_CLOUDFLARE_SETUP.md). It uses the allowlisted preview server on loopback and does not expose the account API. The optional named-tunnel Compose profile is a separate production deployment requiring Docker, a private tunnel token, and a configured hostname; it is not part of the temporary setup.
 
 ## PostgreSQL, migrations, backup, and restoration
 

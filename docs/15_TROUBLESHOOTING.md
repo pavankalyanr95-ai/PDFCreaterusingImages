@@ -16,7 +16,7 @@
 | Upload rejected | Confirm actual PDF/JPEG/PNG MIME and file signature, valid filename, nonempty file <=16 MiB and per-user storage quota. |
 | Browser animation/loader missing | No dedicated processing popup/chase animation is implemented. Native progress bar/CSS transitions are current behavior; do not troubleshoot as a missing installed asset. |
 | Browser OCR fails | Check CDN connectivity, Tesseract language data download, browser memory and supported secure-context settings. Local OCR is separate from server OCR. |
-| Cloudflare URL unavailable | For named tunnel, check token secret, tunnel container, Cloudflare route/hostname, proxy service and origin. For Quick Tunnel, it is ephemeral and not project-managed. No tunnel was activated in docs task. |
+| Cloudflare URL unavailable | For the Quick Tunnel, confirm `npm run preview` is listening on `127.0.0.1:8001`, verify it with `curl --fail http://127.0.0.1:8001/`, then keep `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate` running. Restarting creates a new ephemeral URL. |
 | Backup fails | Confirm DB access, private backup volume/path permissions, enough disk and `pg_dump`; check backup logs. Do not delete the live DB to recover. |
 | Git SSH/push rejected | Verify remote (`git remote -v`), SSH authentication, permission and branch protection; fetch/rebase or merge remote changes. Do not force push as a shortcut. |
 | Memory/disk pressure | Large files are in PostgreSQL `bytea`; check host/container resources, file quotas, worker 1 GiB memory limit and tempfs. Reduce concurrent work or input size; preserve backup/data volumes. |

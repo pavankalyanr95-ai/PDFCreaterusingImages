@@ -31,10 +31,12 @@ This refuses to initialize when its selected PostgreSQL data directory already e
 Without accounts/backend, serve the repository through a local static server:
 
 ```sh
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8000`. Browser libraries/OCR data require network access. Camera, microphone and service-worker features need localhost or HTTPS.
+Open `http://localhost:8000`. This is for local use only: the Python server exposes repository files, so do not point a public tunnel at it. Browser libraries/OCR data require network access. Camera, microphone and service-worker features need localhost or HTTPS.
+
+For a temporary public browser-only preview, use the allowlisted server and Quick Tunnel commands in the [Cloudflare setup guide](08_CLOUDFLARE_SETUP.md). Account/API routes are not available through that preview.
 
 ## Environment and secret references
 

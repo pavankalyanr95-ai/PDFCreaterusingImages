@@ -11,7 +11,10 @@ Commands below are confirmed by repository scripts/configuration unless marked *
 | `npm run admin -- <user-uuid>` | Promote existing user; DB owner/app permissions | Revokes sessions; operator-only |
 | `npm run import:sqlite -- <path>` | Import legacy SQLite users/signatures | Requires compatible source DB; transaction fails on conflicts; inspect source first |
 | `npm test` | Run Node test runner suite | PG integration tests skip without `TEST_DATABASE_URL`; OCR cases skip if binaries missing |
-| `python3 -m http.server 8000` | Serve browser-only static app | Local tools only; no account API |
+| `python3 -m http.server 8000 --bind 127.0.0.1` | Serve repository for local browser-only use | Local use only; exposes repository files and must not be tunneled |
+| `npm run preview` | Start allowlisted browser-only preview on `127.0.0.1:8001` | Use for a temporary Quick Tunnel; no API/account routes |
+| `cloudflared --version` | Verify Cloudflare CLI installation | Requires Cloudflare `cloudflared` CLI |
+| `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate` | Start temporary public Quick Tunnel to the safe preview | Keep foreground process running; stop with Ctrl-C; not production |
 | `ops/local.sh init` | Initialize a new native database and secrets | Refuses existing cluster; macOS/Linux only |
 | `ops/local.sh start-db` / `stop-db` | Start/stop native PostgreSQL cluster | Uses `KAI_STATE_DIR` or OS default outside repo |
 | `ops/local.sh api` / `worker` | Run native app API/queue worker | Separate terminals; configure native env/secrets |
@@ -24,12 +27,10 @@ Commands below are confirmed by repository scripts/configuration unless marked *
 | `docker compose ... logs --tail=100 api worker proxy` | View API/worker/proxy logs | Avoid sharing logs containing personal document details |
 | `docker compose ... exec backup /ops/backup.sh` | Trigger Compose backup | Writes to `archives` volume |
 | `docker compose ... exec backup /ops/restore.sh /backups/<archive>.dump kai_recovery` | Restore archive as new DB | Choose an unused safe name |
-| `docker compose --profile tunnel ... up -d` | Start configured named tunnel | Requires private `tunnel_token` and Cloudflare-side route; no public tunnel is started by this guide |
 | `docker compose down` | Stop stack, retain named volumes | Required safe stop command |
 | `docker compose down -v` | **Destructive:** remove volumes | Avoid unless database and archives are intentionally disposable |
 | `curl --fail http://localhost:8080/api/health` | Check API through local proxy | Health requires migrations and DB |
 | `lsof -i :8080` | **Recommended/not executed:** inspect macOS listener | May not be installed on other OSes; do not kill unknown processes |
-| `cloudflared tunnel --url http://localhost:8080` | **Optional Quick Tunnel; not configured/used by repo** | See Cloudflare guide; exposing a private account service requires deliberate security/config review |
 | `git status --short --branch`, `git diff`, `git log --oneline` | Inspect worktree/history | Read-only |
 | `git add <paths>`, `git commit -m "..."`, `git push origin HEAD` | Stage/commit/push changes | Only after review and explicit authorization; not run by docs task |
 

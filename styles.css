@@ -489,6 +489,17 @@ h1 span {
 .image-crop-previews figure { display: grid; grid-template-rows: auto minmax(180px, 1fr); gap: 7px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--background); }
 .image-crop-previews figcaption { color: var(--muted); font-size: 11px; font-weight: 650; }
 .image-crop-previews img { display: block; width: 100%; height: min(52vh, 520px); object-fit: contain; }
+.image-crop-edit-stage { position: relative; min-width: 0; height: min(52vh, 520px); min-height: 180px; }
+.image-crop-edit-stage img { position: absolute; inset: 0; height: 100%; }
+.image-crop-edge-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+.image-crop-edge-outline { fill: rgba(224, 68, 68, .14); stroke: #e04444; stroke-width: 5; vector-effect: non-scaling-stroke; }
+.image-crop-edge-outline.invalid { fill: rgba(224, 68, 68, .28); stroke: #b42318; }
+.image-crop-edge-handle { fill: #fff; stroke: #d92d20; stroke-width: 4; vector-effect: non-scaling-stroke; cursor: grab; touch-action: none; }
+.image-crop-edge-handle:active { cursor: grabbing; }
+.image-crop-edge-handle:focus { outline: none; stroke: #5946d2; stroke-width: 7; }
+.image-crop-edge-label { fill: #a3211a; font: 700 34px sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.image-crop-edge-status { min-height: 18px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.image-crop-edge-status.error { color: #b84242; }
 .image-crop-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
 .image-crop-actions button { min-height: 40px; padding: 0 14px; }
 .image-crop-actions .create-button:disabled { background: #e7e4f2; color: #9893ae; box-shadow: none; cursor: not-allowed; }
@@ -573,6 +584,7 @@ h1 span {
   .image-crop-previews { grid-template-columns: 1fr; }
   .image-crop-previews figure { grid-template-rows: auto minmax(150px, 1fr); }
   .image-crop-previews img { height: min(35vh, 340px); }
+  .image-crop-edit-stage { height: min(35vh, 340px); min-height: 150px; }
   .image-crop-actions { flex-direction: column-reverse; }
   .image-crop-actions button { width: 100%; }
   .signature-account-item { grid-template-columns: 58px minmax(0, 1fr); }

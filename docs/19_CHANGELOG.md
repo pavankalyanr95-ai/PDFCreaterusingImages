@@ -1,5 +1,16 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Editable paper edges for image-to-PDF
+
+- Add per-image drag and keyboard controls for all four paper corners, including reset and a full-page crop preview.
+- Allow manual edge setup when automatic detection misses a page; reject invalid outlines and preserve the original-image option.
+- Use adaptive paper segmentation and add focused tests for segmentation and quadrilateral validation; bump the app-shell cache.
+
+## 2026-12-12 — Safe temporary Cloudflare preview
+
+- Add a loopback-only allowlisted static preview command that cannot expose repository metadata, arbitrary files, or account/API routes.
+- Update Quick Tunnel and named Compose tunnel instructions, including local prerequisites and stop steps.
+
 ## 2026-12-11 — Keep JSON editors balanced before comparison
 
 - Keep the empty copy-arrow grid column reserved so JSON B remains full-width before differences are shown.

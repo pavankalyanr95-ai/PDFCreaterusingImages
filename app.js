@@ -26,6 +26,9 @@ const imageCropDialog = document.querySelector("#image-crop-dialog");
 const imageCropName = document.querySelector("#image-crop-name");
 const imageCropOriginal = document.querySelector("#image-crop-original");
 const imageCropResult = document.querySelector("#image-crop-result");
+const imageCropEdgeOverlay = document.querySelector("#image-crop-edge-overlay");
+const imageCropEdgeStatus = document.querySelector("#image-crop-edge-status");
+const imageCropResetEdges = document.querySelector("#image-crop-reset-edges");
 const imageCropApply = document.querySelector("#image-crop-apply");
 const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
 const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
@@ -76,6 +79,8 @@ const wordFontFaceStates = new WeakMap();
 let cropReviewQueue = [];
 let cropReviewActive = null;
 let cropAnalysisPending = 0;
+let documentCropCore = null;
+let activeCropPointer = null;
 
 toolTabs.forEach((tab, index) => {
   tab.addEventListener("click", () => selectTool(tab));
@@ -115,9 +120,16 @@ function createImageEntry(file) {
     cropAnalysis: "pending",
     cropReviewed: false,
     cropAccepted: false,
+    cropAutoDetected: false,
+    cropManuallyEdited: false,
     detectedCrop: null,
+    cropBaseline: null,
     cropPreviewUrl: null,
-    cropOutlinePreviewUrl: null
+    cropPreviewRevision: 0,
+    cropPreviewUpdating: false,
+    cropPreviewErrorMessage: "",
+    imageWidth: 0,
+    imageHeight: 0
   };
 }
 
@@ -210,61 +222,20 @@ function drawRectifiedPaper(context, image, crop, width, height) {
   }
 }
 
-function createCropOutlinePreview(image, crop) {
-  const maxDimension = 1100;
-  const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Your browser could not show the detected paper edges.");
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  context.beginPath();
-  crop.corners.forEach((corner, index) => {
-    const x = corner.x * scale;
-    const y = corner.y * scale;
-    if (index === 0) context.moveTo(x, y);
-    else context.lineTo(x, y);
-  });
-  context.closePath();
-  context.lineWidth = Math.max(2, 4 * scale);
-  context.strokeStyle = "#e04444";
-  context.fillStyle = "rgba(224, 68, 68, .12)";
-  context.fill();
-  context.stroke();
-  crop.corners.forEach((corner, index) => {
-    context.beginPath();
-    context.arc(corner.x * scale, corner.y * scale, Math.max(5, 8 * scale), 0, Math.PI * 2);
-    context.fillStyle = "#e04444";
-    context.fill();
-    context.fillStyle = "#fff";
-    context.font = `bold ${Math.max(9, 12 * scale)}px sans-serif`;
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillText(String(index + 1), corner.x * scale, corner.y * scale);
-  });
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("Your browser could not create the paper-edge preview."));
-    }, "image/jpeg", 0.9);
-  });
-}
-
 async function analyzeImageCrop(entry) {
   entry.cropAnalysis = "analyzing";
   try {
     const image = await loadImage(entry.file);
     if (!images.includes(entry)) return;
+    entry.imageWidth = image.naturalWidth;
+    entry.imageHeight = image.naturalHeight;
     entry.detectedCrop = await detectPaperCrop(image);
     if (entry.detectedCrop) {
-      const [previewBlob, outlineBlob] = await Promise.all([
-        createCropPreview(image, entry.detectedCrop),
-        createCropOutlinePreview(image, entry.detectedCrop)
-      ]);
+      const previewBlob = await createCropPreview(image, entry.detectedCrop);
       if (!images.includes(entry)) return;
       entry.cropPreviewUrl = URL.createObjectURL(previewBlob);
-      entry.cropOutlinePreviewUrl = URL.createObjectURL(outlineBlob);
+      entry.cropBaseline = clonePaperCrop(entry.detectedCrop);
+      entry.cropAutoDetected = true;
       entry.cropReviewed = false;
       cropReviewQueue.push(entry);
     } else {
@@ -273,6 +244,8 @@ async function analyzeImageCrop(entry) {
     entry.cropAnalysis = "ready";
   } catch (error) {
     entry.detectedCrop = null;
+    entry.cropBaseline = null;
+    entry.cropAutoDetected = false;
     entry.cropReviewed = true;
     entry.cropAnalysis = "error";
     statusMessage.classList.add("is-warning");
@@ -296,6 +269,144 @@ function createCropPreview(image, crop) {
   });
 }
 
+function clonePaperCrop(crop) {
+  return {
+    ...crop,
+    corners: crop.corners.map((corner) => ({ x: corner.x, y: corner.y }))
+  };
+}
+
+function paperCropDimensions(corners) {
+  const [topLeft, topRight, bottomRight, bottomLeft] = corners;
+  const edgeLength = (first, second) => Math.hypot(second.x - first.x, second.y - first.y);
+  return {
+    width: Math.max(1, Math.round((edgeLength(topLeft, topRight) + edgeLength(bottomLeft, bottomRight)) / 2)),
+    height: Math.max(1, Math.round((edgeLength(topLeft, bottomLeft) + edgeLength(topRight, bottomRight)) / 2))
+  };
+}
+
+function fullImageCrop(entry) {
+  const corners = [
+    { x: 0, y: 0 },
+    { x: entry.imageWidth - 1, y: 0 },
+    { x: entry.imageWidth - 1, y: entry.imageHeight - 1 },
+    { x: 0, y: entry.imageHeight - 1 }
+  ];
+  return { corners, ...paperCropDimensions(corners) };
+}
+
+function isValidEntryCrop(entry) {
+  return Boolean(documentCropCore && entry.detectedCrop
+    && documentCropCore.isValidPaperQuadrilateral(entry.detectedCrop.corners, entry.imageWidth, entry.imageHeight));
+}
+
+function renderCropEdgeOverlay(entry, focusCorner = null) {
+  const corners = entry.detectedCrop?.corners ?? [];
+  imageCropEdgeOverlay.setAttribute("viewBox", `0 0 ${entry.imageWidth} ${entry.imageHeight}`);
+  const valid = isValidEntryCrop(entry);
+  const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+  polygon.setAttribute("class", `image-crop-edge-outline${valid ? "" : " invalid"}`);
+  polygon.setAttribute("points", corners.map((corner) => `${corner.x},${corner.y}`).join(" "));
+  const handles = corners.map((corner, index) => {
+    const handle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    handle.setAttribute("class", "image-crop-edge-handle");
+    handle.setAttribute("cx", String(corner.x));
+    handle.setAttribute("cy", String(corner.y));
+    handle.setAttribute("r", String(Math.max(14, Math.min(entry.imageWidth, entry.imageHeight) * 0.012)));
+    handle.setAttribute("tabindex", "0");
+    handle.setAttribute("role", "button");
+    handle.setAttribute("aria-label", `Paper corner ${index + 1}. Drag to adjust or use arrow keys.`);
+    handle.dataset.cropCorner = String(index);
+
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("class", "image-crop-edge-label");
+    label.setAttribute("x", String(corner.x));
+    label.setAttribute("y", String(corner.y));
+    label.setAttribute("font-size", String(Math.max(22, Math.min(entry.imageWidth, entry.imageHeight) * 0.025)));
+    label.textContent = String(index + 1);
+    return [handle, label];
+  }).flat();
+  imageCropEdgeOverlay.replaceChildren(polygon, ...handles);
+
+  if (!valid) {
+    imageCropEdgeStatus.textContent = "Corners must form a clear, non-crossing four-sided page. Move a corner to correct the outline.";
+    imageCropEdgeStatus.classList.add("error");
+  } else {
+    imageCropEdgeStatus.classList.toggle("error", Boolean(entry.cropPreviewErrorMessage));
+    imageCropEdgeStatus.textContent = entry.cropPreviewErrorMessage
+      || (entry.cropPreviewUpdating
+        ? "Updating the complete-page preview…"
+        : !autoCrop.checked
+          ? "Auto-crop is off. Choose Keep original, enable it, then edit the page again."
+          : entry.cropAutoDetected
+            ? (entry.cropManuallyEdited ? "Edges adjusted. Review the complete page preview." : "Automatic edges found. Adjust any corner that does not match the page.")
+            : "No automatic edges found. Move the four corners to match the page.");
+  }
+  imageCropResetEdges.disabled = !entry.cropBaseline || entry.cropPreviewUpdating;
+  imageCropResetEdges.textContent = entry.cropAutoDetected ? "Reset detected edges" : "Reset starting edges";
+  imageCropApply.disabled = !autoCrop.checked || !valid || entry.cropPreviewUpdating || Boolean(entry.cropPreviewErrorMessage);
+  if (focusCorner !== null) imageCropEdgeOverlay.querySelector(`[data-crop-corner="${focusCorner}"]`)?.focus();
+  return valid;
+}
+
+function updateCropCorner(entry, index, point, focusCorner = null) {
+  if (!entry.detectedCrop?.corners[index]) return false;
+  const corners = entry.detectedCrop.corners.map((corner) => ({ ...corner }));
+  corners[index] = {
+    x: Math.max(0, Math.min(entry.imageWidth - 1, Math.round(point.x))),
+    y: Math.max(0, Math.min(entry.imageHeight - 1, Math.round(point.y)))
+  };
+  if (corners[index].x === entry.detectedCrop.corners[index].x
+    && corners[index].y === entry.detectedCrop.corners[index].y) return isValidEntryCrop(entry);
+  entry.detectedCrop = { ...entry.detectedCrop, corners, ...paperCropDimensions(corners) };
+  entry.cropManuallyEdited = true;
+  entry.cropPreviewErrorMessage = "";
+  const valid = renderCropEdgeOverlay(entry, focusCorner);
+  if (valid && !entry.cropPreviewUpdating) {
+    imageCropEdgeStatus.textContent = "Release the corner to refresh the complete-page preview.";
+  }
+  return valid;
+}
+
+function pointFromCropPointer(event) {
+  const matrix = imageCropEdgeOverlay.getScreenCTM();
+  if (!matrix) return null;
+  const point = imageCropEdgeOverlay.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  const mapped = point.matrixTransform(matrix.inverse());
+  return { x: mapped.x, y: mapped.y };
+}
+
+async function refreshCropPreview(entry) {
+  if (!isValidEntryCrop(entry)) return;
+  const revision = ++entry.cropPreviewRevision;
+  const crop = clonePaperCrop(entry.detectedCrop);
+  entry.cropPreviewUpdating = true;
+  entry.cropPreviewErrorMessage = "";
+  if (cropReviewActive === entry) renderCropEdgeOverlay(entry);
+  try {
+    const image = await loadImage(entry.file);
+    const previewBlob = await createCropPreview(image, crop);
+    if (!images.includes(entry) || revision !== entry.cropPreviewRevision) return;
+    const previousUrl = entry.cropPreviewUrl;
+    entry.cropPreviewUrl = URL.createObjectURL(previewBlob);
+    if (cropReviewActive === entry) imageCropResult.src = entry.cropPreviewUrl;
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+  } catch (error) {
+    if (revision !== entry.cropPreviewRevision) return;
+    entry.cropPreviewErrorMessage = error instanceof Error
+      ? `Could not update the crop preview: ${error.message}`
+      : "Could not update the crop preview.";
+  } finally {
+    if (revision === entry.cropPreviewRevision) {
+      entry.cropPreviewUpdating = false;
+      if (cropReviewActive === entry) renderCropEdgeOverlay(entry);
+      renderImages();
+    }
+  }
+}
+
 function showNextCropReview() {
   if (cropReviewActive || cropAnalysisPending > 0) return;
   cropReviewQueue = cropReviewQueue
@@ -305,14 +416,16 @@ function showNextCropReview() {
   if (!next) return;
   cropReviewActive = next;
   imageCropName.textContent = next.file.name;
-  imageCropOriginal.src = next.cropOutlinePreviewUrl || next.url;
+  imageCropOriginal.src = next.url;
   imageCropResult.src = next.cropPreviewUrl;
-  imageCropApply.disabled = !autoCrop.checked;
+  renderCropEdgeOverlay(next);
   imageCropDialog.showModal();
 }
 
 function finishCropReview(accepted) {
   if (!cropReviewActive) return;
+  if (accepted && (!autoCrop.checked || !isValidEntryCrop(cropReviewActive)
+    || cropReviewActive.cropPreviewUpdating || cropReviewActive.cropPreviewErrorMessage)) return;
   cropReviewActive.cropAccepted = accepted && autoCrop.checked;
   cropReviewActive.cropReviewed = true;
   cropReviewActive = null;
@@ -321,20 +434,86 @@ function finishCropReview(accepted) {
   showNextCropReview();
 }
 
-function reviewImageCrop(entry) {
-  if (!entry.detectedCrop || cropAnalysisPending > 0 || cropReviewActive) return;
+async function reviewImageCrop(entry) {
+  if (cropAnalysisPending > 0 || cropReviewActive || !entry.imageWidth || !entry.imageHeight) return;
   cropReviewQueue = cropReviewQueue.filter((queued) => queued !== entry);
+  if (!entry.detectedCrop) {
+    entry.detectedCrop = fullImageCrop(entry);
+    entry.cropBaseline = clonePaperCrop(entry.detectedCrop);
+    entry.cropAutoDetected = false;
+    entry.cropManuallyEdited = false;
+    entry.cropPreviewErrorMessage = "";
+    await refreshCropPreview(entry);
+  }
   cropReviewActive = entry;
   imageCropName.textContent = entry.file.name;
-  imageCropOriginal.src = entry.cropOutlinePreviewUrl || entry.url;
-  imageCropResult.src = entry.cropPreviewUrl;
-  imageCropApply.disabled = !autoCrop.checked;
+  imageCropOriginal.src = entry.url;
+  imageCropResult.src = entry.cropPreviewUrl || entry.url;
+  renderCropEdgeOverlay(entry);
   imageCropDialog.showModal();
 }
 
+imageCropEdgeOverlay.addEventListener("pointerdown", (event) => {
+  const handle = event.target.closest?.("[data-crop-corner]");
+  if (!handle || !cropReviewActive) return;
+  event.preventDefault();
+  activeCropPointer = {
+    pointerId: event.pointerId,
+    entry: cropReviewActive,
+    cornerIndex: Number(handle.dataset.cropCorner)
+  };
+  imageCropEdgeOverlay.setPointerCapture(event.pointerId);
+});
+imageCropEdgeOverlay.addEventListener("pointermove", (event) => {
+  if (!activeCropPointer || activeCropPointer.pointerId !== event.pointerId) return;
+  event.preventDefault();
+  const point = pointFromCropPointer(event);
+  if (point) updateCropCorner(activeCropPointer.entry, activeCropPointer.cornerIndex, point);
+});
+imageCropEdgeOverlay.addEventListener("pointerup", (event) => {
+  if (!activeCropPointer || activeCropPointer.pointerId !== event.pointerId) return;
+  const { entry } = activeCropPointer;
+  activeCropPointer = null;
+  if (imageCropEdgeOverlay.hasPointerCapture(event.pointerId)) imageCropEdgeOverlay.releasePointerCapture(event.pointerId);
+  if (isValidEntryCrop(entry)) refreshCropPreview(entry);
+});
+imageCropEdgeOverlay.addEventListener("pointercancel", (event) => {
+  if (!activeCropPointer || activeCropPointer.pointerId !== event.pointerId) return;
+  const { entry } = activeCropPointer;
+  activeCropPointer = null;
+  if (isValidEntryCrop(entry)) refreshCropPreview(entry);
+});
+imageCropEdgeOverlay.addEventListener("keydown", (event) => {
+  const handle = event.target.closest?.("[data-crop-corner]");
+  if (!handle || !cropReviewActive) return;
+  const step = event.shiftKey ? 10 : 1;
+  const movement = {
+    ArrowLeft: { x: -step, y: 0 },
+    ArrowRight: { x: step, y: 0 },
+    ArrowUp: { x: 0, y: -step },
+    ArrowDown: { x: 0, y: step }
+  }[event.key];
+  if (!movement) return;
+  event.preventDefault();
+  const cornerIndex = Number(handle.dataset.cropCorner);
+  const current = cropReviewActive.detectedCrop.corners[cornerIndex];
+  if (updateCropCorner(cropReviewActive, cornerIndex, {
+    x: current.x + movement.x,
+    y: current.y + movement.y
+  }, cornerIndex)) refreshCropPreview(cropReviewActive);
+});
+
+imageCropResetEdges.addEventListener("click", () => {
+  if (!cropReviewActive?.cropBaseline) return;
+  cropReviewActive.detectedCrop = clonePaperCrop(cropReviewActive.cropBaseline);
+  cropReviewActive.cropManuallyEdited = false;
+  cropReviewActive.cropPreviewErrorMessage = "";
+  renderCropEdgeOverlay(cropReviewActive);
+  refreshCropPreview(cropReviewActive);
+});
 imageCropDialog.addEventListener("cancel", (event) => event.preventDefault());
 autoCrop.addEventListener("change", () => {
-  if (cropReviewActive) imageCropApply.disabled = !autoCrop.checked;
+  if (cropReviewActive) renderCropEdgeOverlay(cropReviewActive);
 });
 
 imageInput.addEventListener("change", () => addSelectedImages(imageInput));
@@ -343,11 +522,11 @@ clearButton.addEventListener("click", () => {
   images.forEach((entry) => {
     URL.revokeObjectURL(entry.url);
     if (entry.cropPreviewUrl) URL.revokeObjectURL(entry.cropPreviewUrl);
-    if (entry.cropOutlinePreviewUrl) URL.revokeObjectURL(entry.cropOutlinePreviewUrl);
   });
   images = [];
   cropReviewQueue = [];
   cropReviewActive = null;
+  activeCropPointer = null;
   if (imageCropDialog.open) imageCropDialog.close();
   statusMessage.textContent = "";
   renderImages();
@@ -931,7 +1110,6 @@ function renderImages() {
       const [removed] = images.splice(index, 1);
       URL.revokeObjectURL(removed.url);
       if (removed.cropPreviewUrl) URL.revokeObjectURL(removed.cropPreviewUrl);
-      if (removed.cropOutlinePreviewUrl) URL.revokeObjectURL(removed.cropOutlinePreviewUrl);
       cropReviewQueue = cropReviewQueue.filter((entry) => entry !== removed);
       renderImages();
     });
@@ -950,11 +1128,13 @@ function renderImages() {
     } else if (entry.detectedCrop) {
       const cropStatus = document.createElement("div");
       cropStatus.className = "image-crop-status";
-      cropStatus.textContent = entry.cropAccepted ? "Automatic crop selected" : "Paper detected · original selected";
+      cropStatus.textContent = entry.cropAccepted
+        ? (entry.cropAutoDetected ? "Paper-edge crop selected" : "Manual page crop selected")
+        : "Paper detected · original selected";
       const reviewButton = document.createElement("button");
       reviewButton.className = "image-crop-review";
       reviewButton.type = "button";
-      reviewButton.textContent = "Preview crop";
+      reviewButton.textContent = entry.cropAutoDetected ? "Preview / edit edges" : "Edit paper edges";
       reviewButton.addEventListener("click", () => reviewImageCrop(entry));
       card.append(cropStatus, reviewButton);
     } else if (entry.cropAnalysis === "ready" || entry.cropAnalysis === "error") {
@@ -964,6 +1144,14 @@ function renderImages() {
         ? "Could not analyze · original will be used"
         : "No paper edges detected · original will be used";
       card.append(cropStatus);
+      if (entry.imageWidth > 1 && entry.imageHeight > 1) {
+        const editEdgesButton = document.createElement("button");
+        editEdgesButton.className = "image-crop-review";
+        editEdgesButton.type = "button";
+        editEdgesButton.textContent = "Set paper edges";
+        editEdgesButton.addEventListener("click", () => reviewImageCrop(entry));
+        card.append(editEdgesButton);
+      }
     }
     imageList.append(card);
   });
@@ -1233,8 +1421,9 @@ function stripJpegMetadata(bytes) {
 }
 
 async function detectPaperCrop(image) {
-  const { findLargestPaperRegion, fitPaperQuadrilateral } = await import("./document-crop-core.mjs");
-  const maxDimension = 640;
+  documentCropCore = await import("./document-crop-core.mjs");
+  const { createPaperMask, findLargestPaperRegion, fitPaperQuadrilateral } = documentCropCore;
+  const maxDimension = 900;
   const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
   const width = Math.max(1, Math.round(image.naturalWidth * scale));
   const height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -1248,29 +1437,7 @@ async function detectPaperCrop(image) {
   const pixels = context.getImageData(0, 0, width, height).data;
 
   const total = width * height;
-  const isPaper = new Uint8Array(total);
-  let paperPixels = 0;
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = y * width + x;
-      const pixel = index * 4;
-      const red = pixels[pixel];
-      const green = pixels[pixel + 1];
-      const blue = pixels[pixel + 2];
-      const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-      const saturation = Math.max(red, green, blue) === 0
-        ? 0
-        : (Math.max(red, green, blue) - Math.min(red, green, blue))
-          / Math.max(red, green, blue);
-      const paper = pixels[pixel + 3] > 0 && brightness >= 115 && saturation <= 0.42;
-
-      if (!paper) continue;
-      isPaper[index] = 1;
-      paperPixels += 1;
-    }
-  }
-
+  const { mask: isPaper, count: paperPixels } = createPaperMask(pixels, width, height);
   if (paperPixels / total > 0.95) return null;
 
   const region = findLargestPaperRegion(isPaper, width, height);
@@ -1290,7 +1457,7 @@ async function detectPaperCrop(image) {
     x: point.x + corner.x / 4,
     y: point.y + corner.y / 4
   }), { x: 0, y: 0 });
-  const margin = Math.max(1, Math.round(Math.min(width, height) * 0.004));
+  const margin = Math.max(1, Math.round(Math.min(width, height) * 0.006));
   const fullResolutionCorners = orderedCorners.map((corner) => {
     const dx = corner.x - center.x;
     const dy = corner.y - center.y;

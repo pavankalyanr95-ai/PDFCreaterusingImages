@@ -1,40 +1,38 @@
-# 08 — Cloudflare connectivity
+# 08 — Cloudflare temporary preview
 
-## What exists
+## Tested setup
 
-`compose.yaml` has an optional `tunnel` profile using image `cloudflare/cloudflared:2026.12.0`, command `tunnel --no-autoupdate run --token-file /run/secrets/tunnel_token`. It connects over the `front` Docker network to Nginx. Configure the Cloudflare dashboard named tunnel hostname's origin as `http://proxy:8081`. The token is read from the private secret file `tunnel_token`; do not print or commit it.
+This guide covers the temporary Cloudflare Quick Tunnel used for the browser-only app. `cloudflared` 2026.12.0 was verified. The preview does not need a Cloudflare account, token, Docker, or custom domain.
 
-Nginx host mapping defaults to `127.0.0.1:8080`; internal 8081 is intended for cloudflared. `APP_ORIGIN` must equal the public HTTPS origin for browser-origin/CSRF checks and OAuth callback URL. Google callback: `https://your-domain.example/api/auth/google/callback`. Use `NODE_ENV=production` for Secure cookies and HTTPS-origin enforcement.
+Do not tunnel the repository-root Python server: it serves repository files, including `.git` metadata. Use `npm run preview`, which listens only on `127.0.0.1:8001` and allowlists browser assets. It rejects repository metadata, arbitrary files, and `/api` routes.
 
-Start with local services first, then configure the tunnel in Cloudflare, provision the token securely and explicitly opt into the profile:
+## Start the temporary URL
+
+Run the preview server in one terminal:
 
 ```sh
-docker compose --env-file "$HOME/.config/kai-studio/compose.env" up -d --build
-curl --fail http://localhost:8080/api/health
-# After Cloudflare hostname/origin and private tunnel_token are configured:
-docker compose --env-file "$HOME/.config/kai-studio/compose.env" --profile tunnel up -d
-docker compose --env-file "$HOME/.config/kai-studio/compose.env" logs --tail=100 tunnel proxy
+npm run preview
 ```
 
-The docs task did not start or configure a tunnel. No exact account-specific public hostname or token can be documented. Cloudflare versions installed on the host are unknown; only the Compose image tag is configured.
+In a second terminal, check the local origin and start the Quick Tunnel:
 
-For a host-installed `cloudflared` CLI, use Cloudflare's official installation instructions for the host OS and verify the installed version with `cloudflared --version`. No host installer/package manager or CLI version is pinned by this repository, so an exact installation command cannot be confirmed here.
+```sh
+curl --fail http://127.0.0.1:8001/
+cloudflared --version
+cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate
+```
 
-## Quick Tunnel (temporary URL)
+Use the `https://<random>.trycloudflare.com` URL printed by `cloudflared`. Keep both terminal processes running; stop each with Ctrl-C. The URL is public to anyone who has it and stops working when the tunnel process exits. Do not upload private documents or use real accounts.
 
-The illustrative host command `cloudflared tunnel --url http://localhost:8080` is **not configured or used by this application** and requires an installed `cloudflared` binary. Cloudflare normally prints an ephemeral `https://<random>.trycloudflare.com` hostname; availability and lifetime are not guaranteed, and Quick Tunnels are for testing, not production. Do not run without the operator's explicit approval because it exposes the local service publicly.
+## Scope and limitations
 
-If intentionally testing a Quick Tunnel, verify the local origin first (`curl http://localhost:8080`), run it in a foreground terminal and use the printed URL only while the process remains active; stop with Ctrl-C. The KAI API's `APP_ORIGIN` must match that URL for browser writes and OIDC behavior, which means reconfiguring/restarting the API may be necessary. A tunnel alone is not sufficient production security.
+The temporary preview serves browser-side tools only. Account sign-in, API routes, and server-side conversions are unavailable. It is not a production deployment and does not configure a custom domain, OAuth callback, or persistent tunnel.
 
-## Named tunnel vs Quick Tunnel
-
-| | Quick Tunnel | Named tunnel in Compose |
-|---|---|---|
-| Domain | Ephemeral trycloudflare.com URL | Operator's configured hostname/domain |
-| Credentials/config | No repository config; host CLI | Private token file; Cloudflare dashboard routing |
-| Persistence | Temporary test route | Restartable service/profile |
-| Production suitability | Not recommended | Supports deployment when domain, HTTPS, origin, operations and security are configured |
+The repository separately contains a named-tunnel profile in `compose.yaml` for the full self-hosted stack. That option needs Docker Compose, a Cloudflare hostname route, a private tunnel token, and production `APP_ORIGIN` configuration; it is not part of this Quick Tunnel procedure. Docker was unavailable in the environment where the temporary URL was verified.
 
 ## Troubleshooting
 
-Check `tunnel` and `proxy` logs, service health, token-file availability, configured hostname route and API `APP_ORIGIN`. Verify Nginx resolves API on the Compose network. Do not publish PostgreSQL/worker ports or paste tokens into logs. If OAuth returns to an old domain, update Google authorized redirect URI and restart API with matching configuration. Tunnel availability and edge behavior are external and unverified here.
+- If `npm run preview` reports that port 8001 is in use, stop the process using that port or resolve the conflict before retrying; do not kill an unidentified process.
+- If the local `curl` check fails, the preview server is not ready; resolve that before starting `cloudflared`.
+- If no URL appears, confirm `cloudflared --version` works and check outbound network connectivity. Keep the foreground tunnel process running while using the URL.
+- Cloudflare Quick Tunnel availability and lifetime are not guaranteed. Restarting it creates a different URL.

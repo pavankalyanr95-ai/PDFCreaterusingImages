@@ -20,7 +20,7 @@ KAI Studio (`kai-studio` 1.0.0) is a local-first browser document toolkit plus o
 
 The account system supports email/password + emailed OTP/reset, Google OIDC and optional Apple OIDC, role-based admin access, profiles, private files and signatures, and queued PDF/image/OCR conversions. Browser tools include image/PDF/Word workflows, on-device OCR and speech/dictation where supported. See [feature inventory](04_IMPLEMENTED_FEATURES.md) for precise implementation boundaries.
 
-**Verification:** browser font-manager smoke tests covered font catalog initialization, selected-text styling, text-to-PDF/Word exports, Google WOFF2 PDF embedding and IndexedDB persistence of uploaded fonts. `npm test` passed 8 tests and skipped 3 requiring PostgreSQL/OCR dependencies. Compose integration, live database and tunnel remain unverified.
+**Verification:** browser font-manager smoke tests covered font catalog initialization, selected-text styling, text-to-PDF/Word exports, Google WOFF2 PDF embedding and IndexedDB persistence of uploaded fonts. Latest `npm test` passed 22 tests and skipped 3 requiring PostgreSQL/OCR dependencies. The temporary static Quick Tunnel was verified; Compose integration and live database remain unverified.
 
 ## 2. Architecture
 
@@ -66,7 +66,7 @@ curl --fail http://localhost:8080/api/health
 
 Open `http://localhost:8080/` for browser tools; `http://localhost:8080/studio.html` for the workspace. The secret initializer does not replace existing secret files. Configure Google and SMTP only when needed. Safe stop: `docker compose --env-file "$HOME/.config/kai-studio/compose.env" down` (retains volumes). Avoid `down -v`.
 
-Native macOS/Linux: `ops/local.sh init`, then separate terminals `ops/local.sh api` and `ops/local.sh worker`; PostgreSQL state is outside repo. Browser-only: `python3 -m http.server 8000`. Commands, prerequisites and destructive warnings: [command reference](06_COMMAND_REFERENCE.md), [setup](05_INSTALLATION_SETUP.md), [runbook](07_APPLICATION_RUNBOOK.md).
+Native macOS/Linux: `ops/local.sh init`, then separate terminals `ops/local.sh api` and `ops/local.sh worker`; PostgreSQL state is outside repo. Browser-only local: `python3 -m http.server 8000 --bind 127.0.0.1`. For a public temporary browser preview, use `npm run preview` and a Quick Tunnel to `127.0.0.1:8001`; the allowlisted server excludes repository files and API routes. Commands, prerequisites and destructive warnings: [command reference](06_COMMAND_REFERENCE.md), [setup](05_INSTALLATION_SETUP.md), [runbook](07_APPLICATION_RUNBOOK.md).
 
 ## 6. Security and maintenance
 
@@ -76,7 +76,7 @@ Protect `.env`/secret files, DB volumes and backups. Monitor health, worker acti
 
 ## 7. Deployment, Cloudflare and Git
 
-Recommended deployment is Compose with local-only Nginx binding and optional token-based named Tunnel. Compose image `cloudflare/cloudflared:2026.12.0`; hostname route points to `http://proxy:8081`, `APP_ORIGIN` uses public HTTPS hostname. No tunnel was started. Quick Tunnel command `cloudflared tunnel --url http://localhost:8080` is optional, not part of project config, and publicly exposes the local service; obtain explicit approval before running. Details: [Cloudflare setup](08_CLOUDFLARE_SETUP.md).
+Recommended deployment is Compose with local-only Nginx binding and optional token-based named Tunnel. Compose image `cloudflare/cloudflared:2026.12.0`; hostname route points to `http://proxy:8081`, `APP_ORIGIN` uses public HTTPS hostname. The browser-only Quick Tunnel preview uses `npm run preview` and `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`; it is public while running and does not provide API/account services. Details: [Cloudflare setup](08_CLOUDFLARE_SETUP.md).
 
 Optional `render.yaml` is API-only and requires external DB; it does not deploy worker/OCR/SMTP/Tunnel. GitHub Actions tests and builds GHCR images for tags; it does not deploy a host. Git remote is SSH `git@github.com:pavankalyanr95-ai/PDFCreaterusingImages.git`. Inspect `git status`, review diff, test, then stage/commit/push only when authorized. See [deployment](18_DEPLOYMENT_GUIDE.md), [Git workflow](09_GIT_WORKFLOW.md).
 

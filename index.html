@@ -13,11 +13,11 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=33">
+    <link rel="stylesheet" href="styles.css?v=35">
     <script src="theme.js"></script>
     <script type="module" src="font-manager.js"></script>
     <script src="signature-config.js" defer></script>
-    <script src="app.js?v=27" defer></script>
+    <script src="app.js?v=29" defer></script>
     <script src="signature-account.js" defer></script>
     <script src="pdf-tools.js?v=20" defer></script>
     <script src="pdf-preview-editor.js?v=7" defer></script>
@@ -657,22 +657,27 @@
     </main>
 
     <dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title">
-      <h2 id="image-crop-title">Review document crop</h2>
+      <h2 id="image-crop-title">Review paper edges</h2>
       <p id="image-crop-name" class="image-crop-name"></p>
-      <p class="image-crop-help">Paper edges were detected. Compare the original with the automatic crop, then choose which version to use in your PDF.</p>
+      <p class="image-crop-help">Check the full page before using it. Drag the numbered corners to the paper edges, or use arrow keys for fine adjustments. The PDF keeps the complete selected page.</p>
       <div class="image-crop-previews">
         <figure>
-          <figcaption>Original image · detected edges</figcaption>
-          <img id="image-crop-original" alt="Original image preview">
+          <figcaption>Original image · adjustable paper corners</figcaption>
+          <div class="image-crop-edit-stage">
+            <img id="image-crop-original" alt="Original image with adjustable paper corners">
+            <svg id="image-crop-edge-overlay" class="image-crop-edge-overlay" viewBox="0 0 1 1" role="group" aria-label="Adjust the four paper corners"></svg>
+          </div>
+          <p id="image-crop-edge-status" class="image-crop-edge-status" role="status" aria-live="polite"></p>
         </figure>
         <figure>
-          <figcaption>Automatic crop preview</figcaption>
+          <figcaption>Complete page preview</figcaption>
           <img id="image-crop-result" alt="Preview of the detected paper crop">
         </figure>
       </div>
       <div class="image-crop-actions">
+        <button id="image-crop-reset-edges" class="signature-button" type="button">Reset detected edges</button>
         <button id="image-crop-keep-original" class="signature-button" type="button">Keep original</button>
-        <button id="image-crop-apply" class="create-button" type="button">Use automatic crop</button>
+        <button id="image-crop-apply" class="create-button" type="button">Use adjusted crop</button>
       </div>
     </dialog>
 

@@ -1,23 +1,48 @@
 export function closeBinaryMask(mask, width, height) {
-  if (!(mask instanceof Uint8Array) || mask.length !== width * height) {
+  if (!(mask instanceof Uint8Array) || !Number.isInteger(width) || !Number.isInteger(height)
+    || width < 1 || height < 1 || mask.length !== width * height) {
     throw new RangeError("The paper mask dimensions are invalid.");
   }
 
   const radius = 2;
   if (width <= radius * 2 || height <= radius * 2) return mask.slice();
-  const dilated = new Uint8Array(mask.length);
+  const horizontalDilation = new Uint8Array(mask.length);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       let found = false;
-      for (let neighborY = Math.max(0, y - radius); neighborY <= Math.min(height - 1, y + radius) && !found; neighborY += 1) {
-        for (let neighborX = Math.max(0, x - radius); neighborX <= Math.min(width - 1, x + radius); neighborX += 1) {
-          if (mask[neighborY * width + neighborX]) {
-            found = true;
-            break;
-          }
+      for (let neighborX = Math.max(0, x - radius); neighborX <= Math.min(width - 1, x + radius); neighborX += 1) {
+        if (mask[y * width + neighborX]) {
+          found = true;
+          break;
         }
       }
-      if (found) dilated[y * width + x] = 1;
+      if (found) horizontalDilation[y * width + x] = 1;
+    }
+  }
+
+  const dilated = new Uint8Array(mask.length);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      for (let neighborY = Math.max(0, y - radius); neighborY <= Math.min(height - 1, y + radius); neighborY += 1) {
+        if (horizontalDilation[neighborY * width + x]) {
+          dilated[y * width + x] = 1;
+          break;
+        }
+      }
+    }
+  }
+
+  const horizontalErosion = new Uint8Array(mask.length);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = radius; x < width - radius; x += 1) {
+      let filled = true;
+      for (let neighborX = x - radius; neighborX <= x + radius; neighborX += 1) {
+        if (!dilated[y * width + neighborX]) {
+          filled = false;
+          break;
+        }
+      }
+      if (filled) horizontalErosion[y * width + x] = 1;
     }
   }
 
@@ -26,17 +51,95 @@ export function closeBinaryMask(mask, width, height) {
     for (let x = radius; x < width - radius; x += 1) {
       let filled = true;
       for (let neighborY = y - radius; neighborY <= y + radius && filled; neighborY += 1) {
-        for (let neighborX = x - radius; neighborX <= x + radius; neighborX += 1) {
-          if (!dilated[neighborY * width + neighborX]) {
-            filled = false;
-            break;
-          }
+        if (!horizontalErosion[neighborY * width + x]) {
+          filled = false;
         }
       }
       if (filled) closed[y * width + x] = 1;
     }
   }
   return closed;
+}
+
+export function createPaperMask(pixels, width, height) {
+  if (!(pixels instanceof Uint8Array || pixels instanceof Uint8ClampedArray)
+    || !Number.isInteger(width) || !Number.isInteger(height)
+    || width < 1 || height < 1 || pixels.length !== width * height * 4) {
+    throw new RangeError("The paper image dimensions are invalid.");
+  }
+
+  const histogram = new Uint32Array(256);
+  const borderHistogram = new Uint32Array(256);
+  const borderWidth = Math.max(1, Math.round(Math.min(width, height) * 0.02));
+  let borderPixels = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const brightness = Math.floor((pixels[offset] * 299 + pixels[offset + 1] * 587 + pixels[offset + 2] * 114) / 1000);
+      histogram[brightness] += 1;
+      if (x < borderWidth || x >= width - borderWidth || y < borderWidth || y >= height - borderWidth) {
+        borderHistogram[brightness] += 1;
+        borderPixels += 1;
+      }
+    }
+  }
+
+  const backgroundBrightness = histogramMedian(borderHistogram, borderPixels);
+  const threshold = Math.max(65, Math.min(245,
+    Math.max(backgroundBrightness + 10, otsuThreshold(histogram, width * height) - 4)));
+  const mask = new Uint8Array(width * height);
+  let count = 0;
+  for (let pixelIndex = 0; pixelIndex < mask.length; pixelIndex += 1) {
+    const offset = pixelIndex * 4;
+    const red = pixels[offset];
+    const green = pixels[offset + 1];
+    const blue = pixels[offset + 2];
+    const maximum = Math.max(red, green, blue);
+    const minimum = Math.min(red, green, blue);
+    const saturation = maximum === 0 ? 0 : (maximum - minimum) / maximum;
+    if (pixels[offset + 3] > 0 && (red * 299 + green * 587 + blue * 114) / 1000 >= threshold && saturation <= 0.42) {
+      mask[pixelIndex] = 1;
+      count += 1;
+    }
+  }
+  return { mask, count, threshold };
+}
+
+function histogramMedian(histogram, count) {
+  const middle = Math.ceil(count / 2);
+  let cumulative = 0;
+  for (let brightness = 0; brightness < histogram.length; brightness += 1) {
+    cumulative += histogram[brightness];
+    if (cumulative >= middle) return brightness;
+  }
+  return 0;
+}
+
+function otsuThreshold(histogram, count) {
+  let totalBrightness = 0;
+  for (let brightness = 0; brightness < histogram.length; brightness += 1) {
+    totalBrightness += brightness * histogram[brightness];
+  }
+
+  let backgroundCount = 0;
+  let backgroundBrightness = 0;
+  let bestVariance = -1;
+  let threshold = 0;
+  for (let brightness = 0; brightness < histogram.length; brightness += 1) {
+    backgroundCount += histogram[brightness];
+    if (!backgroundCount) continue;
+    const foregroundCount = count - backgroundCount;
+    if (!foregroundCount) break;
+    backgroundBrightness += brightness * histogram[brightness];
+    const backgroundMean = backgroundBrightness / backgroundCount;
+    const foregroundMean = (totalBrightness - backgroundBrightness) / foregroundCount;
+    const variance = backgroundCount * foregroundCount * (backgroundMean - foregroundMean) ** 2;
+    if (variance > bestVariance) {
+      bestVariance = variance;
+      threshold = brightness;
+    }
+  }
+  return threshold;
 }
 
 export function findLargestPaperRegion(mask, width, height) {
@@ -149,6 +252,12 @@ export function fitPaperQuadrilateral(points, width, height) {
     }
   }
   return best ? normalizePaperCorners(best) : null;
+}
+
+export function isValidPaperQuadrilateral(corners, width, height) {
+  return Array.isArray(corners) && corners.length === 4
+    && corners.every((point) => Number.isFinite(point?.x) && Number.isFinite(point?.y))
+    && validPaperQuadrilateral(corners, width, height);
 }
 
 function normalizePaperCorners(corners) {
