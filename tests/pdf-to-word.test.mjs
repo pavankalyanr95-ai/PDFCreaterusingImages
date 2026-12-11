@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractPdfLines, fitPdfPageToWord } from "../pdf-to-word-core.mjs";
+import { extractPdfLines, fitPdfPageToWord, scalePdfFontSize } from "../pdf-to-word-core.mjs";
 
 test("groups PDF text by baseline and preserves the line's source position", () => {
   const lines = extractPdfLines([
@@ -24,4 +24,13 @@ test("fits portrait and landscape PDF text into A4 Word content areas", () => {
     assert.ok(height * layout.scale <= layout.contentHeight);
     assert.equal(layout.landscape, width > height);
   }
+});
+
+test("converts fitted PDF point sizes to Word half-points and preview pixels", () => {
+  const fittedPage = fitPdfPageToWord(595, 841);
+  const size = scalePdfFontSize(12, fittedPage.scale);
+  assert.equal(size.docxHalfPoints, 21);
+  assert.ok(Math.abs(size.cssPixels - 13.7) < 0.1);
+  assert.deepEqual(scalePdfFontSize(12, 1), { cssPixels: 16, docxHalfPoints: 24 });
+  assert.throws(() => scalePdfFontSize(0, 1), /positive finite/);
 });

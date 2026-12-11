@@ -55,3 +55,14 @@ export function fitPdfPageToWord(pageWidth, pageHeight) {
   const scale = Math.min(1, contentWidth / pageWidth, contentHeight / pageHeight);
   return { landscape, scale, contentWidth, contentHeight };
 }
+
+export function scalePdfFontSize(fontSize, scale) {
+  if (!Number.isFinite(fontSize) || fontSize <= 0 || !Number.isFinite(scale) || scale <= 0) {
+    throw new RangeError("PDF font size and page scale must be positive finite numbers.");
+  }
+  const points = Math.max(1, Math.min(72, fontSize * scale));
+  return {
+    cssPixels: points * 4 / 3,
+    docxHalfPoints: Math.round(points * 2)
+  };
+}

@@ -2313,7 +2313,7 @@ async function loadPdfJs() {
 }
 
 async function buildPdfPreview(pdfDocument, mode) {
-  const { extractPdfLines, fitPdfPageToWord } = await import("./pdf-to-word-core.mjs");
+  const { extractPdfLines, fitPdfPageToWord, scalePdfFontSize } = await import("./pdf-to-word-core.mjs");
   let pages = 0;
   let skipped = 0;
   let scanned = 0;
@@ -2411,7 +2411,7 @@ async function buildPdfPreview(pdfDocument, mode) {
       lines.forEach((line, index) => {
         const paragraph = document.createElement("p");
         paragraph.textContent = line.text;
-        const fontSize = Math.max(1, Math.min(72, line.fontSize * pageLayout.scale));
+        const fontSize = scalePdfFontSize(line.fontSize, pageLayout.scale);
         const lineWidth = Math.max(0, line.endX - line.x) * pageLayout.scale;
         const maxIndent = Math.max(0, pageLayout.contentWidth - lineWidth);
         const leftIndent = Math.min(maxIndent, Math.max(0, line.x - page.view[0]) * pageLayout.scale);
@@ -2420,10 +2420,10 @@ async function buildPdfPreview(pdfDocument, mode) {
           : Math.max(0, lines[index - 1].y - line.y - lines[index - 1].fontSize * 1.2)
             * pageLayout.scale;
         paragraph.dataset.pdfLine = "true";
-        paragraph.dataset.pdfFontSize = String(fontSize);
+        paragraph.dataset.docxSize = String(fontSize.docxHalfPoints);
         paragraph.dataset.pdfIndent = String(leftIndent);
         paragraph.dataset.pdfBefore = String(lineGap);
-        paragraph.style.fontSize = `${fontSize * 4 / 3}px`;
+        paragraph.style.fontSize = `${fontSize.cssPixels}px`;
         paragraph.style.marginLeft = `${Math.min(100, leftIndent / pageLayout.contentWidth * 100)}%`;
         if (lineGap) paragraph.style.marginTop = `${lineGap * 4 / 3}px`;
         if (line.fontFamily) paragraph.style.fontFamily = `"${line.fontFamily.replace(/["\\]/g, "")}"`;
@@ -2500,12 +2500,12 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
     }
 
     const isHeading = /^H[1-6]$/.test(tag);
-    const pdfFontSize = Number.parseFloat(node.dataset?.pdfFontSize ?? "");
+    const pdfDocxSize = Number.parseFloat(node.dataset?.docxSize ?? "");
     const importedFontSize = Number.parseFloat(node.style?.fontSize ?? "");
     const fontSize = isHeading
       ? Math.max(26, 40 - Number(tag[1]) * 3)
-      : Number.isFinite(pdfFontSize)
-        ? Math.max(1, Math.min(72, Math.round(pdfFontSize * 2) / 2))
+      : Number.isFinite(pdfDocxSize)
+        ? Math.max(2, Math.min(144, Math.round(pdfDocxSize)))
         : Number.isFinite(importedFontSize)
           ? Math.max(12, Math.min(72, Math.round(importedFontSize * 1.5)))
           : undefined;

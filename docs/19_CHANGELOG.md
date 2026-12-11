@@ -3,6 +3,7 @@
 ## 2026-12-11 — PDF to Word page fitting
 
 - Scale extracted PDF text to fit the target A4 content area, retaining source line indentation and spacing in the editable preview and Word export.
+- Convert fitted PDF font sizes to Word's half-point units so the exported text uses the intended size.
 - Keep the editable preview at the target page aspect ratio and add focused tests for PDF line grouping and page-fit calculations.
 - Bump the app asset versions and precache the PDF-to-Word layout helper.
 
