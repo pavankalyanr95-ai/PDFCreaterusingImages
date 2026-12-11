@@ -4,7 +4,7 @@ Entries below are proposals unless a row explicitly identifies a related capabil
 
 | Proposed feature(s) | Priority / complexity | Dependencies and infrastructure | Approach, compatibility impact and tests |
 |---|---|---|---|
-| Developer Studio source/JSON tools | Implemented locally; expanded analysis P2 / M | Browser Text/File APIs and pure JavaScript parsers | Source-code metrics and JSON parse/format/compare are implemented without uploads. Add language-aware linting and structural AST analysis later; test malformed files, large inputs and deep comparison limits. |
+| Source-code file analysis | P2 / M | Browser Text/File APIs and pure JavaScript parsers | Not included in the current app; JSON A/B comparison remains available separately. Reintroduce source analysis only if requested, with tests for malformed files, large inputs and language-aware parsing. |
 | Image cropping/rotation, enhancement, compression, page sizes/margins | P1 / M | Browser Canvas or reviewed image library; optional server Pillow | Add modular local transforms before PDF composition; protect original quality/current presets. Test orientation, alpha, large-image limits, dimensions and output. |
 | Additional image formats; format conversion | P2 / M | Browser decoders or Pillow worker extensions | Explicit format allowlist and signature validation; test MIME/magic, color profiles, errors and output. |
 | Background removal | P3 / XL | Model/runtime or vetted external service; GPU/CPU/storage/privacy decision | Separate opt-in feature; never upload without consent. Test quality, privacy, memory and unsupported devices. |

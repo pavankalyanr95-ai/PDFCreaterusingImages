@@ -1,5 +1,28 @@
 # 19 — Documentation changelog
 
+## 2026-12-11 — Keep JSON editors balanced before comparison
+
+- Keep the empty copy-arrow grid column reserved so JSON B remains full-width before differences are shown.
+- Hide the unused arrow controls without removing the desktop grid item; collapse the empty row on mobile.
+- Bump the service-worker cache for the layout fix.
+
+## 2026-12-11 — Format JSON files on load
+
+- Pretty-print valid JSON files immediately after loading so minified files are readable in either editor.
+- Keep invalid file contents visible and report the parse error; validate both editor contents before formatting either during comparison.
+- Add formatter regression coverage and bump the service-worker cache.
+
+## 2026-12-11 — JSON comparison line mapping
+
+- Map JSON difference paths to source lines structurally so nested keys in arrays highlight the correct entries.
+- Add regression coverage for repeated keys across array objects and bump the service-worker cache.
+
+## 2026-12-11 — JSON comparison only
+
+- Removed source-code analysis, copy and download tools from the app.
+- Kept JSON A/B loading, automatic validation/formatting, recursive comparison, highlighted lines and directional copy controls as a dedicated JSON Compare tool; removed separate parser and minify actions.
+- Updated the app navigation, Studio link, feature inventory, roadmap and service-worker cache.
+
 ## 2026-12-11 — PDF to Word page fitting
 
 - Scale extracted PDF text to fit the target A4 content area, retaining source line indentation and spacing in the editable preview and Word export.

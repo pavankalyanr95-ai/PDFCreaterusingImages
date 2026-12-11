@@ -1,9 +1,5 @@
-import { analyzeSource, applyJsonCopy, compareJson, formatJsonDifference, parseJson } from "./code-tools-core.mjs";
+import { applyJsonCopy, compareJson, formatJson, formatJsonDifference, mapJsonLines, parseJson } from "./code-tools-core.mjs";
 
-const sourceInput = document.querySelector("#code-source");
-const sourceFile = document.querySelector("#code-source-file");
-const analysisOutput = document.querySelector("#code-analysis");
-const codeStatus = document.querySelector("#code-tools-status");
 const jsonA = document.querySelector("#json-source-a");
 const jsonB = document.querySelector("#json-source-b");
 const jsonFileA = document.querySelector("#json-file-a");
@@ -34,150 +30,10 @@ function clearJsonComparison() {
   jsonDiff.replaceChildren();
   jsonDiff.className = "json-diff";
   jsonCopyArrowTrack.replaceChildren();
-  jsonCopyArrows.hidden = true;
+  jsonCopyArrows.classList.add("is-empty");
+  jsonCopyArrows.setAttribute("aria-hidden", "true");
   clearJsonHighlights(jsonA);
   clearJsonHighlights(jsonB);
-}
-
-function parseJsonPath(path) {
-  if (!path || path === "$") return [];
-  const segments = [];
-  let index = path.startsWith("$") ? 1 : 0;
-  while (index < path.length) {
-    if (path[index] === ".") {
-      const start = ++index;
-      while (index < path.length && path[index] !== "." && path[index] !== "[") index += 1;
-      segments.push({ type: "key", value: path.slice(start, index) });
-      continue;
-    }
-    if (path[index] === "[") {
-      const start = ++index;
-      if (path[index] === '"') {
-        index += 1;
-        let escaped = false;
-        while (index < path.length) {
-          if (escaped) escaped = false;
-          else if (path[index] === "\\") escaped = true;
-          else if (path[index] === '"') {
-            index += 1;
-            break;
-          }
-          index += 1;
-        }
-        segments.push({ type: "key", value: JSON.parse(path.slice(start, index)) });
-      } else {
-        while (index < path.length && path[index] !== "]") index += 1;
-        segments.push({ type: "index", value: Number(path.slice(start, index)) });
-      }
-      index += 1;
-      continue;
-    }
-    return [];
-  }
-  return segments;
-}
-
-function escapedJsonKey(key) {
-  return JSON.stringify(String(key));
-}
-
-function findArrayItemRange(lines, openingLine, index) {
-  const opening = lines[openingLine] || "";
-  const indent = opening.match(/^\s*/)?.[0].length || 0;
-  const itemIndent = indent + 2;
-  const itemLines = [];
-  let bracketDepth = 0;
-  let inString = false;
-  let escaped = false;
-
-  for (let lineIndex = openingLine; lineIndex < lines.length; lineIndex += 1) {
-    const line = lines[lineIndex];
-    if (lineIndex === openingLine) {
-      const afterBracket = line.slice(line.indexOf("[") + 1);
-      if (afterBracket.includes("]")) return [lineIndex, lineIndex];
-      if (afterBracket.trim()) itemLines.push(lineIndex);
-    }
-    for (let charIndex = lineIndex === openingLine ? line.indexOf("[") + 1 : 0; charIndex < line.length; charIndex += 1) {
-      const char = line[charIndex];
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (char === "\\") escaped = true;
-        else if (char === '"') inString = false;
-        continue;
-      }
-      if (char === '"') inString = true;
-      else if (char === "[") bracketDepth += 1;
-      else if (char === "]") {
-        if (bracketDepth === 0) return itemLines[index] !== undefined ? [itemLines[index], itemLines[Math.min(index + 1, itemLines.length) - 1] || itemLines[index]] : [openingLine, lineIndex];
-        bracketDepth -= 1;
-      } else if (char === "{" || char === "}") {
-        // Top-level array items are identified by indentation below.
-      }
-    }
-    if (lineIndex > openingLine) {
-      const currentIndent = line.match(/^\s*/)?.[0].length || 0;
-      const trimmed = line.trim();
-      if (currentIndent === itemIndent && trimmed && !trimmed.startsWith("]")) itemLines.push(lineIndex);
-    }
-  }
-  return [openingLine, lines.length - 1];
-}
-
-function findJsonLine(source, path) {
-  let formatted;
-  try {
-    formatted = JSON.stringify(parseJson(source), null, 2);
-  } catch {
-    return null;
-  }
-  const lines = formatted.split(/\r?\n/);
-  const segments = parseJsonPath(path);
-  let searchStart = 0;
-  let rangeEnd = lines.length - 1;
-
-  for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex += 1) {
-    const segment = segments[segmentIndex];
-    if (segment.type === "key") {
-      const keyText = escapedJsonKey(segment.value) + ":";
-      let found = -1;
-      for (let lineIndex = searchStart; lineIndex <= rangeEnd; lineIndex += 1) {
-        if (lines[lineIndex].trimStart().startsWith(keyText) || lines[lineIndex].includes(keyText)) {
-          found = lineIndex;
-          break;
-        }
-      }
-      if (found < 0) return null;
-      searchStart = found;
-      const sameLine = lines[found];
-      const colon = sameLine.indexOf(":");
-      if (colon >= 0) {
-        const value = sameLine.slice(colon + 1).trim();
-        if (value.includes("[") && segments[segmentIndex + 1]?.type === "index") {
-          searchStart = found;
-        } else if (!value) {
-          searchStart = found + 1;
-        }
-      }
-    } else {
-      let openingLine = -1;
-      for (let lineIndex = searchStart; lineIndex <= rangeEnd; lineIndex += 1) {
-        if (lines[lineIndex].includes("[") && !lines[lineIndex].trimStart().startsWith('"')) {
-          openingLine = lineIndex;
-          break;
-        }
-        if (lineIndex > searchStart && lines[lineIndex].trim() === "[") {
-          openingLine = lineIndex;
-          break;
-        }
-      }
-      if (openingLine < 0) return searchStart;
-      const [itemStart, itemEnd] = findArrayItemRange(lines, openingLine, segment.value);
-      if (itemStart === itemEnd && itemStart === openingLine) return null;
-      searchStart = itemStart;
-      rangeEnd = itemEnd;
-    }
-  }
-  return searchStart >= 0 ? searchStart + 1 : null;
 }
 
 function highlightJsonLines(textarea, lineNumbers) {
@@ -209,6 +65,9 @@ function highlightJsonLines(textarea, lineNumbers) {
 
 function renderJsonCopyArrows(differences, linePairs) {
   jsonCopyArrowTrack.replaceChildren();
+  const hasDifferences = differences.length > 0;
+  jsonCopyArrows.classList.toggle("is-empty", !hasDifferences);
+  jsonCopyArrows.setAttribute("aria-hidden", String(!hasDifferences));
   differences.slice(0, 500).forEach((difference, index) => {
     const [lineA, lineB] = linePairs[index] || [];
     const sourceLine = lineA || lineB || 1;
@@ -234,7 +93,6 @@ function renderJsonCopyArrows(differences, linePairs) {
     }
     jsonCopyArrowTrack.append(group);
   });
-  jsonCopyArrows.hidden = !differences.length;
   syncJsonCopyArrows();
 }
 
@@ -261,83 +119,6 @@ for (const [textarea, gutter] of [
   });
 }
 
-function report(message = "", error = false) {
-  codeStatus.textContent = message;
-  codeStatus.classList.toggle("error", error);
-}
-
-function renderAnalysis() {
-  const analysis = analyzeSource(sourceInput.value, sourceFile.files?.[0]?.name || "");
-  const items = [
-    ["Language", analysis.language],
-    ["Lines", analysis.lines.toLocaleString()],
-    ["Words", analysis.words.toLocaleString()],
-    ["Characters", analysis.characters.toLocaleString()],
-    ["Size", formatBytes(analysis.bytes)],
-    ["Blank lines", analysis.blankLines.toLocaleString()],
-    ["Longest line", `${analysis.longestLine} chars`],
-    ["Unmatched brackets", analysis.unmatchedBrackets.toLocaleString()],
-    ["Mismatched brackets", analysis.mismatchedBrackets.toLocaleString()]
-  ];
-  analysisOutput.replaceChildren(...items.map(([label, value]) => {
-    const wrapper = document.createElement("div");
-    const dt = document.createElement("dt");
-    const dd = document.createElement("dd");
-    dt.textContent = label;
-    dd.textContent = value;
-    wrapper.append(dt, dd);
-    return wrapper;
-  }));
-  report("Source analysis complete.");
-}
-
-function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-async function readSourceFile(input, target) {
-  const file = input.files?.[0];
-  if (!file) return;
-  if (file.size > 2 * 1024 * 1024) {
-    report("Choose a source file smaller than 2 MB.", true);
-    input.value = "";
-    return;
-  }
-  target.value = await file.text();
-  renderAnalysis();
-}
-
-sourceFile.addEventListener("change", () => readSourceFile(sourceFile, sourceInput));
-document.querySelector("#code-analyze-button").addEventListener("click", renderAnalysis);
-document.querySelector("#code-copy-button").addEventListener("click", async () => {
-  if (!sourceInput.value) return report("There is no source text to copy.", true);
-  try {
-    await navigator.clipboard.writeText(sourceInput.value);
-    report("Source copied to the clipboard.");
-  } catch {
-    report("Clipboard access is unavailable. Select the text and copy it manually.", true);
-  }
-});
-document.querySelector("#code-download-button").addEventListener("click", () => {
-  if (!sourceInput.value) return report("There is no source text to download.", true);
-  const name = sourceFile.files?.[0]?.name || "source.txt";
-  downloadText(name, sourceInput.value);
-  report(`Downloaded ${name}.`);
-});
-
-function downloadText(filename, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-
 async function readJsonFile(input, target) {
   const file = input.files?.[0];
   if (!file) return;
@@ -347,62 +128,45 @@ async function readJsonFile(input, target) {
     input.value = "";
     return;
   }
-  target.value = await file.text();
+  let contents;
+  try {
+    contents = await file.text();
+  } catch (error) {
+    jsonValidation.textContent = `Could not read ${file.name}: ${error.message}`;
+    jsonValidation.className = "json-validation error";
+    return;
+  }
+  target.value = contents;
+  let formatted = false;
+  try {
+    target.value = formatJson(contents);
+    formatted = true;
+  } catch (error) {
+    jsonValidation.textContent = `${file.name} loaded, but could not be formatted: ${error.message}`;
+    jsonValidation.className = "json-validation error";
+  }
   clearJsonHighlights(target);
   clearJsonComparison();
   updateJsonLineNumbers(target, document.querySelector(target === jsonA ? "#json-lines-a" : "#json-lines-b"));
-  jsonValidation.textContent = `${file.name} loaded.`;
-  jsonValidation.className = "json-validation";
+  if (formatted) {
+    jsonValidation.textContent = `${file.name} loaded and formatted for reading.`;
+    jsonValidation.className = "json-validation success";
+  }
 }
 
 jsonFileA.addEventListener("change", () => readJsonFile(jsonFileA, jsonA));
 jsonFileB.addEventListener("change", () => readJsonFile(jsonFileB, jsonB));
 
-function formatJsonField(field, buttonName) {
-  try {
-    const value = parseJson(field.value);
-    field.value = JSON.stringify(value, null, 2);
-    const gutter = document.querySelector(field === jsonA ? "#json-lines-a" : "#json-lines-b");
-    updateJsonLineNumbers(field, gutter);
-    clearJsonHighlights(field);
-    clearJsonComparison();
-    jsonValidation.textContent = `${buttonName} is valid JSON.`;
-    jsonValidation.className = "json-validation success";
-  } catch (error) {
-    jsonValidation.textContent = error.message;
-    jsonValidation.className = "json-validation error";
-    clearJsonComparison();
-  }
-}
-
-document.querySelector("#json-parse-a-button").addEventListener("click", () => formatJsonField(jsonA, "JSON A"));
-document.querySelector("#json-parse-b-button").addEventListener("click", () => formatJsonField(jsonB, "JSON B"));
-document.querySelector("#json-minify-button").addEventListener("click", () => {
-  try {
-    jsonA.value = JSON.stringify(parseJson(jsonA.value));
-    jsonB.value = JSON.stringify(parseJson(jsonB.value));
-    updateJsonLineNumbers(jsonA, document.querySelector("#json-lines-a"));
-    updateJsonLineNumbers(jsonB, document.querySelector("#json-lines-b"));
-    clearJsonHighlights(jsonA);
-    clearJsonHighlights(jsonB);
-    clearJsonComparison();
-    jsonValidation.textContent = "Both JSON documents are valid and minified.";
-    jsonValidation.className = "json-validation success";
-  } catch (error) {
-    jsonValidation.textContent = error.message;
-    jsonValidation.className = "json-validation error";
-  }
-});
 function compareJsonDocuments(message = "") {
   try {
-    jsonA.value = JSON.stringify(parseJson(jsonA.value), null, 2);
-    jsonB.value = JSON.stringify(parseJson(jsonB.value), null, 2);
+    const left = parseJson(jsonA.value);
+    const right = parseJson(jsonB.value);
+    jsonA.value = JSON.stringify(left, null, 2);
+    jsonB.value = JSON.stringify(right, null, 2);
     updateJsonLineNumbers(jsonA, document.querySelector("#json-lines-a"));
     updateJsonLineNumbers(jsonB, document.querySelector("#json-lines-b"));
     clearJsonHighlights(jsonA);
     clearJsonHighlights(jsonB);
-    const left = parseJson(jsonA.value);
-    const right = parseJson(jsonB.value);
     const differences = compareJson(left, right);
     currentJsonDifferences = differences;
     jsonValidation.textContent = (differences.length
@@ -412,17 +176,19 @@ function compareJsonDocuments(message = "") {
     jsonDiff.replaceChildren();
     const linePairs = [];
     if (differences.length) {
+      const linesA = mapJsonLines(jsonA.value);
+      const linesB = mapJsonLines(jsonB.value);
       const leftLines = [];
       const rightLines = [];
       for (const difference of differences) {
         let lineA = null;
         let lineB = null;
         if (difference.type !== "added") {
-          lineA = findJsonLine(jsonA.value, difference.path);
+          lineA = linesA.get(difference.path) || null;
           if (lineA) leftLines.push(lineA);
         }
         if (difference.type !== "removed") {
-          lineB = findJsonLine(jsonB.value, difference.path);
+          lineB = linesB.get(difference.path) || null;
           if (lineB) rightLines.push(lineB);
         }
         linePairs.push([lineA, lineB]);

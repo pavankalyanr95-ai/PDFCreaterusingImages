@@ -13,7 +13,7 @@ The documentation distinguishes behavior verified from source/configuration from
 - **Image and PDF tools:** create PDFs from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
 - **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, extract PDF text, and create PDF/Word files from text.
 - **Font manager:** search a curated Google/system font catalog, filter by style/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
-- **Code & JSON tools:** inspect local source/code files and analyze language, line, word, size, and bracket data; parse, format, minify, and recursively compare two JSON documents entirely in the browser.
+- **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
 - **OCR and voice:** browser OCR uses Tesseract.js with English data loaded on demand; local audio transcription and live dictation are available in supported browsers. Server-side jobs support PDF/image OCR in English.
 - **Accounts and workspace:** Google OIDC and email/password registration with email OTP verification and password reset; private sessions, profile management, file library, saved signature library, conversion history, and account deletion. Apple sign-in remains optional.
 - **Server conversions:** asynchronous PDF text extraction, OCR, image-to-PDF, and image-to-PNG jobs, with progress, cancellation, failure reporting, and bounded retries.

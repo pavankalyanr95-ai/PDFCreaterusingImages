@@ -1,85 +1,3 @@
-export function languageFromFilename(filename = "") {
-  const name = filename.toLowerCase();
-  const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
-  const languages = {
-    js: "JavaScript", mjs: "JavaScript", cjs: "JavaScript", jsx: "JavaScript React",
-    ts: "TypeScript", tsx: "TypeScript React", html: "HTML", css: "CSS", scss: "SCSS",
-    sass: "Sass", less: "Less", json: "JSON", xml: "XML", yaml: "YAML", yml: "YAML",
-    py: "Python", java: "Java", c: "C", h: "C/C++ header", cpp: "C++", hpp: "C++ header",
-    cs: "C#", go: "Go", rs: "Rust", php: "PHP", rb: "Ruby", swift: "Swift",
-    kt: "Kotlin", kts: "Kotlin Script", sql: "SQL", sh: "Shell", bash: "Bash",
-    ps1: "PowerShell", md: "Markdown", txt: "Plain text"
-  };
-  return languages[extension] || "Plain text";
-}
-
-export function analyzeSource(source = "", filename = "") {
-  const text = String(source);
-  const lines = text ? text.split(/\r\n|\n|\r/) : [];
-  const words = text.match(/\S+/g)?.length || 0;
-  const bracketPairs = { "{": "}", "[": "]", "(": ")" };
-  const stack = [];
-  let quote = null;
-  let escaped = false;
-  let lineComment = false;
-  let blockComment = false;
-  const mismatches = [];
-
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    const next = text[index + 1];
-    if (lineComment) {
-      if (char === "\n") lineComment = false;
-      continue;
-    }
-    if (blockComment) {
-      if (char === "*" && next === "/") {
-        blockComment = false;
-        index += 1;
-      }
-      continue;
-    }
-    if (quote) {
-      if (escaped) escaped = false;
-      else if (char === "\\") escaped = true;
-      else if (char === quote) quote = null;
-      continue;
-    }
-    if (char === "/" && next === "/") {
-      lineComment = true;
-      index += 1;
-      continue;
-    }
-    if (char === "/" && next === "*") {
-      blockComment = true;
-      index += 1;
-      continue;
-    }
-    if (char === "'" || char === '"' || char === "`") {
-      quote = char;
-      continue;
-    }
-    if (bracketPairs[char]) stack.push(char);
-    if (Object.values(bracketPairs).includes(char)) {
-      const opening = Object.keys(bracketPairs).find((key) => bracketPairs[key] === char);
-      if (stack.at(-1) !== opening) mismatches.push(char);
-      else stack.pop();
-    }
-  }
-
-  return {
-    language: languageFromFilename(filename),
-    lines: lines.length,
-    words,
-    characters: text.length,
-    bytes: new TextEncoder().encode(text).length,
-    blankLines: lines.filter((line) => !line.trim()).length,
-    longestLine: lines.reduce((maximum, line) => Math.max(maximum, line.length), 0),
-    unmatchedBrackets: stack.length,
-    mismatchedBrackets: mismatches.length
-  };
-}
-
 export function parseJson(source) {
   const text = String(source).trim();
   if (!text) throw new Error("Enter JSON in both fields.");
@@ -90,6 +8,10 @@ export function parseJson(source) {
     const suffix = position ? ` at character ${position[1]}` : "";
     throw new Error(`Invalid JSON${suffix}: ${error.message}`);
   }
+}
+
+export function formatJson(source) {
+  return JSON.stringify(parseJson(source), null, 2);
 }
 
 function valueLabel(value) {
@@ -105,6 +27,109 @@ function isObject(value) {
 
 function pathForKey(path, key) {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `${path}.${key}` : `${path}[${JSON.stringify(key)}]`;
+}
+
+export function mapJsonLines(source) {
+  const text = String(source);
+  const lineStarts = [0];
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "\r") {
+      if (text[index + 1] === "\n") index += 1;
+      lineStarts.push(index + 1);
+    } else if (text[index] === "\n") {
+      lineStarts.push(index + 1);
+    }
+  }
+
+  function lineAt(position) {
+    let low = 0;
+    let high = lineStarts.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (lineStarts[middle] <= position) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+
+  const lines = new Map();
+  let position = 0;
+  const skipWhitespace = () => {
+    while (/\s/.test(text[position] || "")) position += 1;
+  };
+  const readString = () => {
+    const start = position;
+    position += 1;
+    while (position < text.length) {
+      if (text[position] === "\\") position += 2;
+      else if (text[position++] === '"') return JSON.parse(text.slice(start, position));
+    }
+    throw new Error("Cannot map lines in invalid JSON.");
+  };
+
+  function visit(path) {
+    skipWhitespace();
+    const start = position;
+    if (!lines.has(path)) lines.set(path, lineAt(start));
+    const token = text[position];
+
+    if (token === "{") {
+      position += 1;
+      skipWhitespace();
+      if (text[position] === "}") {
+        position += 1;
+        return;
+      }
+      while (position < text.length) {
+        skipWhitespace();
+        const keyStart = position;
+        const key = readString();
+        skipWhitespace();
+        if (text[position++] !== ":") throw new Error("Cannot map lines in invalid JSON.");
+        const childPath = pathForKey(path || "$", key);
+        lines.set(childPath, lineAt(keyStart));
+        visit(childPath);
+        skipWhitespace();
+        if (text[position] === "}") {
+          position += 1;
+          return;
+        }
+        if (text[position++] !== ",") throw new Error("Cannot map lines in invalid JSON.");
+      }
+      throw new Error("Cannot map lines in invalid JSON.");
+    }
+
+    if (token === "[") {
+      position += 1;
+      skipWhitespace();
+      if (text[position] === "]") {
+        position += 1;
+        return;
+      }
+      let itemIndex = 0;
+      while (position < text.length) {
+        visit(`${path}[${itemIndex}]`);
+        itemIndex += 1;
+        skipWhitespace();
+        if (text[position] === "]") {
+          position += 1;
+          return;
+        }
+        if (text[position++] !== ",") throw new Error("Cannot map lines in invalid JSON.");
+      }
+      throw new Error("Cannot map lines in invalid JSON.");
+    }
+
+    if (token === '"') {
+      readString();
+      return;
+    }
+    while (position < text.length && !/[\s,}\]]/.test(text[position])) position += 1;
+    if (position === start) throw new Error("Cannot map lines in invalid JSON.");
+  }
+
+  visit("$");
+  return lines;
 }
 
 export function compareJson(left, right) {

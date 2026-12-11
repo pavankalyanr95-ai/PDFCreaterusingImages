@@ -58,7 +58,7 @@
         <button id="tab-word-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-word-panel" data-panel="word-word-panel">Word to Word</button>
         <button id="tab-pdf-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-tools-panel" data-panel="pdf-tools-panel">PDF Tools</button>
         <button id="tab-text-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="text-tools-panel" data-panel="text-tools-panel">Text tools</button>
-        <button id="tab-code-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="code-tools-panel" data-panel="code-tools-panel">Code &amp; JSON</button>
+        <button id="tab-json-compare" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="json-compare-panel" data-panel="json-compare-panel">JSON Compare</button>
       </nav>
 
       <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images">
@@ -601,35 +601,16 @@
         </div>
       </section>
 
-      <section id="code-tools-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-code-tools" hidden>
+      <section id="json-compare-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-json-compare" hidden>
         <div class="workspace-heading">
-          <div><h2>Code &amp; JSON Tools</h2><p class="image-count">Inspect source files and validate or compare JSON. Everything stays on this device.</p></div>
+          <div><h2>JSON Compare</h2><p class="image-count">Compare two JSON documents side by side. Files stay on this device.</p></div>
         </div>
-        <div class="conversion-content code-tools-content">
-          <section class="code-tool-section" aria-labelledby="code-parser-title">
-            <div class="code-section-heading">
+        <div class="conversion-content json-compare-content">
+          <section class="json-compare-section" aria-labelledby="json-compare-title">
+            <div class="json-compare-heading">
               <div>
-                <h3 id="code-parser-title">Code file parser</h3>
-                <p class="conversion-note">Open a text or source file for line, size, word, and bracket analysis.</p>
-              </div>
-              <label class="signature-button code-file-button" for="code-source-file">Choose source file</label>
-            </div>
-            <input id="code-source-file" class="visually-hidden" type="file" accept=".js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.css,.scss,.sass,.less,.json,.xml,.yaml,.yml,.py,.java,.c,.h,.cpp,.hpp,.cs,.go,.rs,.php,.rb,.swift,.kt,.kts,.sql,.sh,.bash,.ps1,.md,.txt">
-            <textarea id="code-source" class="code-editor" rows="12" maxlength="2000000" spellcheck="false" placeholder="Paste source code here or choose a file..."></textarea>
-            <div class="code-analysis-actions">
-              <button id="code-analyze-button" class="create-button" type="button">Analyze source</button>
-              <button id="code-copy-button" class="signature-button" type="button">Copy source</button>
-              <button id="code-download-button" class="signature-button" type="button">Download source</button>
-            </div>
-            <dl id="code-analysis" class="code-analysis" aria-live="polite"></dl>
-            <p id="code-tools-status" class="status-message" role="status" aria-live="polite"></p>
-          </section>
-
-          <section class="code-tool-section" aria-labelledby="json-parser-title">
-            <div class="code-section-heading">
-              <div>
-                <h3 id="json-parser-title">JSON parser &amp; comparator</h3>
-                <p class="conversion-note">Parse, format, minify, and compare two JSON documents.</p>
+                <h3 id="json-compare-title">Compare JSON documents</h3>
+                <p class="conversion-note">Load two JSON documents, compare their values, and copy selected differences.</p>
               </div>
             </div>
             <div class="json-compare-grid">
@@ -641,10 +622,10 @@
                 </div>
                 <div class="json-editor-with-lines">
                   <pre id="json-lines-a" class="json-line-numbers" aria-hidden="true">1</pre>
-                  <textarea id="json-source-a" class="code-editor json-editor" rows="10" spellcheck="false" placeholder="{&#10;  &quot;name&quot;: &quot;Example&quot;&#10;}"></textarea>
+                  <textarea id="json-source-a" class="json-editor" rows="10" spellcheck="false" placeholder="{&#10;  &quot;name&quot;: &quot;Example&quot;&#10;}"></textarea>
                 </div>
               </div>
-              <div id="json-copy-arrows" class="json-copy-arrows" role="group" aria-label="Copy differences between JSON files">
+              <div id="json-copy-arrows" class="json-copy-arrows is-empty" role="group" aria-label="Copy differences between JSON files" aria-hidden="true">
                 <div class="json-copy-arrows-heading" aria-hidden="true"></div>
                 <div id="json-copy-arrow-track" class="json-copy-arrow-track"></div>
               </div>
@@ -656,15 +637,12 @@
                 </div>
                 <div class="json-editor-with-lines">
                   <pre id="json-lines-b" class="json-line-numbers" aria-hidden="true">1</pre>
-                  <textarea id="json-source-b" class="code-editor json-editor" rows="10" spellcheck="false" placeholder="{&#10;  &quot;name&quot;: &quot;Changed&quot;&#10;}"></textarea>
+                  <textarea id="json-source-b" class="json-editor" rows="10" spellcheck="false" placeholder="{&#10;  &quot;name&quot;: &quot;Changed&quot;&#10;}"></textarea>
                 </div>
               </div>
             </div>
-            <div class="code-analysis-actions">
-              <button id="json-parse-a-button" class="signature-button" type="button">Format A</button>
-              <button id="json-parse-b-button" class="signature-button" type="button">Format B</button>
+            <div class="json-compare-actions">
               <button id="json-compare-button" class="create-button" type="button">Compare JSON</button>
-              <button id="json-minify-button" class="signature-button" type="button">Minify both</button>
             </div>
             <div id="json-validation" class="json-validation" role="status" aria-live="polite"></div>
             <div id="json-diff" class="json-diff" aria-live="polite"></div>

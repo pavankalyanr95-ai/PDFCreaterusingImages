@@ -1,29 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeSource, applyJsonCopy, compareJson, languageFromFilename, parseJson } from "../code-tools-core.mjs";
+import { applyJsonCopy, compareJson, formatJson, mapJsonLines, parseJson } from "../code-tools-core.mjs";
 import { findLargestPaperRegion, fitPaperQuadrilateral } from "../document-crop-core.mjs";
 
-test("detects common source languages", () => {
-  assert.equal(languageFromFilename("main.ts"), "TypeScript");
-  assert.equal(languageFromFilename("worker.mjs"), "JavaScript");
-  assert.equal(languageFromFilename("config.json"), "JSON");
-  assert.equal(languageFromFilename("README.md"), "Markdown");
-});
-
-test("analyzes source text and ignores brackets inside strings and comments", () => {
-  const source = 'const value = "{not brackets}";\n// [ignored]\nfunction test() {\n  return value;\n}\n';
-  const result = analyzeSource(source, "main.js");
-  assert.equal(result.language, "JavaScript");
-  assert.equal(result.lines, 6);
-  assert.equal(result.words, 13);
-  assert.equal(result.unmatchedBrackets, 0);
-  assert.equal(result.mismatchedBrackets, 0);
-  assert.equal(result.blankLines, 1);
-});
+const projectFixture = {
+  project: "KAI Studio",
+  version: "1.0.0",
+  active: true,
+  settings: { theme: "light", timeout: 30, notifications: true },
+  users: [{ id: 101, name: "Arjun", role: "admin" }, { id: 102, name: "Priya", role: "editor" }],
+  features: ["pdf", "json", "images"],
+  legacyMode: false,
+  description: null
+};
 
 test("parses JSON and rejects malformed input", () => {
   assert.deepEqual(parseJson('{"ok":true,"count":2}'), { ok: true, count: 2 });
   assert.throws(() => parseJson("{bad"), /Invalid JSON/);
+});
+
+test("formats minified JSON as readable multiline JSON without changing values", () => {
+  const formatted = formatJson(JSON.stringify(projectFixture));
+  assert.match(formatted, /\n  "settings": \{/);
+  assert.match(formatted, /\n  "users": \[/);
+  assert.deepEqual(parseJson(formatted), projectFixture);
+});
+
+test("compares and copies a changed value in the KAI Studio sample", () => {
+  const formatted = formatJson(JSON.stringify(projectFixture));
+  const left = parseJson(formatted);
+  const right = { ...left, settings: { ...left.settings, timeout: 45 } };
+  const [difference] = compareJson(left, right);
+
+  assert.deepEqual(difference, { type: "changed", path: "$.settings.timeout", left: 30, right: 45 });
+  assert.equal(mapJsonLines(formatted).get(difference.path), formatted.split("\n").findIndex((line) => line.includes('"timeout": 30')) + 1);
+  assert.equal(applyJsonCopy(left, right, difference.path, "b").left.settings.timeout, 45);
 });
 
 test("reports added, removed and changed JSON paths", () => {
@@ -42,6 +53,21 @@ test("identifies identical and type-changing JSON values", () => {
   assert.deepEqual(compareJson({ a: 1 }, { a: "1" }), [
     { type: "changed", path: "$.a", left: 1, right: "1" }
   ]);
+});
+
+test("maps nested array differences to the correct repeated-key lines", () => {
+  const formatted = JSON.stringify({
+    rows: [
+      { id: "first", details: { score: 1 } },
+      { id: "second", details: { score: 2 } }
+    ]
+  }, null, 2);
+  const lines = formatted.split("\n");
+  const lineNumbers = mapJsonLines(formatted);
+
+  assert.equal(lineNumbers.get("$.rows[1].id"), lines.findIndex((line) => line.includes('"id": "second"')) + 1);
+  assert.equal(lineNumbers.get("$.rows[1].details.score"), lines.findIndex((line) => line.includes('"score": 2')) + 1);
+  assert.notEqual(lineNumbers.get("$.rows[0].details.score"), lineNumbers.get("$.rows[1].details.score"));
 });
 
 test("copies changed and added JSON values between documents by difference path", () => {
