@@ -1,5 +1,33 @@
 # 19 — Documentation changelog
 
+## 2026-12-11 — PDF to Word page fitting
+
+- Scale extracted PDF text to fit the target A4 content area, retaining source line indentation and spacing in the editable preview and Word export.
+- Keep the editable preview at the target page aspect ratio and add focused tests for PDF line grouping and page-fit calculations.
+- Bump the app asset versions and precache the PDF-to-Word layout helper.
+
+## 2026-12-11 — Per-image paper crop review
+
+- Added local paper-edge analysis for selected and camera-captured images before PDF creation.
+- Detected pages now open one-at-a-time in an original-versus-auto-crop preview; users explicitly accept the crop or keep the original for each image.
+- Replaced rectangular bounding-box crops with four-corner detection and perspective correction; when only three corners are available, the missing corner is estimated from the visible edges.
+- Improved shadowed-page detection by closing small gaps in the paper mask and fitting corners from the largest connected page region.
+- Aligned PDF output details, page-size and target-size selectors, and the create action in a responsive footer grid.
+- PDF creation uses only accepted crops, while undetected images remain unchanged. Crop analysis errors are shown and preserve the original.
+- Updated the image/PDF feature inventory, roadmap distinction and PWA shell cache.
+
+## 2026-12-11 — Code and JSON tools
+
+- Added a Developer Studio entry and a Code & JSON tab to the on-device tools.
+- Added local source-file parsing with language detection, line/word/character/byte counts, longest-line and blank-line metrics, and JavaScript-style bracket scanning.
+- Added JSON A/B file loading, validation, formatting, minifying and recursive path/value comparison.
+- All source and JSON analysis runs in the browser; no file contents are uploaded.
+- Added synchronized line-number gutters to JSON A/B editors and numbered each JSON comparison difference row.
+- Added red line highlighting to JSON A and JSON B for changed, added and removed difference paths after comparison.
+- Made each comparison difference actionable with arrow buttons to copy its path from either JSON document into the other, updating the editors and comparison.
+- Positioned copy arrows between the JSON A and B editors beside their highlighted line differences.
+- Updated the PWA shell cache and focused documentation entries.
+
 ## 2026-12-11 — Browser font manager
 
 - Added a reusable font manager with a curated, searchable Google/system font catalog, category and language filters, preview, weight/size/color/highlight/spacing and text-style controls, and local favorites/recent selections.

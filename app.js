@@ -22,6 +22,11 @@ const autoCrop = document.querySelector("#auto-crop");
 const optimizeSize = document.querySelector("#optimize-size");
 const pdfPageSize = document.querySelector("#pdf-page-size");
 const pdfTargetSize = document.querySelector("#pdf-target-size");
+const imageCropDialog = document.querySelector("#image-crop-dialog");
+const imageCropName = document.querySelector("#image-crop-name");
+const imageCropOriginal = document.querySelector("#image-crop-original");
+const imageCropResult = document.querySelector("#image-crop-result");
+const imageCropApply = document.querySelector("#image-crop-apply");
 const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
 const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
 const wordInput = document.querySelector("#word-input");
@@ -68,6 +73,9 @@ let wordWordPreviewReady = false;
 let savedWordSelection;
 let wordFontAliasSequence = 0;
 const wordFontFaceStates = new WeakMap();
+let cropReviewQueue = [];
+let cropReviewActive = null;
+let cropAnalysisPending = 0;
 
 toolTabs.forEach((tab, index) => {
   tab.addEventListener("click", () => selectTool(tab));
@@ -91,20 +99,261 @@ window.addEventListener("pagehide", stopCameraStream);
 function addSelectedImages(input) {
   const selected = Array.from(input.files ?? [])
     .filter((file) => file.type.startsWith("image/"));
-  images.push(...selected.map((file) => ({ file, url: URL.createObjectURL(file) })));
+  const entries = selected.map(createImageEntry);
+  images.push(...entries);
+  cropAnalysisPending += entries.length;
   input.value = "";
   statusMessage.textContent = "";
   renderImages();
+  entries.forEach((entry) => analyzeImageCrop(entry));
 }
+
+function createImageEntry(file) {
+  return {
+    file,
+    url: URL.createObjectURL(file),
+    cropAnalysis: "pending",
+    cropReviewed: false,
+    cropAccepted: false,
+    detectedCrop: null,
+    cropPreviewUrl: null,
+    cropOutlinePreviewUrl: null
+  };
+}
+
+function interpolatePaperPoint(corners, u, v) {
+  const [topLeft, topRight, bottomRight, bottomLeft] = corners;
+  return {
+    x: topLeft.x * (1 - u) * (1 - v) + topRight.x * u * (1 - v)
+      + bottomRight.x * u * v + bottomLeft.x * (1 - u) * v,
+    y: topLeft.y * (1 - u) * (1 - v) + topRight.y * u * (1 - v)
+      + bottomRight.y * u * v + bottomLeft.y * (1 - u) * v
+  };
+}
+
+function drawPaperTriangle(context, image, source, destination) {
+  const [first, second, third] = source;
+  const [targetFirst, targetSecond, targetThird] = destination;
+  const determinant = first.x * (second.y - third.y)
+    + second.x * (third.y - first.y)
+    + third.x * (first.y - second.y);
+  if (Math.abs(determinant) < 0.001) return;
+
+  const affine = (a, b, c) => [
+    (a.x * (second.y - third.y) + b.x * (third.y - first.y) + c.x * (first.y - second.y)) / determinant,
+    (a.x * (third.x - second.x) + b.x * (first.x - third.x) + c.x * (second.x - first.x)) / determinant,
+    (a.x * (second.x * third.y - third.x * second.y)
+      + b.x * (third.x * first.y - first.x * third.y)
+      + c.x * (first.x * second.y - second.x * first.y)) / determinant
+  ];
+  const [a, c, e] = affine(targetFirst, targetSecond, targetThird);
+  const [b, d, f] = affine(
+    { x: targetFirst.y, y: targetFirst.x },
+    { x: targetSecond.y, y: targetSecond.x },
+    { x: targetThird.y, y: targetThird.x }
+  );
+
+  context.save();
+  context.beginPath();
+  context.moveTo(targetFirst.x, targetFirst.y);
+  context.lineTo(targetSecond.x, targetSecond.y);
+  context.lineTo(targetThird.x, targetThird.y);
+  context.closePath();
+  context.clip();
+  context.transform(a, b, c, d, e, f);
+  context.drawImage(image, 0, 0);
+  context.restore();
+}
+
+function rectifyPaperToCanvas(image, crop, maxDimension = 0) {
+  const scale = maxDimension
+    ? Math.min(1, maxDimension / Math.max(crop.width, crop.height))
+    : 1;
+  const width = Math.max(1, Math.round(crop.width * scale));
+  const height = Math.max(1, Math.round(crop.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("Your browser could not correct the detected paper perspective.");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  drawRectifiedPaper(context, image, crop, width, height);
+  return canvas;
+}
+
+function drawRectifiedPaper(context, image, crop, width, height) {
+  const subdivisions = 12;
+  for (let row = 0; row < subdivisions; row += 1) {
+    for (let column = 0; column < subdivisions; column += 1) {
+      const u1 = column / subdivisions;
+      const u2 = (column + 1) / subdivisions;
+      const v1 = row / subdivisions;
+      const v2 = (row + 1) / subdivisions;
+      const source = [
+        interpolatePaperPoint(crop.corners, u1, v1),
+        interpolatePaperPoint(crop.corners, u2, v1),
+        interpolatePaperPoint(crop.corners, u2, v2),
+        interpolatePaperPoint(crop.corners, u1, v2)
+      ];
+      const destination = [
+        { x: u1 * width, y: v1 * height },
+        { x: u2 * width, y: v1 * height },
+        { x: u2 * width, y: v2 * height },
+        { x: u1 * width, y: v2 * height }
+      ];
+      drawPaperTriangle(context, image, [source[0], source[1], source[2]], [destination[0], destination[1], destination[2]]);
+      drawPaperTriangle(context, image, [source[0], source[2], source[3]], [destination[0], destination[2], destination[3]]);
+    }
+  }
+}
+
+function createCropOutlinePreview(image, crop) {
+  const maxDimension = 1100;
+  const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Your browser could not show the detected paper edges.");
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  context.beginPath();
+  crop.corners.forEach((corner, index) => {
+    const x = corner.x * scale;
+    const y = corner.y * scale;
+    if (index === 0) context.moveTo(x, y);
+    else context.lineTo(x, y);
+  });
+  context.closePath();
+  context.lineWidth = Math.max(2, 4 * scale);
+  context.strokeStyle = "#e04444";
+  context.fillStyle = "rgba(224, 68, 68, .12)";
+  context.fill();
+  context.stroke();
+  crop.corners.forEach((corner, index) => {
+    context.beginPath();
+    context.arc(corner.x * scale, corner.y * scale, Math.max(5, 8 * scale), 0, Math.PI * 2);
+    context.fillStyle = "#e04444";
+    context.fill();
+    context.fillStyle = "#fff";
+    context.font = `bold ${Math.max(9, 12 * scale)}px sans-serif`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(String(index + 1), corner.x * scale, corner.y * scale);
+  });
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Your browser could not create the paper-edge preview."));
+    }, "image/jpeg", 0.9);
+  });
+}
+
+async function analyzeImageCrop(entry) {
+  entry.cropAnalysis = "analyzing";
+  try {
+    const image = await loadImage(entry.file);
+    if (!images.includes(entry)) return;
+    entry.detectedCrop = await detectPaperCrop(image);
+    if (entry.detectedCrop) {
+      const [previewBlob, outlineBlob] = await Promise.all([
+        createCropPreview(image, entry.detectedCrop),
+        createCropOutlinePreview(image, entry.detectedCrop)
+      ]);
+      if (!images.includes(entry)) return;
+      entry.cropPreviewUrl = URL.createObjectURL(previewBlob);
+      entry.cropOutlinePreviewUrl = URL.createObjectURL(outlineBlob);
+      entry.cropReviewed = false;
+      cropReviewQueue.push(entry);
+    } else {
+      entry.cropReviewed = true;
+    }
+    entry.cropAnalysis = "ready";
+  } catch (error) {
+    entry.detectedCrop = null;
+    entry.cropReviewed = true;
+    entry.cropAnalysis = "error";
+    statusMessage.classList.add("is-warning");
+    statusMessage.textContent = error instanceof Error
+      ? `Could not analyze ${entry.file.name} for paper edges; the original image will be used. ${error.message}`
+      : `Could not analyze ${entry.file.name} for paper edges; the original image will be used.`;
+  } finally {
+    cropAnalysisPending = Math.max(0, cropAnalysisPending - 1);
+    renderImages();
+    showNextCropReview();
+  }
+}
+
+function createCropPreview(image, crop) {
+  const canvas = rectifyPaperToCanvas(image, crop, 1100);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Your browser could not create the crop preview."));
+    }, "image/jpeg", 0.9);
+  });
+}
+
+function showNextCropReview() {
+  if (cropReviewActive || cropAnalysisPending > 0) return;
+  cropReviewQueue = cropReviewQueue
+    .filter((entry) => images.includes(entry))
+    .sort((left, right) => images.indexOf(left) - images.indexOf(right));
+  const next = cropReviewQueue.shift();
+  if (!next) return;
+  cropReviewActive = next;
+  imageCropName.textContent = next.file.name;
+  imageCropOriginal.src = next.cropOutlinePreviewUrl || next.url;
+  imageCropResult.src = next.cropPreviewUrl;
+  imageCropApply.disabled = !autoCrop.checked;
+  imageCropDialog.showModal();
+}
+
+function finishCropReview(accepted) {
+  if (!cropReviewActive) return;
+  cropReviewActive.cropAccepted = accepted && autoCrop.checked;
+  cropReviewActive.cropReviewed = true;
+  cropReviewActive = null;
+  imageCropDialog.close();
+  renderImages();
+  showNextCropReview();
+}
+
+function reviewImageCrop(entry) {
+  if (!entry.detectedCrop || cropAnalysisPending > 0 || cropReviewActive) return;
+  cropReviewQueue = cropReviewQueue.filter((queued) => queued !== entry);
+  cropReviewActive = entry;
+  imageCropName.textContent = entry.file.name;
+  imageCropOriginal.src = entry.cropOutlinePreviewUrl || entry.url;
+  imageCropResult.src = entry.cropPreviewUrl;
+  imageCropApply.disabled = !autoCrop.checked;
+  imageCropDialog.showModal();
+}
+
+imageCropDialog.addEventListener("cancel", (event) => event.preventDefault());
+autoCrop.addEventListener("change", () => {
+  if (cropReviewActive) imageCropApply.disabled = !autoCrop.checked;
+});
 
 imageInput.addEventListener("change", () => addSelectedImages(imageInput));
 cameraFileInput.addEventListener("change", () => addSelectedImages(cameraFileInput));
 clearButton.addEventListener("click", () => {
-  images.forEach(({ url }) => URL.revokeObjectURL(url));
+  images.forEach((entry) => {
+    URL.revokeObjectURL(entry.url);
+    if (entry.cropPreviewUrl) URL.revokeObjectURL(entry.cropPreviewUrl);
+    if (entry.cropOutlinePreviewUrl) URL.revokeObjectURL(entry.cropOutlinePreviewUrl);
+  });
   images = [];
+  cropReviewQueue = [];
+  cropReviewActive = null;
+  if (imageCropDialog.open) imageCropDialog.close();
   statusMessage.textContent = "";
   renderImages();
 });
+document.querySelector("#image-crop-keep-original").addEventListener("click", () => finishCropReview(false));
+imageCropApply.addEventListener("click", () => finishCropReview(true));
 createButton.addEventListener("click", createPdf);
 [autoCrop, optimizeSize, pdfPageSize, pdfTargetSize].forEach((control) => {
   control.addEventListener("change", () => {
@@ -617,9 +866,12 @@ async function captureCameraImage() {
       type: "image/jpeg",
       lastModified: Date.now()
     });
-    images.push({ file, url: URL.createObjectURL(file) });
+    const entry = createImageEntry(file);
+    images.push(entry);
+    cropAnalysisPending += 1;
     statusMessage.textContent = "";
     renderImages();
+    analyzeImageCrop(entry);
     closeCamera();
   } catch (error) {
     cameraCaptureButton.disabled = false;
@@ -650,7 +902,7 @@ function renderImages() {
   imageList.hidden = !hasImages;
   addMoreWrap.hidden = !hasImages;
   clearButton.hidden = !hasImages;
-  createButton.disabled = !hasImages;
+  createButton.disabled = !hasImages || images.some((entry) => !entry.cropReviewed);
   imageCount.textContent = hasImages
     ? `${images.length} ${images.length === 1 ? "image" : "images"} selected`
     : "No images added yet";
@@ -676,8 +928,11 @@ function renderImages() {
     removeButton.textContent = "×";
     removeButton.setAttribute("aria-label", `Remove ${file.name}`);
     removeButton.addEventListener("click", () => {
-      URL.revokeObjectURL(images[index].url);
-      images.splice(index, 1);
+      const [removed] = images.splice(index, 1);
+      URL.revokeObjectURL(removed.url);
+      if (removed.cropPreviewUrl) URL.revokeObjectURL(removed.cropPreviewUrl);
+      if (removed.cropOutlinePreviewUrl) URL.revokeObjectURL(removed.cropOutlinePreviewUrl);
+      cropReviewQueue = cropReviewQueue.filter((entry) => entry !== removed);
       renderImages();
     });
 
@@ -687,6 +942,29 @@ function renderImages() {
     fileName.title = file.name;
 
     card.append(preview, pageNumber, removeButton, fileName);
+    if (entry.cropAnalysis === "analyzing" || entry.cropAnalysis === "pending") {
+      const cropStatus = document.createElement("div");
+      cropStatus.className = "image-crop-status";
+      cropStatus.textContent = "Checking for paper edges…";
+      card.append(cropStatus);
+    } else if (entry.detectedCrop) {
+      const cropStatus = document.createElement("div");
+      cropStatus.className = "image-crop-status";
+      cropStatus.textContent = entry.cropAccepted ? "Automatic crop selected" : "Paper detected · original selected";
+      const reviewButton = document.createElement("button");
+      reviewButton.className = "image-crop-review";
+      reviewButton.type = "button";
+      reviewButton.textContent = "Preview crop";
+      reviewButton.addEventListener("click", () => reviewImageCrop(entry));
+      card.append(cropStatus, reviewButton);
+    } else if (entry.cropAnalysis === "ready" || entry.cropAnalysis === "error") {
+      const cropStatus = document.createElement("div");
+      cropStatus.className = "image-crop-status";
+      cropStatus.textContent = entry.cropAnalysis === "error"
+        ? "Could not analyze · original will be used"
+        : "No paper edges detected · original will be used";
+      card.append(cropStatus);
+    }
     imageList.append(card);
   });
 }
@@ -706,8 +984,15 @@ async function createPdf() {
     const shouldAutoCrop = autoCrop.checked;
     const shouldOptimize = optimizeSize.checked;
     const pages = [];
-    for (const { file, preview } of images.slice()) {
-      pages.push(await imageToPdfPage(file, shouldAutoCrop, shouldOptimize, !targetBytes, preview));
+    for (const entry of images.slice()) {
+      pages.push(await imageToPdfPage(
+        entry.file,
+        shouldAutoCrop && entry.cropAccepted,
+        shouldOptimize,
+        !targetBytes,
+        entry.preview,
+        entry.detectedCrop
+      ));
     }
 
     const blob = buildPdf(pages, pageSize);
@@ -741,11 +1026,9 @@ async function createPdf() {
   }
 }
 
-async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview) {
+async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview, selectedCrop) {
   const image = file.type === "image/jpeg" && preview?.complete && preview.naturalWidth ? preview : await loadImage(file);
-  const crop = shouldAutoCrop ? detectPaperCrop(image) : null;
-  const sourceX = crop?.x ?? 0;
-  const sourceY = crop?.y ?? 0;
+  const crop = shouldAutoCrop ? selectedCrop || await detectPaperCrop(image) : null;
   const sourceWidth = crop?.width ?? image.naturalWidth;
   const sourceHeight = crop?.height ?? image.naturalHeight;
 
@@ -776,8 +1059,8 @@ async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastC
   if (!context) throw new Error("Your browser could not process an image.");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight,
-    0, 0, sourceWidth, sourceHeight);
+  if (crop?.corners) drawRectifiedPaper(context, image, crop, sourceWidth, sourceHeight);
+  else context.drawImage(image, 0, 0, sourceWidth, sourceHeight);
 
   if (fastCompression) {
     const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
@@ -949,7 +1232,8 @@ function stripJpegMetadata(bytes) {
   return outputLength > 2 ? output : bytes;
 }
 
-function detectPaperCrop(image) {
+async function detectPaperCrop(image) {
+  const { findLargestPaperRegion, fitPaperQuadrilateral } = await import("./document-crop-core.mjs");
   const maxDimension = 640;
   const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
   const width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -965,9 +1249,6 @@ function detectPaperCrop(image) {
 
   const total = width * height;
   const isPaper = new Uint8Array(total);
-  const cornerWidth = Math.max(1, Math.floor(width * 0.08));
-  const cornerHeight = Math.max(1, Math.floor(height * 0.08));
-  const cornerPaper = [0, 0, 0, 0];
   let paperPixels = 0;
 
   for (let y = 0; y < height; y += 1) {
@@ -982,107 +1263,53 @@ function detectPaperCrop(image) {
         ? 0
         : (Math.max(red, green, blue) - Math.min(red, green, blue))
           / Math.max(red, green, blue);
-      const paper = pixels[pixel + 3] > 0 && brightness >= 155 && saturation <= 0.36;
+      const paper = pixels[pixel + 3] > 0 && brightness >= 115 && saturation <= 0.42;
 
       if (!paper) continue;
       isPaper[index] = 1;
       paperPixels += 1;
-
-      if (y < cornerHeight) {
-        if (x < cornerWidth) cornerPaper[0] += 1;
-        if (x >= width - cornerWidth) cornerPaper[1] += 1;
-      } else if (y >= height - cornerHeight) {
-        if (x < cornerWidth) cornerPaper[2] += 1;
-        if (x >= width - cornerWidth) cornerPaper[3] += 1;
-      }
     }
   }
 
   if (paperPixels / total > 0.95) return null;
-  const paperCorners = cornerPaper.filter((count) =>
-    count / (cornerWidth * cornerHeight) > 0.55).length;
-  if (paperCorners >= 3) return null;
 
-  const visited = new Uint8Array(total);
-  const queue = new Int32Array(total);
-  let largestCount = 0;
-  const components = [];
-
-  for (let start = 0; start < total; start += 1) {
-    if (!isPaper[start] || visited[start]) continue;
-
-    let head = 0;
-    let tail = 0;
-    let minX = width;
-    let minY = height;
-    let maxX = 0;
-    let maxY = 0;
-    queue[tail++] = start;
-    visited[start] = 1;
-
-    while (head < tail) {
-      const point = queue[head++];
-      const x = point % width;
-      const y = Math.floor(point / width);
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-
-      if (x > 0 && isPaper[point - 1] && !visited[point - 1]) {
-        visited[point - 1] = 1;
-        queue[tail++] = point - 1;
-      }
-      if (x + 1 < width && isPaper[point + 1] && !visited[point + 1]) {
-        visited[point + 1] = 1;
-        queue[tail++] = point + 1;
-      }
-      if (y > 0 && isPaper[point - width] && !visited[point - width]) {
-        visited[point - width] = 1;
-        queue[tail++] = point - width;
-      }
-      if (y + 1 < height && isPaper[point + width] && !visited[point + width]) {
-        visited[point + width] = 1;
-        queue[tail++] = point + width;
-      }
-    }
-
-    if (tail > largestCount) largestCount = tail;
-    components.push({ count: tail, minX, minY, maxX, maxY });
-  }
-
-  if (largestCount / total < 0.12) return null;
-  const minimumComponent = Math.max(64, largestCount * 0.03, total * 0.002);
-  const bounds = { minX: width, minY: height, maxX: 0, maxY: 0 };
-  let paperArea = 0;
-  for (const component of components) {
-    if (component.count < minimumComponent) continue;
-    bounds.minX = Math.min(bounds.minX, component.minX);
-    bounds.minY = Math.min(bounds.minY, component.minY);
-    bounds.maxX = Math.max(bounds.maxX, component.maxX);
-    bounds.maxY = Math.max(bounds.maxY, component.maxY);
-    paperArea += component.count;
-  }
+  const region = findLargestPaperRegion(isPaper, width, height);
+  if (!region || region.count / total < 0.12) return null;
+  const bounds = region;
   const boxWidth = bounds.maxX - bounds.minX + 1;
   const boxHeight = bounds.maxY - bounds.minY + 1;
   if (boxWidth / width < 0.3 || boxHeight / height < 0.3
-    || paperArea / (boxWidth * boxHeight) < 0.35) {
+    || region.count / (boxWidth * boxHeight) < 0.35) {
     return null;
   }
 
-  const margin = Math.max(2, Math.round(Math.min(width, height) * 0.012));
-  const left = Math.max(0, bounds.minX - margin);
-  const top = Math.max(0, bounds.minY - margin);
-  const right = Math.min(width, bounds.maxX + margin + 1);
-  const bottom = Math.min(height, bounds.maxY + margin + 1);
+  const orderedCorners = fitPaperQuadrilateral(region.extremePoints, width, height);
+  if (!orderedCorners) return null;
+
+  const center = orderedCorners.reduce((point, corner) => ({
+    x: point.x + corner.x / 4,
+    y: point.y + corner.y / 4
+  }), { x: 0, y: 0 });
+  const margin = Math.max(1, Math.round(Math.min(width, height) * 0.004));
+  const fullResolutionCorners = orderedCorners.map((corner) => {
+    const dx = corner.x - center.x;
+    const dy = corner.y - center.y;
+    const length = Math.hypot(dx, dy) || 1;
+    return {
+      x: Math.max(0, Math.min(image.naturalWidth - 1, Math.round((corner.x + dx / length * margin) / scale))),
+      y: Math.max(0, Math.min(image.naturalHeight - 1, Math.round((corner.y + dy / length * margin) / scale)))
+    };
+  });
+  const [topLeft, topRight, bottomRight, bottomLeft] = fullResolutionCorners;
+  const topLength = Math.hypot(topRight.x - topLeft.x, topRight.y - topLeft.y);
+  const bottomLength = Math.hypot(bottomRight.x - bottomLeft.x, bottomRight.y - bottomLeft.y);
+  const leftLength = Math.hypot(bottomLeft.x - topLeft.x, bottomLeft.y - topLeft.y);
+  const rightLength = Math.hypot(bottomRight.x - topRight.x, bottomRight.y - topRight.y);
 
   return {
-    x: Math.round(left / scale),
-    y: Math.round(top / scale),
-    width: Math.min(image.naturalWidth - Math.round(left / scale),
-      Math.round((right - left) / scale)),
-    height: Math.min(image.naturalHeight - Math.round(top / scale),
-      Math.round((bottom - top) / scale))
+    corners: fullResolutionCorners,
+    width: Math.max(1, Math.round((topLength + bottomLength) / 2)),
+    height: Math.max(1, Math.round((leftLength + rightLength) / 2))
   };
 }
 
@@ -2085,57 +2312,18 @@ async function loadPdfJs() {
   return pdfJsPromise;
 }
 
-function extractPdfLines(items, styles = {}) {
-  const textItems = items
-    .filter((item) => typeof item.str === "string" && item.str.trim())
-    .map((item) => {
-      const fontSize = Math.hypot(item.transform[2], item.transform[3]) || item.height || 11;
-      return {
-        text: item.str,
-        x: item.transform[4],
-        y: item.transform[5],
-        width: Number.isFinite(item.width) ? item.width : item.str.length * fontSize * 0.5,
-        fontSize,
-        fontFamily: styles[item.fontName]?.fontFamily
-      };
-    })
-    .sort((left, right) => right.y - left.y || left.x - right.x);
-
-  const lines = [];
-  for (const item of textItems) {
-    const previous = lines[lines.length - 1];
-    const baselineTolerance = Math.max(2, Math.min(5, item.fontSize * 0.35));
-    if (!previous || Math.abs(previous.y - item.y) > baselineTolerance) {
-      lines.push({
-        text: item.text,
-        y: item.y,
-        endX: item.x + item.width,
-        fontSize: item.fontSize,
-        fontFamily: item.fontFamily
-      });
-      continue;
-    }
-
-    if (item.x - previous.endX > item.fontSize * 0.18
-      && !previous.text.endsWith(" ") && !item.text.startsWith(" ")) {
-      previous.text += " ";
-    }
-    previous.text += item.text;
-    previous.endX = Math.max(previous.endX, item.x + item.width);
-    previous.fontSize = Math.max(previous.fontSize, item.fontSize);
-    previous.fontFamily ||= item.fontFamily;
-  }
-  return lines.filter((line) => line.text.trim());
-}
-
 async function buildPdfPreview(pdfDocument, mode) {
+  const { extractPdfLines, fitPdfPageToWord } = await import("./pdf-to-word-core.mjs");
   let pages = 0;
   let skipped = 0;
   let scanned = 0;
   for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
     pdfStatus.textContent = `${mode === "editable" ? "Extracting" : "Rendering"} page ${pageNumber} of ${pdfDocument.numPages}…`;
     const page = await pdfDocument.getPage(pageNumber);
-    const landscape = page.view[2] - page.view[0] > page.view[3] - page.view[1];
+    const pageWidth = page.view[2] - page.view[0];
+    const pageHeight = page.view[3] - page.view[1];
+    const pageLayout = fitPdfPageToWord(pageWidth, pageHeight);
+    const landscape = pageLayout.landscape;
     const pageElement = document.createElement("div");
     pageElement.className = "document-page";
     pageElement.contentEditable = "true";
@@ -2219,10 +2407,25 @@ async function buildPdfPreview(pdfDocument, mode) {
         scanned += 1;
         continue;
       }
-      lines.forEach((line) => {
+      pageElement.dataset.pdfLines = "true";
+      lines.forEach((line, index) => {
         const paragraph = document.createElement("p");
         paragraph.textContent = line.text;
-        paragraph.style.fontSize = `${Math.max(9, Math.min(36, line.fontSize * 1.15))}px`;
+        const fontSize = Math.max(1, Math.min(72, line.fontSize * pageLayout.scale));
+        const lineWidth = Math.max(0, line.endX - line.x) * pageLayout.scale;
+        const maxIndent = Math.max(0, pageLayout.contentWidth - lineWidth);
+        const leftIndent = Math.min(maxIndent, Math.max(0, line.x - page.view[0]) * pageLayout.scale);
+        const lineGap = index === 0
+          ? 0
+          : Math.max(0, lines[index - 1].y - line.y - lines[index - 1].fontSize * 1.2)
+            * pageLayout.scale;
+        paragraph.dataset.pdfLine = "true";
+        paragraph.dataset.pdfFontSize = String(fontSize);
+        paragraph.dataset.pdfIndent = String(leftIndent);
+        paragraph.dataset.pdfBefore = String(lineGap);
+        paragraph.style.fontSize = `${fontSize * 4 / 3}px`;
+        paragraph.style.marginLeft = `${Math.min(100, leftIndent / pageLayout.contentWidth * 100)}%`;
+        if (lineGap) paragraph.style.marginTop = `${lineGap * 4 / 3}px`;
         if (line.fontFamily) paragraph.style.fontFamily = `"${line.fontFamily.replace(/["\\]/g, "")}"`;
         pageElement.append(paragraph);
       });
@@ -2297,12 +2500,15 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
     }
 
     const isHeading = /^H[1-6]$/.test(tag);
+    const pdfFontSize = Number.parseFloat(node.dataset?.pdfFontSize ?? "");
     const importedFontSize = Number.parseFloat(node.style?.fontSize ?? "");
     const fontSize = isHeading
       ? Math.max(26, 40 - Number(tag[1]) * 3)
-      : Number.isFinite(importedFontSize)
-        ? Math.max(12, Math.min(72, Math.round(importedFontSize * 1.5)))
-        : undefined;
+      : Number.isFinite(pdfFontSize)
+        ? Math.max(1, Math.min(72, Math.round(pdfFontSize * 2) / 2))
+        : Number.isFinite(importedFontSize)
+          ? Math.max(12, Math.min(72, Math.round(importedFontSize * 1.5)))
+          : undefined;
     const runs = await createDocxRuns(node.childNodes, {
       fontSize,
       font: docxFontFamily(node),
@@ -2313,7 +2519,8 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
     const paragraphOptions = {
       children: runs,
       spacing: {
-        after: isHeading ? 120 : 80,
+        after: node.dataset?.pdfLine === "true" ? 0 : isHeading ? 120 : 80,
+        ...(node.dataset?.pdfLine === "true" ? { before: Math.round(Number(node.dataset.pdfBefore) * 20) } : {}),
         ...(Number.isFinite(lineSpacing) ? { line: Math.round(lineSpacing * 240), lineRule: window.docx.LineRuleType.AUTO } : {})
       },
       ...(tag === "LI" && node.closest("ol")
@@ -2321,12 +2528,17 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
         : tag === "LI" ? { bullet: { indent: 360 } } : {})
     };
     const indent = {};
-    for (const [cssProperty, docxProperty] of [
-      ["marginLeft", "left"],
-      ["marginRight", "right"]
-    ]) {
-      const value = Number.parseFloat(node.style?.[cssProperty] ?? "");
-      if (Number.isFinite(value)) indent[docxProperty] = Math.round(value * 15);
+    const pdfIndent = Number.parseFloat(node.dataset?.pdfIndent ?? "");
+    if (Number.isFinite(pdfIndent)) {
+      indent.left = Math.round(pdfIndent * 20);
+    } else {
+      for (const [cssProperty, docxProperty] of [
+        ["marginLeft", "left"],
+        ["marginRight", "right"]
+      ]) {
+        const value = Number.parseFloat(node.style?.[cssProperty] ?? "");
+        if (Number.isFinite(value)) indent[docxProperty] = Math.round(value * 15);
+      }
     }
     const firstLineIndent = Number.parseFloat(node.style?.textIndent ?? "");
     if (Number.isFinite(firstLineIndent)) {

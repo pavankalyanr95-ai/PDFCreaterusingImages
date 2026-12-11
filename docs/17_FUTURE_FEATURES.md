@@ -4,10 +4,11 @@ Entries below are proposals unless a row explicitly identifies a related capabil
 
 | Proposed feature(s) | Priority / complexity | Dependencies and infrastructure | Approach, compatibility impact and tests |
 |---|---|---|---|
+| Developer Studio source/JSON tools | Implemented locally; expanded analysis P2 / M | Browser Text/File APIs and pure JavaScript parsers | Source-code metrics and JSON parse/format/compare are implemented without uploads. Add language-aware linting and structural AST analysis later; test malformed files, large inputs and deep comparison limits. |
 | Image cropping/rotation, enhancement, compression, page sizes/margins | P1 / M | Browser Canvas or reviewed image library; optional server Pillow | Add modular local transforms before PDF composition; protect original quality/current presets. Test orientation, alpha, large-image limits, dimensions and output. |
 | Additional image formats; format conversion | P2 / M | Browser decoders or Pillow worker extensions | Explicit format allowlist and signature validation; test MIME/magic, color profiles, errors and output. |
 | Background removal | P3 / XL | Model/runtime or vetted external service; GPU/CPU/storage/privacy decision | Separate opt-in feature; never upload without consent. Test quality, privacy, memory and unsupported devices. |
-| Automatic document boundary detection | P2 / L | CV library/model; likely browser or worker compute | Keep manual crop fallback; test skew, shadows, diverse lighting and non-document images. |
+| Advanced document boundary detection | P2 / L | Browser CV or reviewed local library | Four-corner detection, perspective correction, and three-corner completion are implemented. Improve handling of occlusion, shadows, diverse lighting and non-document images. |
 | Searchable PDF generation using OCR | P1 / L | OCR engine and PDF text-layer composition | Preserve original raster while adding aligned text layer; test searchable/selectable text, coordinates, language and accessibility. |
 | PDF merge, split, rotate, organize/reorder, extract/remove pages | P1 / M | Existing browser PDF stack or reviewed PDF library | Extend local PDF tools first; test page order, metadata, encrypted/malformed PDFs and large files. |
 | PDF compression, repair, image extraction | P2 / L | PDF library and resource limits | Compression exists in browser tools; add repair/image extraction with bounded parsing. Preserve originals and report fidelity; test corrupted input, size, content and output validation. |

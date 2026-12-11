@@ -16,7 +16,8 @@
     ["PDF Studio", "Edit, merge and organize pages", "index.html#tab-pdf-tools"],
     ["Image Studio", "Build a PDF from photos", "index.html#tab-images"],
     ["OCR Studio", "Recognize text in scans", "#conversions/ocr-text"],
-    ...["AI Studio", "Data Studio", "Developer Studio", "Automation Studio"].map((name) => [name, "Planned"])
+    ["Developer Studio", "Parse source code and compare JSON", "index.html#tab-code-tools"],
+    ...["AI Studio", "Data Studio", "Automation Studio"].map((name) => [name, "Planned"])
   ];
   const authModes = {
     login: ["Sign in", "Open your personal workspace.", "Sign in"],
