@@ -1,17 +1,20 @@
 import {
   detectFontFormat,
-  FONT_CATALOG,
+  COMPLETE_FONT_CATALOG,
   FONT_CATEGORIES,
   FONT_LANGUAGES,
   getFontWeight,
+  findGoogleFont,
+  nearestGoogleFontWeight,
   matchesUnicodeRange,
+  normalizeFontFamilyName,
   MAX_FONT_FILE_BYTES,
   MAX_FONT_STORAGE_BYTES,
   requiresComplexShaping
 } from "./font-manager-core.mjs";
 
 const DATABASE_NAME = "kai-studio-fonts";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const FONT_STORE = "fonts";
 const GOOGLE_CSS = "https://fonts.googleapis.com/css2";
 const FONTKIT_URL = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js";
@@ -31,9 +34,12 @@ for (const root of ROOTS) renderFontManager(root);
 window.KaiFontManager = Object.freeze({
   getSettings,
   loadFontForText,
+  loadSourceFonts,
   preparePdfFont,
   restoreSelection,
-  fontCatalog: FONT_CATALOG
+  resolveFontFamily: (family) => findGoogleFont(family)?.family,
+  fontCatalog: COMPLETE_FONT_CATALOG,
+  googleFontCatalogCount: COMPLETE_FONT_CATALOG.filter((font) => font.source === "google").length
 });
 window.dispatchEvent(new Event("kai:font-manager-ready"));
 
@@ -168,6 +174,7 @@ function renderFontManager(root) {
   language.addEventListener("change", () => void refreshFontOptions());
   root.querySelector("[data-font-family]").addEventListener("change", () => {
     const entry = getCatalogEntry(root.querySelector("[data-font-family]").value);
+    updateWeightOptions(root, entry);
     if (entry?.source === "upload") {
       root.querySelector("[data-font-weight]").value = String(entry.weight);
       root.querySelector("[data-font-italic]").checked = entry.style === "italic" || entry.italic === true;
@@ -198,7 +205,7 @@ function renderFontManager(root) {
 function getCatalogEntry(value) {
   const [source, ...parts] = value.split(":");
   const family = parts.join(":");
-  return [...FONT_CATALOG, ...(window.__kaiUploadedFonts ?? [])]
+  return [...COMPLETE_FONT_CATALOG, ...(window.__kaiUploadedFonts ?? [])]
     .find((entry) => entry.source === source && (entry.id ? entry.id === family : entry.family === family));
 }
 
@@ -233,7 +240,7 @@ async function refreshFontOptions() {
     } catch (error) {
       setNotice(root, error.message, "warning");
     }
-    const families = [...FONT_CATALOG, ...window.__kaiUploadedFonts]
+    const families = [...COMPLETE_FONT_CATALOG, ...window.__kaiUploadedFonts]
       .filter((font) => (!selectedCategory || font.category === selectedCategory)
         && (!selectedLanguage || font.languages.includes(selectedLanguage))
         && (!search || font.family.toLowerCase().includes(search)))
@@ -246,19 +253,30 @@ async function refreshFontOptions() {
     }));
     if ([...select.options].some((option) => option.value === priorValue)) select.value = priorValue;
     else if (select.options.length) select.selectedIndex = 0;
+    updateWeightOptions(root, getCatalogEntry(select.value));
     const recent = root.querySelector("[data-font-recent]");
     const recentOptions = readStoredList("kai-font-recent")
-      .filter((value) => [...FONT_CATALOG, ...window.__kaiUploadedFonts].some((font) => fontKey(font) === value));
+      .filter((value) => [...COMPLETE_FONT_CATALOG, ...window.__kaiUploadedFonts].some((font) => fontKey(font) === value));
     recent.replaceChildren(new Option("Choose a recent font", ""), ...recentOptions.map((value) => {
       const entry = getCatalogEntry(value);
       return new Option(entry?.family ?? value, value);
     }));
     updateFontSummary(root);
+    const googleCount = window.KaiFontManager?.googleFontCatalogCount ?? 1961;
+    setNotice(root, `${googleCount.toLocaleString()} Google Font families available. Fonts load on demand; document text is never sent to Google.`, "success");
   }
 }
 
 function fontKey(font) {
   return `${font.source}:${font.id ? font.id : font.family}`;
+}
+
+function updateWeightOptions(root, entry) {
+  const select = root.querySelector("[data-font-weight]");
+  const supported = entry?.weights?.length ? entry.weights : [100, 200, 300, 400, 500, 600, 700, 800, 900];
+  const priorWeight = Number(select.value) || 400;
+  select.replaceChildren(...supported.map((weight) => new Option(String(weight), String(weight))));
+  select.value = String(nearestGoogleFontWeight(entry, priorWeight));
 }
 
 function recordFontChange(root, target) {
@@ -511,6 +529,70 @@ async function loadFontForText(settings, text) {
   const request = fetchGoogleFontFaces(settings, text).finally(() => googleRequests.delete(cacheKey));
   googleRequests.set(cacheKey, request);
   return request;
+}
+
+async function loadSourceFonts(editor, embeddedFamilies = []) {
+  if (!editor) return { loaded: [], unmatched: [], failed: [] };
+  const excluded = new Set(embeddedFamilies.map(normalizeFontFamilyName));
+  const sources = new Map();
+  for (const element of editor.querySelectorAll("[data-kai-font-family], [style*='font-family']")) {
+    const familyName = element.dataset.kaiFontFamily || element.style.fontFamily;
+    const entry = findGoogleFont(familyName);
+    if (!entry || excluded.has(normalizeFontFamilyName(entry.family))) continue;
+    const text = element.textContent?.trim();
+    if (!text) continue;
+    const existing = sources.get(entry.family);
+    const computed = getComputedStyle(element);
+    const weight = Math.min(1000, Math.max(100, Number.parseInt(computed.fontWeight, 10) || 400));
+    const italic = computed.fontStyle === "italic" || computed.fontStyle === "oblique";
+    const variant = { weight, italic };
+    const variants = existing?.variants ?? new Map();
+    variants.set(`${weight}:${italic}`, variant);
+    sources.set(entry.family, {
+      entry,
+      text: `${existing?.text ?? ""}\n${text}`.slice(0, 20000),
+      variants
+    });
+  }
+  const matched = [...sources.values()];
+  const loaded = [];
+  const failed = [];
+  for (const source of matched.slice(0, 16)) {
+    let familyLoaded = false;
+    for (const variant of [...source.variants.values()].slice(0, 8)) {
+      const italic = variant.italic && source.entry.italicWeights?.length > 0;
+      const settings = {
+        source: "google",
+        family: source.entry.family,
+        weight: nearestGoogleFontWeight(source.entry, variant.weight, italic),
+        italic
+      };
+      try {
+        await loadFontForText(settings, source.text);
+        familyLoaded = true;
+      } catch (error) {
+        failed.push({ family: source.entry.family, message: error.message });
+      }
+    }
+    if (familyLoaded) loaded.push(source.entry.family);
+  }
+  const notice = editor.closest("[data-font-manager]")?.querySelector("[data-font-notice]");
+  if (notice && (loaded.length || failed.length || matched.length > 16)) {
+    const summary = loaded.length
+      ? `Automatically recognized and loaded ${loaded.length} Google Font${loaded.length === 1 ? "" : "s"}: ${loaded.join(", ")}.`
+      : "No matching Google Fonts could be loaded; source family names were retained.";
+    const skipped = matched.length > 16 ? ` ${matched.length - 16} additional font families were left as document fallbacks.` : "";
+    const errors = failed.length ? ` ${failed.length} font download${failed.length === 1 ? " failed" : "s"}; check your connection.` : "";
+    notice.textContent = `${summary}${skipped}${errors}`;
+    notice.dataset.state = failed.length || matched.length > 16 ? "warning" : "success";
+  }
+  return {
+    loaded,
+    unmatched: [...new Set([...editor.querySelectorAll("[data-kai-font-family], [style*='font-family']")]
+      .map((element) => element.dataset.kaiFontFamily || element.style.fontFamily)
+      .filter((family) => family && !findGoogleFont(family)))],
+    failed
+  };
 }
 
 async function fetchGoogleFontFaces(settings, text) {
