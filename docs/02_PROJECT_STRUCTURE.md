@@ -22,6 +22,7 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── app.js                     # Browser tools orchestration
 ├── font-manager.js            # Browser font catalog, local storage and export integration
 ├── font-manager-core.mjs      # Font metadata, signature and script-range helpers
+├── google-font-catalog.mjs    # Bundled metadata for all 1,961 Google Font families
 ├── studio.js                  # Workspace/auth UI and API client
 ├── styles.css                 # Main tools layout and visual states
 ├── studio.css                 # Workspace/auth styling and themes

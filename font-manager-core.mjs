@@ -1,3 +1,5 @@
+import { GOOGLE_FONT_CATALOG } from "./google-font-catalog.mjs";
+
 export const MAX_FONT_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_FONT_STORAGE_BYTES = 20 * 1024 * 1024;
 
@@ -43,6 +45,79 @@ export const FONT_CATALOG = [
   { family: "Great Vibes", category: "Calligraphy", languages: ["English"], source: "google" },
   { family: "Oswald", category: "Display", languages: ["English"], source: "google" },
   { family: "Nunito", category: "Sans Serif", languages: ["English"], source: "google" }
+];
+
+const knownGoogleFontFamilies = new Map(
+  GOOGLE_FONT_CATALOG.map((font) => [normalizeFontFamilyName(font.family), font])
+);
+
+export function normalizeFontFamilyName(value = "") {
+  const firstFamily = String(value).split(",")[0].trim().replace(/^["']|["']$/g, "");
+  const withoutSubset = firstFamily.replace(/^[A-Z]{6}\+/i, "");
+  const withoutStyle = withoutSubset.replace(/[-\s](?:regular|normal|book|medium|semibold|demibold|bold|extrabold|black|heavy|thin|light|italic|oblique)$/i, "");
+  return withoutStyle.normalize("NFKC").toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+export function findGoogleFont(familyName) {
+  return knownGoogleFontFamilies.get(normalizeFontFamilyName(familyName));
+}
+
+export function nearestGoogleFontWeight(font, weight = 400, italic = false) {
+  const available = italic && font?.italicWeights?.length
+    ? font.italicWeights
+    : font?.weights;
+  if (!available?.length) return weight;
+  return available.reduce((nearest, current) =>
+    Math.abs(current - weight) < Math.abs(nearest - weight) ? current : nearest
+  );
+}
+
+const GOOGLE_SUBSET_LANGUAGES = Object.freeze({
+  arabic: ["Arabic", "Urdu"],
+  armenian: ["Armenian"],
+  bengali: ["Bengali"],
+  "chinese-hongkong": ["Chinese"],
+  "chinese-simplified": ["Chinese"],
+  "chinese-traditional": ["Chinese"],
+  devanagari: ["Hindi"],
+  georgian: ["Georgian"],
+  gujarati: ["Gujarati"],
+  gurmukhi: ["Punjabi"],
+  hebrew: ["Hebrew"],
+  japanese: ["Japanese"],
+  kannada: ["Kannada"],
+  khmer: ["Khmer"],
+  lao: ["Lao"],
+  latin: ["English"],
+  malayalam: ["Malayalam"],
+  oriya: ["Odia"],
+  sinhala: ["Sinhala"],
+  tamil: ["Tamil"],
+  telugu: ["Telugu"],
+  thai: ["Thai"]
+});
+
+const curatedGoogleFonts = new Map(FONT_CATALOG
+  .filter((font) => font.source === "google")
+  .map((font) => [font.family.toLowerCase(), font]));
+
+export const COMPLETE_FONT_CATALOG = [
+  ...FONT_CATALOG.filter((font) => font.source === "system"),
+  ...GOOGLE_FONT_CATALOG.map((font) => {
+    const curated = curatedGoogleFonts.get(font.family.toLowerCase());
+    return {
+      ...font,
+      ...curated,
+      source: "google",
+      subsets: font.subsets,
+      weights: font.weights,
+      italicWeights: font.italicWeights,
+      languages: [...new Set([
+        ...(curated?.languages ?? []),
+        ...font.subsets.flatMap((subset) => GOOGLE_SUBSET_LANGUAGES[subset] ?? [])
+      ])]
+    };
+  })
 ];
 
 export const FONT_CATEGORIES = [

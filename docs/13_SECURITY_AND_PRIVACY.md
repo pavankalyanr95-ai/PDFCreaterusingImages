@@ -24,7 +24,7 @@ The Cloudflare static build applies first-party script policies on the workspace
 - `TRUST_PROXY=true` assumes one trusted reverse proxy. Restrict network ingress and configure correctly; never trust arbitrary client forwarding headers.
 - No explicit CORS middleware is present; same-origin API is the intended model. Do not expose permissive CORS.
 - Third-party CDN libraries receive network requests and browser metadata; users should understand this privacy implication.
-- Google Fonts requests contain the selected family/style and requested font subsets, not the document text. Custom font files remain in browser IndexedDB; their licenses and embedding rights are not verified.
+- Google Fonts requests contain a selected or automatically matched family/style and requested font subsets, not the document text. Custom font files remain in browser IndexedDB; their licenses and embedding rights are not verified.
 - Dependency vulnerability scanning is not configured in the checked-in workflow. CI checks/tests/builds but does not deploy/scan.
 
 ## Secret hygiene

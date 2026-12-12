@@ -15,7 +15,7 @@ textToWordButton.addEventListener("click", async () => {
     const title = safePdfOutputName(settings.title.replace(/\.docx$/i, ""), "my-document");
     const wordDocument = createTextWordDocument(docx, settings, title);
     const filename = `${title}.docx`;
-    downloadBlob(await docx.Packer.toBlob(wordDocument), filename);
+    downloadBlob(await docx.Packer.toBlob(wordDocument), filename, document.querySelector("#text-converter-status"));
     const fontNote = settings.font.source === "system"
       ? ""
       : ` Font "${settings.font.family}" is referenced by name and may need to be installed on the device opening the file.`;
