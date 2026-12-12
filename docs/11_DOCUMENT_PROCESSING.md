@@ -8,6 +8,10 @@ The browser workflow is deliberately local: selected files are handled in browse
 
 The homepage displays the available conversion, editing, PDF utility, text/voice and JSON workspaces as selectable cards. Choosing a card opens that feature; the **All tools** header button returns to the homepage. Word-to-Word accepts `.docx` files, previews editable content, then validates the exported Office package before downloading it with the DOCX media type. Word-to-PDF remains a separate print-to-PDF workflow.
 
+The PDF utilities workspace has its own feature menu. Each operation opens a focused tool view. Additional local tools render PDF pages to JPG or PowerPoint, collect selectable text into Excel/Markdown, export basic slide/cell text to PDF, sign pages, add page numbers, crop, compare selectable text, run English OCR, repair readable pages as images, unlock with a user-supplied password by rendering to images, and run a sequence of local PDF workflow steps. These advanced conversions enforce 100 MB per-file and 100-page PDF limits. PptxGenJS, SheetJS, JSZip, PDF.js and PDF-lib are loaded from their existing/on-demand CDN endpoints; internet access is required for those libraries. Conversions have fidelity limits stated in their UI; image reconstruction drops text selection and forms. HTML input is sanitized and previewed in a script-disabled sandbox before browser print-to-PDF.
+
+AI summary and translation are not available until on-device models can be supplied. The application does not send documents to an external AI/translation provider. PDF/A conversion is likewise not claimed: this browser workflow does not embed and validate the archival profile and color/font requirements needed for compliance.
+
 ## Account-backed server job flow
 
 1. `POST /api/files` accepts raw PDF/JPEG/PNG bytes with a URL-encoded name. `validateUpload()` in `backend/processing.mjs` decodes/NFC-normalizes the name, rejects path/control characters, checks non-empty/16 MiB bounds and validates MIME against magic bytes.

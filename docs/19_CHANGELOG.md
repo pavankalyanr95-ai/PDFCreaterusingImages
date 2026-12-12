@@ -1,5 +1,23 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Domain metadata and sitemap
+
+- Add canonical URLs and social sharing metadata for public pages on `kalstudio.win`.
+- Mark the account workspace as noindex and add an allowlisted sitemap for public informational pages.
+- Preserve the domain's Cloudflare-generated robots content signals.
+
+## 2026-12-12 — Expanded local PDF utilities
+
+- Add dedicated PDF utility entries for browser-local format conversion, page operations, OCR, comparison, signing, HTML print, image-based repair/unlock and multi-step workflows.
+- Add explicit capability limits for text/layout conversions and keep AI/translation unavailable without an on-device model; do not claim PDF/A compliance.
+- Allowlist and cache the new advanced PDF tool module and add focused routing/capability tests.
+
+## 2026-12-12 — Focused PDF utility workspaces
+
+- Add a dedicated PDF utility menu with a separate entry for each existing operation.
+- Show only the selected utility's controls and provide direct navigation back to the PDF utility menu.
+- Refresh cached asset versions and document the separate tool flows.
+
 ## 2026-12-12 — Make tool cards the homepage
 
 - Show feature cards immediately on homepage load instead of hiding them in a dialog.

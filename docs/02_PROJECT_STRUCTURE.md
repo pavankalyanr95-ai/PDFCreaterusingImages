@@ -27,6 +27,7 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── studio.css                 # Workspace/auth styling and themes
 ├── theme.js                   # Shared light/dark preference
 ├── pdf-tools.js               # PDF operations UI
+├── pdf-advanced-tools.js      # Additional local PDF conversions and workflow
 ├── pdf-preview-editor.js      # PDF preview/edit integration
 ├── text-converter.js
 ├── text-to-word.js
