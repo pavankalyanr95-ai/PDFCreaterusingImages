@@ -6,6 +6,8 @@ The browser app is served from `index.html`; `app.js` connects controls and coor
 
 The browser workflow is deliberately local: selected files are handled in browser memory/object URLs; preview edits remain in the page; outputs are downloaded or passed to the browser print dialog. CDN availability and document-specific fidelity are limitations. Do not describe PDF-to-Word as exact layout preservation: editable extraction and visual page-image modes have different tradeoffs.
 
+The homepage's **All tools** dialog links to the existing conversion, editing, PDF utility, text/voice and JSON workspaces. Word-to-Word accepts `.docx` files, previews editable content, then validates the exported Office package before downloading it with the DOCX media type. Word-to-PDF remains a separate print-to-PDF workflow.
+
 ## Account-backed server job flow
 
 1. `POST /api/files` accepts raw PDF/JPEG/PNG bytes with a URL-encoded name. `validateUpload()` in `backend/processing.mjs` decodes/NFC-normalizes the name, rejects path/control characters, checks non-empty/16 MiB bounds and validates MIME against magic bytes.

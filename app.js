@@ -32,6 +32,10 @@ const imageCropResetEdges = document.querySelector("#image-crop-reset-edges");
 const imageCropApply = document.querySelector("#image-crop-apply");
 const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
 const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
+const allToolsDialog = document.querySelector("#all-tools-dialog");
+const allToolsOpenButton = document.querySelector("#all-tools-open");
+const allToolsCloseButton = document.querySelector("#all-tools-close");
+const allToolsCards = Array.from(document.querySelectorAll("[data-open-tool]"));
 const wordInput = document.querySelector("#word-input");
 const wordFileName = document.querySelector("#word-file-name");
 const wordConvertButton = document.querySelector("#word-convert-button");
@@ -91,6 +95,20 @@ toolTabs.forEach((tab, index) => {
     const next = toolTabs[(index + direction + toolTabs.length) % toolTabs.length];
     selectTool(next);
     next.focus();
+  });
+});
+allToolsOpenButton.addEventListener("click", () => allToolsDialog.showModal());
+allToolsCloseButton.addEventListener("click", () => allToolsDialog.close());
+allToolsDialog.addEventListener("click", (event) => {
+  if (event.target === allToolsDialog) allToolsDialog.close();
+});
+allToolsCards.forEach((card) => {
+  card.addEventListener("click", () => {
+    const tab = toolTabs.find((item) => item.id === card.dataset.openTool);
+    if (!tab) throw new Error(`Unknown tool selection: ${card.dataset.openTool}`);
+    selectTool(tab);
+    allToolsDialog.close();
+    tab.focus();
   });
 });
 chooseButton.addEventListener("click", openImagePicker);
@@ -2232,8 +2250,15 @@ async function convertWordToWord() {
     const documentFile = createDocxDocument(sections);
     const blob = await docx.Packer.toBlob(documentFile);
     const fontPreservedBlob = await preserveEmbeddedWordFonts(blob, file);
+    const JSZip = await loadDocumentLibrary("JSZip");
+    const packageContents = await JSZip.loadAsync(fontPreservedBlob);
+    if (!packageContents.file("word/document.xml")) {
+      throw new Error("The generated file is not a valid Word document. Please try again.");
+    }
     const outputName = `${file.name.replace(/\.docx$/i, "")}-edited.docx`;
-    downloadBlob(fontPreservedBlob, outputName);
+    downloadBlob(new Blob([fontPreservedBlob], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    }), outputName);
     wordWordStatus.classList.add("is-success");
     wordWordStatus.textContent = `Downloaded ${outputName} with your edits.`;
   } catch (error) {
