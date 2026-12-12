@@ -174,11 +174,11 @@ function renderFontManager(root) {
   language.addEventListener("change", () => void refreshFontOptions());
   root.querySelector("[data-font-family]").addEventListener("change", () => {
     const entry = getCatalogEntry(root.querySelector("[data-font-family]").value);
-    updateWeightOptions(root, entry);
     if (entry?.source === "upload") {
-      root.querySelector("[data-font-weight]").value = String(entry.weight);
       root.querySelector("[data-font-italic]").checked = entry.style === "italic" || entry.italic === true;
     }
+    updateWeightOptions(root, entry);
+    if (entry?.source === "upload") root.querySelector("[data-font-weight]").value = String(entry.weight);
     updateFontSummary(root);
     void announceSettings(root);
   });
@@ -187,6 +187,7 @@ function renderFontManager(root) {
     const family = root.querySelector("[data-font-family]");
     family.value = event.currentTarget.value;
     recordFontChange(root, family);
+    updateWeightOptions(root, getCatalogEntry(family.value));
     updateFontSummary(root);
     void announceSettings(root);
   });
@@ -195,6 +196,10 @@ function renderFontManager(root) {
   root.querySelector("[data-font-remove]").addEventListener("click", () => removeSelectedFont(root));
   root.querySelector("[data-font-upload]").addEventListener("change", (event) => addUploadedFont(root, event.currentTarget));
   root.querySelector("[data-font-sample]").addEventListener("input", () => void announceSettings(root));
+  root.querySelector("[data-font-italic]").addEventListener("change", () => {
+    const family = root.querySelector("[data-font-family]");
+    updateWeightOptions(root, getCatalogEntry(family.value));
+  });
   for (const control of root.querySelectorAll("[data-font-weight], [data-font-size], [data-font-color], [data-font-highlight], [data-font-letter-spacing], [data-font-line-spacing], [data-font-bold], [data-font-italic], [data-font-underline], [data-font-strike], [data-font-superscript], [data-font-subscript]")) {
     control.addEventListener("input", () => void announceSettings(root));
     control.addEventListener("change", () => void announceSettings(root));
@@ -273,10 +278,13 @@ function fontKey(font) {
 
 function updateWeightOptions(root, entry) {
   const select = root.querySelector("[data-font-weight]");
-  const supported = entry?.weights?.length ? entry.weights : [100, 200, 300, 400, 500, 600, 700, 800, 900];
+  const italic = root.querySelector("[data-font-italic]").checked;
+  const supported = italic && entry?.italicWeights?.length
+    ? entry.italicWeights
+    : entry?.weights?.length ? entry.weights : [100, 200, 300, 400, 500, 600, 700, 800, 900];
   const priorWeight = Number(select.value) || 400;
   select.replaceChildren(...supported.map((weight) => new Option(String(weight), String(weight))));
-  select.value = String(nearestGoogleFontWeight(entry, priorWeight));
+  select.value = String(nearestGoogleFontWeight(entry, priorWeight, italic));
 }
 
 function recordFontChange(root, target) {
