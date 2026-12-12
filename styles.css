@@ -332,6 +332,8 @@ h1 span {
 .pdf-advanced-files .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .pdf-advanced-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
 .pdf-advanced-settings > .pdf-output-name, .pdf-advanced-settings > .pdf-signature-actions { grid-column: 1 / -1; }
+.pdf-ai-output textarea { width: 100%; min-height: 220px; resize: vertical; padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 12px; line-height: 1.55; }
+.pdf-ai-output button { justify-self: end; }
 .pdf-advanced-settings > .pdf-workflow-step { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 11px; }
 .pdf-signature-canvas { display: block; width: min(100%, 560px); height: auto; border: 1px dashed var(--accent-border); border-radius: 8px; background: #fff; touch-action: none; }
 .pdf-signature-actions { display: flex; justify-content: flex-end; }

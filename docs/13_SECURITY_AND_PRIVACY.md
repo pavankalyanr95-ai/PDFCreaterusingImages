@@ -14,6 +14,8 @@
 
 The Cloudflare static build applies first-party script policies on the workspace, policy and guide pages. The main tools retain access to their conversion libraries, workers and on-device models. The homepage and guide expose a publisher identifier for verification. Their inert AdSense snippets cause no advertising request. The advertising preference defaults to blocked and honors browser Global Privacy Control. It grants no consent to Google. See the [AdSense release requirements](18_DEPLOYMENT_GUIDE.md#adsense-review-and-consent) before introducing ad serving.
 
+The PDF summarizer and translator download Transformers.js from jsDelivr and model weights from Hugging Face when first run. PDF text is extracted and inferred on-device; the application does not send that text to either host. Model files may consume hundreds of megabytes in browser storage and remain subject to browser storage eviction. Users should avoid this optional feature on shared devices if retaining cached model files is undesirable.
+
 ## Important limitations / improvement areas
 
 - CSP is not applied identically to every served page; browser libraries and OCR language data load from external CDN. Confirm CSP/SRI strategy without breaking dynamic imports/workers before tightening.

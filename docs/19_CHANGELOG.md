@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Configure local PDF AI
+
+- Add browser-local PDF summarization with a quantized DistilBART model and PDF translation with M2M100 for 37 selectable languages.
+- Extract selectable PDF text on-device, chunk within bounded model input, show first-use model download progress, and offer downloadable text results; scanned PDFs must use OCR first.
+- Disclose that model/runtime files download from jsDelivr and Hugging Face (about 300 MB / 650 MB on first use), while document text is never sent to those hosts.
+- Cache the AI helper in the app shell and add focused tests for chunking and model/language configuration.
+
 ## 2026-12-12 — Improve PDF tool reliability
 
 - Fix drawn-signature controls so adding or clearing a stroke immediately enables/disables PDF export correctly.

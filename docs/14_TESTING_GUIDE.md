@@ -8,7 +8,7 @@
 - `tests/identity.integration.test.mjs`: skipped unless `TEST_DATABASE_URL` is set; creates a unique test schema and tests registration/OTP, login, profile, CSRF/origin, OAuth state, admin, reset and deletion.
 - `tests/processing.test.mjs`: upload validation and real converter tests conditional on Pillow/OCR tools; PostgreSQL lifecycle test skipped unless `TEST_DATABASE_URL` exists.
 - `tests/adsense.test.mjs` builds into a temporary directory and checks public file selection, the exact seller record, inactive snippets, Express responses, the retained workspace CSP and the browser privacy preference.
-- `tests/pdf-tools-navigation.test.mjs` verifies every PDF utility has a separate route and checks the privacy/capability notices for AI, translation and PDF/A.
+- `tests/pdf-tools-navigation.test.mjs` verifies every PDF utility has a separate route and checks the local AI model wiring, privacy disclosures and PDF/A limitation. `tests/pdf-ai-core.test.mjs` verifies AI chunk bounds/content preservation and language/model configuration.
 
 ## Run unit tests
 
