@@ -16,6 +16,7 @@ export const publicAssets = [
   "app.js",
   "signature-account.js",
   "pdf-tools.js",
+  "pdf-advanced-tools.js",
   "pdf-preview-editor.js",
   "text-converter.js",
   "text-to-word.js",

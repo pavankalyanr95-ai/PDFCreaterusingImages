@@ -75,7 +75,26 @@ const pdfToolFeatures = {
   compress: { title: "Compress PDF", description: "Reduce PDF file size using best-effort image compression." },
   resize: { title: "Resize pages", description: "Resize PDF pages to a common paper size." },
   watermark: { title: "Add watermark", description: "Add a text watermark across the pages in your PDF." },
-  flatten: { title: "Flatten PDF", description: "Convert PDF pages to images. Choose a balance between size and image quality." }
+  flatten: { title: "Flatten PDF", description: "Convert PDF pages to images. Choose a balance between size and image quality." },
+  "pdf-to-pptx": { title: "PDF to PowerPoint", description: "Create a PowerPoint with one rendered slide per PDF page.", workspace: "extended" },
+  "pdf-to-excel": { title: "PDF to Excel", description: "Collect selectable PDF text into an Excel workbook, grouped by page.", workspace: "extended" },
+  "pptx-to-pdf": { title: "PowerPoint to PDF", description: "Export slide text to a PDF. Complex slide formatting and images may not be retained.", workspace: "extended" },
+  "xlsx-to-pdf": { title: "Excel to PDF", description: "Export worksheet values to a PDF. Spreadsheet styling and print layout may differ.", workspace: "extended" },
+  "pdf-to-jpg": { title: "PDF to JPG", description: "Render each PDF page as a JPG image and download them together.", workspace: "extended" },
+  sign: { title: "Sign PDF", description: "Draw a signature and place it on a page in your PDF.", workspace: "extended" },
+  "html-to-pdf": { title: "HTML to PDF", description: "Preview a local HTML document, then use your browser's print-to-PDF dialog.", workspace: "extended" },
+  unlock: { title: "Unlock PDF", description: "Enter the document password to create an unprotected visual copy. The output is flattened to page images.", workspace: "extended" },
+  pdfa: { title: "PDF to PDF/A", description: "A standards-compliant PDF/A conversion is not available in this browser app. No file is changed or uploaded.", workspace: "extended" },
+  repair: { title: "Repair PDF", description: "Rebuild pages that this browser can read as a new image-based PDF. Text and form fields are not retained.", workspace: "extended" },
+  "page-numbers": { title: "Add page numbers", description: "Add page numbers to a new copy of your PDF.", workspace: "extended" },
+  ocr: { title: "OCR PDF", description: "Recognize printed English on scanned pages and download the extracted text.", workspace: "extended" },
+  compare: { title: "Compare PDFs", description: "Compare selectable text page by page. Scanned images are not compared.", workspace: "extended" },
+  crop: { title: "Crop PDF", description: "Trim an equal margin from each page in a new PDF copy.", workspace: "extended" },
+  forms: { title: "PDF forms", description: "Open the PDF editor to fill supported interactive fields.", workspace: "transform" },
+  summarize: { title: "AI summarizer", description: "AI summarization is not configured. Your PDF stays on this device and is not sent to an AI service.", workspace: "extended" },
+  translate: { title: "Translate PDF", description: "PDF translation is not configured. Your PDF stays on this device and is not sent to a translation service.", workspace: "extended" },
+  markdown: { title: "PDF to Markdown", description: "Export selectable page text as a Markdown document.", workspace: "extended" },
+  workflow: { title: "Create a workflow", description: "Choose a sequence of local PDF operations to apply to one file.", workspace: "extended" }
 };
 
 pdfToolCards.forEach((card) => {
@@ -89,9 +108,9 @@ pdfToolBackButton.addEventListener("click", showPdfToolHome);
 function selectPdfTool(feature) {
   const details = pdfToolFeatures[feature];
   if (!details) throw new Error(`Unknown PDF utility: ${feature}`);
-  const workspace = feature === "merge" || feature === "split" ? feature
+  const workspace = details.workspace ?? (feature === "merge" || feature === "split" ? feature
     : ["reorder", "rotate", "remove", "extract"].includes(feature) ? "manage"
-      : "transform";
+      : "transform");
   pdfToolsHome.hidden = true;
   pdfToolDetail.hidden = false;
   pdfFeatureTitle.textContent = details.title;
@@ -106,10 +125,11 @@ function selectPdfTool(feature) {
     managePdfDescription.textContent = details.description;
   }
   if (workspace === "transform") {
-    pdfToPdfOperation.value = feature;
+    pdfToPdfOperation.value = feature === "forms" ? "edit" : feature;
     pdfToPdfDescription.textContent = details.description;
     updatePdfToPdfMode();
   }
+  window.dispatchEvent(new CustomEvent("kai:pdf-tool-selected", { detail: { feature } }));
   pdfFeatureTitle.focus();
 }
 

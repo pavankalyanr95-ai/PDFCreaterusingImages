@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Expanded local PDF utilities
+
+- Add dedicated PDF utility entries for browser-local format conversion, page operations, OCR, comparison, signing, HTML print, image-based repair/unlock and multi-step workflows.
+- Add explicit capability limits for text/layout conversions and keep AI/translation unavailable without an on-device model; do not claim PDF/A compliance.
+- Allowlist and cache the new advanced PDF tool module and add focused routing/capability tests.
+
 ## 2026-12-12 — Focused PDF utility workspaces
 
 - Add a dedicated PDF utility menu with a separate entry for each existing operation.
