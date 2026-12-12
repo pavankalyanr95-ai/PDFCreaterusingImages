@@ -492,7 +492,7 @@ h1 span {
 .image-crop-edge-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
 .image-crop-edge-outline { fill: rgba(224, 68, 68, .14); stroke: #e04444; stroke-width: 5; vector-effect: non-scaling-stroke; }
 .image-crop-edge-outline.invalid { fill: rgba(224, 68, 68, .28); stroke: #b42318; }
-.image-crop-edge-handle { fill: #fff; stroke: #d92d20; stroke-width: 4; vector-effect: non-scaling-stroke; cursor: grab; touch-action: none; }
+.image-crop-edge-handle { fill: #fff; stroke: #d92d20; stroke-width: 4; vector-effect: non-scaling-stroke; pointer-events: all; cursor: grab; touch-action: none; }
 .image-crop-edge-handle:active { cursor: grabbing; }
 .image-crop-edge-handle:focus { outline: none; stroke: #5946d2; stroke-width: 7; }
 .image-crop-edge-label { fill: #a3211a; font: 700 34px sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }

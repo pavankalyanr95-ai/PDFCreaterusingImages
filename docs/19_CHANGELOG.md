@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Easier image crop corner dragging
+
+- Enlarge the four crop-corner drag targets so they remain easy to grab on high-resolution photos and explicitly enable pointer interaction.
+- Refresh the app-shell cache and clarify the crop instructions.
+
 ## 2026-12-12 — AdSense verification and Workers static build
 
 - Add a publisher meta tag and inactive AdSense snippet to the homepage and guide, plus the root seller record. Advertisements remain disabled.

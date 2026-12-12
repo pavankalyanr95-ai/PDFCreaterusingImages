@@ -312,7 +312,7 @@ function renderCropEdgeOverlay(entry, focusCorner = null) {
     handle.setAttribute("class", "image-crop-edge-handle");
     handle.setAttribute("cx", String(corner.x));
     handle.setAttribute("cy", String(corner.y));
-    handle.setAttribute("r", String(Math.max(14, Math.min(entry.imageWidth, entry.imageHeight) * 0.012)));
+    handle.setAttribute("r", String(Math.max(14, Math.min(entry.imageWidth, entry.imageHeight) * 0.04)));
     handle.setAttribute("tabindex", "0");
     handle.setAttribute("role", "button");
     handle.setAttribute("aria-label", `Paper corner ${index + 1}. Drag to adjust or use arrow keys.`);
