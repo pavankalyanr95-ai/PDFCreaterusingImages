@@ -1217,14 +1217,7 @@ async function createPdf() {
     }
 
     const blob = buildPdf(pages, pageSize);
-    const downloadUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = downloadUrl;
-    link.download = "kai-images.pdf";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    downloadBlob(blob, "kai-images.pdf", statusMessage);
     const size = formatBytes(blob.size);
     if (targetBytes && blob.size > targetBytes) {
       statusMessage.classList.add("is-warning");
@@ -2275,7 +2268,7 @@ async function convertWordToWord() {
     const outputName = `${file.name.replace(/\.docx$/i, "")}-edited.docx`;
     downloadBlob(new Blob([fontPreservedBlob], {
       type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    }), outputName);
+    }), outputName, wordWordStatus);
     wordWordStatus.classList.add("is-success");
     wordWordStatus.textContent = `Downloaded ${outputName} with your edits.`;
   } catch (error) {
@@ -2478,7 +2471,7 @@ async function convertPdfToWord() {
     const documentFile = createDocxDocument(sections);
     const blob = await docx.Packer.toBlob(documentFile);
     const outputName = `${file.name.replace(/\.pdf$/i, "")}.docx`;
-    downloadBlob(blob, outputName);
+    downloadBlob(blob, outputName, pdfStatus);
     pdfStatus.classList.add("is-success");
     pdfStatus.textContent = `Downloaded ${outputName} with your preview edits.`;
   } catch (error) {
@@ -3009,7 +3002,7 @@ function a4PageProperties(landscape, noMargins = false) {
   };
 }
 
-function downloadBlob(blob, filename) {
+function downloadBlob(blob, filename, statusElement) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -3018,6 +3011,11 @@ function downloadBlob(blob, filename) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+  void import("./file-optimizer.mjs").then(({ addFileOptimizationOption }) => {
+    addFileOptimizationOption(statusElement, blob, filename);
+  }).catch((error) => {
+    if (statusElement) statusElement.textContent += ` Optional file optimization is unavailable: ${error instanceof Error ? error.message : "reload the page and try again."}`;
+  });
 }
 
 function formatBytes(bytes) {

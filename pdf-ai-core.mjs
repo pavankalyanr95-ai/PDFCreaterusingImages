@@ -4,14 +4,14 @@ export const pdfAiModels = Object.freeze({
     model: "Xenova/distilbart-cnn-6-6",
     revision: "6b476295a3cf27d5b20e8c8b847a54ab8e5d0df9",
     maxCharacters: 60000,
-    chunkCharacters: 2400
+    chunkCharacters: 1200
   }),
   translate: Object.freeze({
     task: "translation",
     model: "Xenova/m2m100_418M",
     revision: "9c374f0b7aca709787cea97b047bfbbd1559d177",
     maxCharacters: 30000,
-    chunkCharacters: 1500
+    chunkCharacters: 600
   })
 });
 

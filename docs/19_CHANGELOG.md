@@ -1,5 +1,21 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Optimize downloaded outputs and improve local PDF AI
+
+- Add an optional local optimization/download action after generated PDF, image, Office/archive and text outputs while preserving the original file and only downloading a copy when it is smaller.
+- Keep PDF optimization content-preserving; make image re-encoding and text-to-ZIP behavior explicit in the action and status.
+- Use 8-bit Transformers.js inference and smaller summarization/translation text chunks to reduce memory use and avoid oversized translation inputs.
+- Explain that files saved by browser print dialogs cannot be automatically re-optimized by the app.
+- Cache and serve the optimizer module and add tests for output actions, AI inference configuration and chunk sizes.
+
+## 2026-12-12 — Complete Google Fonts catalog and source recognition
+
+- Bundle the current 1,961-family Google Fonts metadata snapshot and expose its families, categories, scripts, weights and italic variants in the font manager.
+- Add `npm run fonts:update` to refresh the snapshot from Google's public metadata endpoint.
+- Detect matching Google family names in imported Word and PDF documents, including common PDF subset/style suffixes, and load the needed font faces locally for conversion previews.
+- Keep document text on-device; Google receives only family/style/subset font requests. DOCX output references but does not embed newly downloaded Google fonts.
+- Refresh the app-shell asset list and add focused catalog/source-font matching tests.
+
 ## 2026-12-12 — Configure local PDF AI
 
 - Add browser-local PDF summarization with a quantized DistilBART model and PDF translation with M2M100 for 37 selectable languages.

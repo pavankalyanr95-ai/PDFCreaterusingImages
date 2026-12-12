@@ -46,8 +46,10 @@ test("advanced PDF utilities configure local AI models and disclose their privac
   assert.match(script, /Translate selectable PDF text into another language with an on-device model/);
   assert.match(script, /document text stays in this browser/);
   assert.match(script, /progress_callback:/);
+  assert.match(script, /dtype: "q8"/);
   assert.match(script, /src_lang: sourceLanguage/);
   assert.match(script, /tgt_lang: targetLanguage/);
+  assert.match(script, /max_new_tokens: 1024/);
   assert.match(script, /No selectable text was found\. Run OCR on scanned pages first/);
   assert.match(script, /loadTransformersRuntime/);
   assert.match(script, /pdf-advanced-ai-download/);
@@ -59,4 +61,17 @@ test("advanced PDF utilities configure local AI models and disclose their privac
   assert.match(html, /id="pdf-to-pdf-compression-quality"/);
   assert.match(pdfToolsScript, /compressPdf\(bytes, pdfToPdfCompressionMode\.value/);
   assert.match(pdfToolsScript, /Neither method reduced the file; the original was kept/);
+});
+
+test("Word and PDF conversions automatically recognize matching Google Fonts", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const fontManager = await readFile(new URL("../font-manager.js", import.meta.url), "utf8");
+  const assets = await readFile(new URL("../public-assets.mjs", import.meta.url), "utf8");
+
+  assert.match(app, /loadSourceFonts\(editor, \[\.\.\.fontAliases\.keys\(\)\]\)/);
+  assert.match(app, /resolveFontFamily\(line\.fontFamily\)/);
+  assert.match(app, /resolvePdfSourceStyles\(pdfDocument, content\)/);
+  assert.match(fontManager, /async function loadSourceFonts\(editor, embeddedFamilies = \[\]\)/);
+  assert.match(fontManager, /Automatically recognized and loaded/);
+  assert.match(assets, /"google-font-catalog\.mjs"/);
 });

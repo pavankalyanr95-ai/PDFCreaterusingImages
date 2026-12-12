@@ -354,7 +354,7 @@ async function downloadTextPdf() {
     }
 
     const bytes = await pdf.save();
-    downloadBlob(new Blob([bytes], { type: "application/pdf" }), filename);
+    downloadBlob(new Blob([bytes], { type: "application/pdf" }), filename, textConverterStatus);
     setTextConversionStatus(`Downloaded ${filename}.`, "success");
   } catch (error) {
     setTextConversionStatus(`Could not create the PDF. ${error.message}`);

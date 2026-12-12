@@ -342,6 +342,9 @@ h1 span {
 #pdf-advanced-run { width: 100%; margin-top: 12px; }
 #pdf-advanced-run:disabled { cursor: not-allowed; opacity: .55; }
 #pdf-advanced-status { white-space: pre-wrap; overflow-wrap: anywhere; }
+.file-optimization-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+.file-optimization-actions span { color: var(--muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.file-optimization-actions button:disabled { cursor: wait; opacity: .7; }
 .pdf-tool-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(155deg, #fff, #fbfaff 72%, #f5f8ff); box-shadow: 0 4px 14px rgba(58, 49, 112, .04); transition: border-color .24s var(--ease-ui), box-shadow .24s var(--ease-ui), transform .24s var(--ease-ui); }
 .pdf-tool-card:hover { border-color: #cdc5f1; box-shadow: 0 9px 23px rgba(58, 49, 112, .09); transform: translateY(-2px); }
 .pdf-tool-card-wide { grid-column: 1 / -1; }

@@ -15,7 +15,7 @@ const advancedDescriptions = {
   "xlsx-to-pdf": "Choose an Excel workbook. This local conversion prints worksheet cell values; formatting and print settings may differ.",
   "pdf-to-jpg": "Choose a PDF to render its pages as JPG images in a ZIP download.",
   sign: "Choose a PDF, draw your signature, and select the page to place it on.",
-  "html-to-pdf": "Choose a local HTML file, preview its sanitized content, then print it to PDF.",
+  "html-to-pdf": "Choose a local HTML file, preview its sanitized content, then print it to PDF. Browser print output cannot be optimized here automatically; use the PDF Compress tool after saving.",
   unlock: "Enter the document's password. The new unlocked copy is flattened to images and is not text-searchable.",
   pdfa: "A standards-compliant PDF/A conversion requires an archival profile, embedded fonts and a validated color profile. This app does not create certified PDF/A files.",
   repair: "Choose a PDF that this browser can read. A new image-based PDF is rebuilt locally; selectable text and interactive fields are not retained.",
@@ -495,12 +495,12 @@ async function runPdfAi(feature) {
 
   advancedStatus.textContent = `Preparing the local model. First use may download about ${feature === "summarize" ? "300 MB" : "650 MB"}…`;
   const runtime = await loadTransformersRuntime();
-  const model = await getAiPipeline(config, runtime, featureVersion, requestVersion);
+  const model = await getAiPipeline(config, runtime);
   if (featureVersion !== activeFeatureVersion || requestVersion !== aiRequestVersion) return;
   const chunks = splitTextIntoChunks(text, config.chunkCharacters);
   let result;
   if (feature === "summarize") {
-    result = await summarizePdfChunks(model, chunks, splitTextIntoChunks, featureVersion, requestVersion);
+    result = await summarizePdfChunks(model, chunks, splitTextIntoChunks, config.chunkCharacters, featureVersion, requestVersion);
   } else {
     result = await translatePdfChunks(model, chunks, sourceLanguage, targetLanguage, featureVersion, requestVersion);
   }
@@ -523,13 +523,15 @@ async function loadTransformersRuntime() {
   return transformersRuntimePromise;
 }
 
-async function getAiPipeline(config, runtime, featureVersion, requestVersion) {
+async function getAiPipeline(config, runtime) {
   const key = config.model;
   if (!aiPipelinePromises.has(key)) {
     const pending = runtime.pipeline(config.task, key, {
       revision: config.revision,
+      dtype: "q8",
       progress_callback: (progress) => {
-        if (featureVersion !== activeFeatureVersion || requestVersion !== aiRequestVersion) return;
+        const modelFeature = config.task === "summarization" ? "summarize" : "translate";
+        if (activeFeature !== modelFeature || !selectedFiles[0]) return;
         const file = progress.file ? ` ${progress.file}` : "";
         if (progress.status === "progress" && Number.isFinite(progress.progress)) {
           advancedStatus.textContent = `Downloading local model${file} — ${Math.round(progress.progress)}%…`;
@@ -548,7 +550,7 @@ async function getAiPipeline(config, runtime, featureVersion, requestVersion) {
   return aiPipelinePromises.get(key);
 }
 
-async function summarizePdfChunks(model, chunks, splitTextIntoChunks, featureVersion, requestVersion) {
+async function summarizePdfChunks(model, chunks, splitTextIntoChunks, chunkCharacters, featureVersion, requestVersion) {
   let pending = chunks;
   let pass = 1;
   while (pending.length) {
@@ -566,7 +568,7 @@ async function summarizePdfChunks(model, chunks, splitTextIntoChunks, featureVer
     }
     const combined = summaries.filter(Boolean).join("\n\n");
     if (!combined) throw new Error("The summarization model did not return any text. Please retry.");
-    pending = splitTextIntoChunks(combined, 2400);
+    pending = splitTextIntoChunks(combined, chunkCharacters);
     if (pending.length <= 1) return pending[0] ?? combined;
     pass += 1;
     if (pass > 6) break;
@@ -582,7 +584,7 @@ async function translatePdfChunks(model, chunks, sourceLanguage, targetLanguage,
     const generated = await model(chunk, {
       src_lang: sourceLanguage,
       tgt_lang: targetLanguage,
-      max_new_tokens: 512,
+      max_new_tokens: 1024,
       do_sample: false
     });
     const text = generated[0]?.translation_text?.trim();
@@ -897,6 +899,7 @@ async function extractPdfPages(file) {
   const pages = [];
   try {
     for (let number = 1; number <= pdf.numPages; number += 1) {
+      advancedStatus.textContent = `Extracting text from page ${number} of ${pdf.numPages}…`;
       const page = await pdf.getPage(number);
       try {
         const content = await page.getTextContent();
@@ -1039,6 +1042,11 @@ function downloadAdvancedBlob(blob, filename) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+  void import("./file-optimizer.mjs").then(({ addFileOptimizationOption }) => {
+    addFileOptimizationOption(advancedStatus, blob, filename);
+  }).catch((error) => {
+    advancedStatus.textContent += ` Optional file optimization is unavailable: ${error instanceof Error ? error.message : "reload the page and try again."}`;
+  });
 }
 
 function safeName(filename) {

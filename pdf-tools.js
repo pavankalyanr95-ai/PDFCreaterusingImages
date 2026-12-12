@@ -337,7 +337,7 @@ async function mergePdfs() {
     }
     const blob = new Blob([await mergedPdf.save()], { type: "application/pdf" });
     const outputName = `${safePdfOutputName(mergePdfName.value, "merged-document")}.pdf`;
-    downloadPdfToolBlob(blob, outputName);
+    downloadPdfToolBlob(blob, outputName, mergePdfStatus);
     mergePdfStatus.classList.add("is-success");
     mergePdfStatus.textContent = `Merged ${mergePdfFiles.length} PDFs into ${outputName}.`;
   } catch (error) {
@@ -373,13 +373,13 @@ async function splitPdf() {
     }
 
     if (parts.length === 1) {
-      downloadPdfToolBlob(new Blob([parts[0].bytes], { type: "application/pdf" }), parts[0].name);
+      downloadPdfToolBlob(new Blob([parts[0].bytes], { type: "application/pdf" }), parts[0].name, splitPdfStatus);
     } else {
       const Zip = await loadDocumentLibrary("JSZip");
       const archive = new Zip();
       parts.forEach((part) => archive.file(part.name, part.bytes));
       const blob = await archive.generateAsync({ type: "blob" });
-      downloadPdfToolBlob(blob, `${outputName}-split.zip`);
+      downloadPdfToolBlob(blob, `${outputName}-split.zip`, splitPdfStatus);
     }
     splitPdfStatus.classList.add("is-success");
     splitPdfStatus.textContent = parts.length === 1
@@ -419,7 +419,7 @@ async function processManagedPdf(action, label, errorAction) {
     const result = await action(PDFDocument, pdf, degrees);
     const outputName = safePdfOutputName(managePdfFile.name.replace(/\.pdf$/i, ""), "document");
     const filename = `${outputName}-${result.suffix}.pdf`;
-    downloadPdfToolBlob(new Blob([await result.pdf.save()], { type: "application/pdf" }), filename);
+    downloadPdfToolBlob(new Blob([await result.pdf.save()], { type: "application/pdf" }), filename, managePdfStatus);
     managePdfStatus.classList.add("is-success");
     managePdfStatus.textContent = `${result.message} Saved as ${filename}.`;
   } catch (error) {
@@ -571,7 +571,7 @@ async function convertPdfToPdf() {
       throw new Error(`All selected PDFs failed:\n${failures.join("\n")}`);
     }
     const blob = await archive.generateAsync({ type: "blob" });
-    downloadPdfToolBlob(blob, outputName);
+    downloadPdfToolBlob(blob, outputName, pdfToPdfStatus);
     if (operation === "compress") {
       if (failures.length) pdfToPdfStatus.classList.add("is-warning");
       else pdfToPdfStatus.classList.add("is-success");
@@ -789,7 +789,7 @@ function safePdfOutputName(value, fallback) {
   return name || fallback;
 }
 
-function downloadPdfToolBlob(blob, filename) {
+function downloadPdfToolBlob(blob, filename, statusElement) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -798,6 +798,11 @@ function downloadPdfToolBlob(blob, filename) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+  void import("./file-optimizer.mjs").then(({ addFileOptimizationOption }) => {
+    addFileOptimizationOption(statusElement, blob, filename);
+  }).catch((error) => {
+    if (statusElement) statusElement.textContent += ` Optional file optimization is unavailable: ${error instanceof Error ? error.message : "reload the page and try again."}`;
+  });
 }
 
 function formatPdfToolBytes(bytes) {

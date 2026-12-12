@@ -20,6 +20,8 @@ test("PDF AI models enforce bounded input and translation languages have unique 
   assert.match(pdfAiModels.translate.revision, /^[a-f0-9]{40}$/);
   assert.equal(pdfAiModels.summarize.maxCharacters, 60000);
   assert.equal(pdfAiModels.translate.maxCharacters, 30000);
+  assert.equal(pdfAiModels.summarize.chunkCharacters, 1200);
+  assert.equal(pdfAiModels.translate.chunkCharacters, 600);
   assert.ok(pdfAiLanguages.length >= 30);
   assert.equal(new Set(pdfAiLanguages.map(({ code }) => code)).size, pdfAiLanguages.length);
   assert.ok(pdfAiLanguages.some(({ code }) => code === "en"));

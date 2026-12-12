@@ -594,7 +594,7 @@ async function exportEditedPdfPreview() {
     }
     const blob = new Blob([await output.save({ updateFieldAppearances: false })], { type: "application/pdf" });
     if (pdfPreviewSession !== session) return;
-    downloadPdfToolBlob(blob, filename);
+    downloadPdfToolBlob(blob, filename, pdfPreviewEditStatus);
     setPdfPreviewStatus(`Downloaded ${filename}.`, "success");
   } catch (error) {
     if (pdfPreviewSession === session) {
