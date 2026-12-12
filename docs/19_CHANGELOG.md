@@ -1,10 +1,14 @@
 # 19 — Documentation changelog
 
-## 2026-12-12 — All tools chooser and Word export validation
+## 2026-12-12 — Make tool cards the homepage
 
-- Add a responsive All tools dialog that opens the existing feature workspaces.
+- Show feature cards immediately on homepage load instead of hiding them in a dialog.
+- Open the matching workspace from each card and add an All tools navigation action to return to the landing page.
+- Refresh app-shell assets and update feature documentation.
+
+## 2026-12-12 — Word export validation
+
 - Validate the Word-to-Word export archive and set its DOCX media type before download, distinguishing it from the Word-to-PDF print workflow.
-- Refresh app asset versions and document the workflow.
 
 ## 2026-12-12 — Easier image crop corner dragging
 

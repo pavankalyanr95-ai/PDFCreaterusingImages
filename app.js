@@ -32,9 +32,9 @@ const imageCropResetEdges = document.querySelector("#image-crop-reset-edges");
 const imageCropApply = document.querySelector("#image-crop-apply");
 const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
 const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
-const allToolsDialog = document.querySelector("#all-tools-dialog");
+const toolHome = document.querySelector("#tool-home");
+const toolTabsNav = document.querySelector(".tool-tabs");
 const allToolsOpenButton = document.querySelector("#all-tools-open");
-const allToolsCloseButton = document.querySelector("#all-tools-close");
 const allToolsCards = Array.from(document.querySelectorAll("[data-open-tool]"));
 const wordInput = document.querySelector("#word-input");
 const wordFileName = document.querySelector("#word-file-name");
@@ -97,17 +97,12 @@ toolTabs.forEach((tab, index) => {
     next.focus();
   });
 });
-allToolsOpenButton.addEventListener("click", () => allToolsDialog.showModal());
-allToolsCloseButton.addEventListener("click", () => allToolsDialog.close());
-allToolsDialog.addEventListener("click", (event) => {
-  if (event.target === allToolsDialog) allToolsDialog.close();
-});
+allToolsOpenButton.addEventListener("click", showToolHome);
 allToolsCards.forEach((card) => {
   card.addEventListener("click", () => {
     const tab = toolTabs.find((item) => item.id === card.dataset.openTool);
     if (!tab) throw new Error(`Unknown tool selection: ${card.dataset.openTool}`);
     selectTool(tab);
-    allToolsDialog.close();
     tab.focus();
   });
 });
@@ -702,6 +697,8 @@ window.addEventListener("afterprint", cleanupPrintDocument);
 
 function selectTool(selectedTab) {
   if (selectedTab.dataset.panel !== "image-panel" && cameraStream) closeCamera();
+  toolHome.hidden = true;
+  toolTabsNav.hidden = false;
   toolTabs.forEach((tab) => {
     const active = tab === selectedTab;
     tab.classList.toggle("is-active", active);
@@ -711,6 +708,24 @@ function selectTool(selectedTab) {
   toolPanels.forEach((panel) => {
     panel.hidden = panel.id !== selectedTab.dataset.panel;
   });
+}
+
+function showToolHome() {
+  if (cameraStream) closeCamera();
+  if (toolTabs.some((tab) => `#${tab.id}` === window.location.hash)) {
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
+  toolHome.hidden = false;
+  toolTabsNav.hidden = true;
+  toolTabs.forEach((tab) => {
+    tab.classList.remove("is-active");
+    tab.setAttribute("aria-selected", "false");
+    tab.tabIndex = -1;
+  });
+  toolPanels.forEach((panel) => {
+    panel.hidden = true;
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 async function loadDocumentLibrary(globalName) {

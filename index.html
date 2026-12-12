@@ -13,11 +13,11 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=40">
+    <link rel="stylesheet" href="styles.css?v=41">
     <script src="theme.js"></script>
     <script type="module" src="font-manager.js"></script>
     <script src="signature-config.js" defer></script>
-    <script src="app.js?v=31" defer></script>
+    <script src="app.js?v=32" defer></script>
     <script src="signature-account.js" defer></script>
     <script src="pdf-tools.js?v=20" defer></script>
     <script src="pdf-preview-editor.js?v=7" defer></script>
@@ -44,7 +44,7 @@
             </button>
             <span class="brand-account-hint">Sign in · Saved signatures</span>
           </div>
-          <nav class="workspace-links" aria-label="Workspace"><button id="all-tools-open" class="topbar-action" type="button" aria-haspopup="dialog" aria-controls="all-tools-dialog">All tools</button><a class="topbar-action" href="studio.html">My workspace</a><button type="button" data-theme-toggle class="topbar-action">Theme</button></nav>
+          <nav class="workspace-links" aria-label="Workspace"><button id="all-tools-open" class="topbar-action" type="button" aria-controls="tool-home">All tools</button><a class="topbar-action" href="studio.html">My workspace</a><button type="button" data-theme-toggle class="topbar-action">Theme</button></nav>
         </header>
 
         <section class="hero" aria-labelledby="page-title">
@@ -53,8 +53,59 @@
           <p class="intro">Convert images, Word documents, and PDFs in your browser. Edit document previews before you export.</p>
         </section>
 
-      <nav class="tool-tabs" aria-label="Choose a conversion" role="tablist">
-        <button id="tab-images" class="tool-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="image-panel" data-panel="image-panel">Images to PDF</button>
+      <section id="tool-home" class="tool-home" aria-labelledby="tool-home-title">
+        <div class="tool-home-heading">
+          <h2 id="tool-home-title">Choose a tool</h2>
+          <p>Pick a task to open its workspace. Your files stay on this device.</p>
+        </div>
+        <div class="all-tools-grid">
+          <button class="all-tools-card" type="button" data-open-tool="tab-images">
+            <span class="all-tools-icon all-tools-icon-image" aria-hidden="true">▧</span>
+            <strong>Images to PDF</strong>
+            <span>Arrange, crop and combine images into a PDF.</span>
+            <small>CREATE</small>
+          </button>
+          <button class="all-tools-card" type="button" data-open-tool="tab-word">
+            <span class="all-tools-icon all-tools-icon-word" aria-hidden="true">W</span>
+            <strong>Word to PDF</strong>
+            <span>Review a Word document, then print it to PDF.</span>
+            <small>CONVERT</small>
+          </button>
+          <button class="all-tools-card" type="button" data-open-tool="tab-pdf">
+            <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
+            <strong>PDF to Word</strong>
+            <span>Extract editable text or keep each page's appearance.</span>
+            <small>CONVERT</small>
+          </button>
+          <button class="all-tools-card" type="button" data-open-tool="tab-word-word">
+            <span class="all-tools-icon all-tools-icon-edit" aria-hidden="true">✎</span>
+            <strong>Edit Word</strong>
+            <span>Make changes to a .docx and download an edited copy.</span>
+            <small>EDIT</small>
+          </button>
+          <button class="all-tools-card" type="button" data-open-tool="tab-pdf-tools">
+            <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
+            <strong>PDF utilities</strong>
+            <span>Merge, split, reorder, rotate, resize and more.</span>
+            <small>ORGANIZE</small>
+          </button>
+          <button class="all-tools-card" type="button" data-open-tool="tab-text-tools">
+            <span class="all-tools-icon all-tools-icon-text" aria-hidden="true">T</span>
+            <strong>Text &amp; voice</strong>
+            <span>Write, dictate or transcribe, then export your text.</span>
+            <small>CREATE</small>
+          </button>
+          <button class="all-tools-card" type="button" data-open-tool="tab-json-compare">
+            <span class="all-tools-icon all-tools-icon-data" aria-hidden="true">{ }</span>
+            <strong>Compare JSON</strong>
+            <span>Inspect and compare two JSON documents side by side.</span>
+            <small>DEVELOPER</small>
+          </button>
+        </div>
+      </section>
+
+      <nav class="tool-tabs" aria-label="Choose a conversion" role="tablist" hidden>
+        <button id="tab-images" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="image-panel" data-panel="image-panel" tabindex="-1">Images to PDF</button>
         <button id="tab-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-panel" data-panel="word-panel">Word to PDF</button>
         <button id="tab-pdf" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-panel" data-panel="pdf-panel">PDF to Word</button>
         <button id="tab-word-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-word-panel" data-panel="word-word-panel">Word to Word</button>
@@ -63,7 +114,7 @@
         <button id="tab-json-compare" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="json-compare-panel" data-panel="json-compare-panel">JSON Compare</button>
       </nav>
 
-      <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images">
+      <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images" hidden>
         <div class="workspace-heading">
           <div>
             <h2>Your pages</h2>
@@ -669,61 +720,6 @@
         <div class="ad-slot" data-ad-slot="right"></div>
       </aside>
     </main>
-
-    <dialog id="all-tools-dialog" class="all-tools-dialog" aria-labelledby="all-tools-title">
-      <div class="all-tools-heading">
-        <div>
-          <p class="eyebrow">KAI STUDIO</p>
-          <h2 id="all-tools-title">What would you like to do?</h2>
-          <p>Choose a workspace to open its tools.</p>
-        </div>
-        <button id="all-tools-close" class="signature-account-close" type="button" aria-label="Close all tools">×</button>
-      </div>
-      <div class="all-tools-grid">
-        <button class="all-tools-card" type="button" data-open-tool="tab-images">
-          <span class="all-tools-icon all-tools-icon-image" aria-hidden="true">▧</span>
-          <strong>Images to PDF</strong>
-          <span>Arrange, crop and combine images into a PDF.</span>
-          <small>CREATE</small>
-        </button>
-        <button class="all-tools-card" type="button" data-open-tool="tab-word">
-          <span class="all-tools-icon all-tools-icon-word" aria-hidden="true">W</span>
-          <strong>Word to PDF</strong>
-          <span>Review a Word document, then print it to PDF.</span>
-          <small>CONVERT</small>
-        </button>
-        <button class="all-tools-card" type="button" data-open-tool="tab-pdf">
-          <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
-          <strong>PDF to Word</strong>
-          <span>Extract editable text or keep each page's appearance.</span>
-          <small>CONVERT</small>
-        </button>
-        <button class="all-tools-card" type="button" data-open-tool="tab-word-word">
-          <span class="all-tools-icon all-tools-icon-edit" aria-hidden="true">✎</span>
-          <strong>Edit Word</strong>
-          <span>Make changes to a .docx and download an edited copy.</span>
-          <small>EDIT</small>
-        </button>
-        <button class="all-tools-card" type="button" data-open-tool="tab-pdf-tools">
-          <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
-          <strong>PDF utilities</strong>
-          <span>Merge, split, reorder, rotate, resize and more.</span>
-          <small>ORGANIZE</small>
-        </button>
-        <button class="all-tools-card" type="button" data-open-tool="tab-text-tools">
-          <span class="all-tools-icon all-tools-icon-text" aria-hidden="true">T</span>
-          <strong>Text &amp; voice</strong>
-          <span>Write, dictate or transcribe, then export your text.</span>
-          <small>CREATE</small>
-        </button>
-        <button class="all-tools-card" type="button" data-open-tool="tab-json-compare">
-          <span class="all-tools-icon all-tools-icon-data" aria-hidden="true">{ }</span>
-          <strong>Compare JSON</strong>
-          <span>Inspect and compare two JSON documents side by side.</span>
-          <small>DEVELOPER</small>
-        </button>
-      </div>
-    </dialog>
 
     <dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title">
       <h2 id="image-crop-title">Review paper edges</h2>
