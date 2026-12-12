@@ -1,17 +1,17 @@
 "use strict";
 
-const CACHE_NAME = "kai-app-shell-v53";
+const CACHE_NAME = "kai-app-shell-v54";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=41",
+  "./styles.css?v=42",
   "./font-manager.js",
   "./font-manager-core.mjs",
   "./app.js?v=32",
   "./pdf-to-word-core.mjs",
   "./document-crop-core.mjs",
   "./signature-account.js",
-  "./pdf-tools.js?v=20",
+  "./pdf-tools.js?v=21",
   "./pdf-preview-editor.js?v=7",
   "./text-converter.js?v=21",
   "./text-to-word.js?v=21",
