@@ -17,7 +17,7 @@ Use the package lock as the authoritative source for resolved package metadata a
 
 ## Browser dependencies
 
-Browser-facing conversion libraries are loaded lazily from jsDelivr in `app.js`/`ocr.js`: Mammoth 1.9.0, docx 8.5.0, JSZip 3.10.1, PDF.js 4.10.38, pdf-lib 1.17.1, fontkit 1.1.1, Tesseract.js 6.0.1, Tesseract core 6.0.0 and English trained data `@tesseract.js-data/eng@1.0.0/4.0.0_best_int`. They are not npm runtime dependencies; CDN access is required on first use and creates third-party network requests. Google Fonts CSS/font files are requested only for selected families and needed Unicode subsets; document text is never included in the requests.
+Browser-facing conversion libraries are loaded lazily from jsDelivr in `app.js`/`ocr.js`: Mammoth 1.9.0, docx 8.5.0, JSZip 3.10.1, PDF.js 4.10.38, pdf-lib 1.17.1, fontkit 1.1.1, Tesseract.js 6.0.1, Tesseract core 6.0.0 and English trained data `@tesseract.js-data/eng@1.0.0/4.0.0_best_int`. They are not npm runtime dependencies; CDN access is required on first use and creates third-party network requests. `google-font-catalog.mjs` bundles the 1,961-family metadata snapshot for searchable, offline catalog access. Google Fonts CSS/font files are requested only for selected or automatically matched source families and needed Unicode subsets; document text is never included in requests. Run `npm run fonts:update` to refresh the snapshot from Google's public metadata before release.
 
 ## System software
 
