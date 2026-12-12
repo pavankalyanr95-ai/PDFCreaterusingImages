@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — All tools chooser and Word export validation
+
+- Add a responsive All tools dialog that opens the existing feature workspaces.
+- Validate the Word-to-Word export archive and set its DOCX media type before download, distinguishing it from the Word-to-PDF print workflow.
+- Refresh app asset versions and document the workflow.
+
 ## 2026-12-12 — Easier image crop corner dragging
 
 - Enlarge the four crop-corner drag targets so they remain easy to grab on high-resolution photos and explicitly enable pointer interaction.

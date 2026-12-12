@@ -76,6 +76,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand:hover .brand-mark { filter: drop-shadow(0 7px 11px rgba(83, 66, 190, .28)); transform: translateY(-1px) rotate(-2deg); }
 .topbar-action { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; transition: background .2s var(--ease-ui), border-color .2s var(--ease-ui), transform .2s var(--ease-ui); }
 .topbar-action:hover { border-color: #bcb1f1; background: #e8e3ff; transform: translateY(-1px); }
+.workspace-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .private-note { display: flex; gap: 8px; align-items: center; color: #687b81; font-size: 12px; }
 .privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: #36a879; box-shadow: 0 0 0 3px rgba(54, 168, 121, .13); }
 
@@ -478,6 +479,26 @@ h1 span {
 .document-signature:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .signature-account-dialog { width: min(520px, calc(100vw - 28px)); max-height: min(84vh, 780px); padding: 23px; border: 1px solid var(--accent-border); border-radius: 18px; background: linear-gradient(150deg, #fff 45%, #f5f4ff); color: var(--ink); box-shadow: 0 24px 80px rgba(38, 30, 82, .25); }
 .signature-account-dialog::backdrop { background: rgba(31, 26, 59, .46); backdrop-filter: blur(4px); }
+.all-tools-dialog { width: min(880px, calc(100vw - 28px)); max-height: min(88vh, 780px); overflow: auto; padding: 26px; border: 1px solid var(--accent-border); border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 28px 90px rgba(38, 30, 82, .3); }
+.all-tools-dialog::backdrop { background: rgba(31, 26, 59, .52); backdrop-filter: blur(5px); }
+.all-tools-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.all-tools-heading .eyebrow { margin-bottom: 7px; }
+.all-tools-heading h2 { margin: 0 0 6px; font-size: clamp(20px, 4vw, 27px); letter-spacing: -.04em; }
+.all-tools-heading p:last-child { margin: 0; color: var(--muted); font-size: 12px; }
+.all-tools-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.all-tools-card { display: grid; min-height: 176px; grid-template-rows: auto auto 1fr auto; justify-items: start; gap: 9px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(145deg, var(--paper), var(--background)); color: var(--ink); cursor: pointer; text-align: left; transition: border-color .2s var(--ease-ui), transform .2s var(--ease-ui), box-shadow .2s var(--ease-ui); }
+.all-tools-card:hover { transform: translateY(-2px); border-color: var(--accent-border); box-shadow: 0 8px 20px rgba(58, 49, 112, .09); }
+.all-tools-card:focus-visible { outline: 3px solid #9587ed; outline-offset: 2px; }
+.all-tools-card strong { font-size: 14px; }
+.all-tools-card > span:not(.all-tools-icon) { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.all-tools-card small { color: var(--accent-ink); font-size: 9px; font-weight: 750; letter-spacing: .12em; }
+.all-tools-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; font-size: 16px; font-weight: 800; }
+.all-tools-icon-image { background: #fff0c2; color: #94731e; }
+.all-tools-icon-word { background: #e6edff; color: #4567bd; }
+.all-tools-icon-pdf { background: #ffe6dd; color: #b94d39; font-size: 10px; }
+.all-tools-icon-edit { background: #eee5fa; color: #7850a8; font-size: 21px; }
+.all-tools-icon-text { background: #dcf2e7; color: #397853; }
+.all-tools-icon-data { background: #e0edf3; color: #376879; font-size: 12px; }
 .image-crop-dialog { width: min(900px, calc(100vw - 28px)); max-height: min(90vh, 900px); overflow: auto; padding: 22px; border: 1px solid var(--accent-border); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgba(38, 30, 82, .25); }
 .image-crop-dialog::backdrop { background: rgba(31, 26, 59, .52); backdrop-filter: blur(4px); }
 .image-crop-dialog h2 { margin: 0 0 5px; font-size: 20px; }
@@ -577,6 +598,10 @@ h1 span {
   .brand-account-hint { font-size: 9px; }
   .private-note { order: 3; margin-right: auto; }
   .topbar-action { padding-inline: 8px; font-size: 10px; }
+  .workspace-links { gap: 5px; }
+  .all-tools-dialog { padding: 18px; }
+  .all-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .all-tools-card { min-height: 164px; padding: 12px; }
   .private-note { gap: 5px; font-size: 10px; }
   .signature-account-dialog { padding: 18px; }
   .image-crop-dialog { padding: 16px; }
@@ -659,6 +684,11 @@ h1 span {
   .ad-slot { position: sticky; top: 24px; width: 160px; min-height: 600px; }
 }
 
+@media (max-width: 380px) {
+  .all-tools-grid { grid-template-columns: 1fr; }
+  .all-tools-card { min-height: 145px; }
+}
+
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -666,7 +696,7 @@ h1 span {
     --green: #b8acff; --green-dark: #bcb7ff; --accent-soft: #383353; --accent-ink: #c4bcff; --accent-border: #5a5375;
   }
   :root[data-theme="dark"] :is(.workspace, .tool-tabs, .workspace-footer, .crop-option, .image-card,
-    .signature-account-dialog, .image-crop-dialog, .signature-account-item, .camera-capture-wrap, .empty-state, .file-picker,
+    .signature-account-dialog, .all-tools-dialog, .all-tools-card, .image-crop-dialog, .signature-account-item, .camera-capture-wrap, .empty-state, .file-picker,
     .pdf-tool-card, .speech-tools, .text-document-preview, .word-edit-toolbar, .word-find-replace,
     .signature-options, .output-option, .output-option:has(input:checked), .pdf-to-pdf-options,
     .json-compare-section, .json-editor, .json-diff, .image-crop-previews figure) {
@@ -675,7 +705,7 @@ h1 span {
   :root[data-theme="dark"] :is(.tool-tab, .intro, .text-button, .footer-note) { color: var(--muted); }
   :root[data-theme="dark"] :is(.tool-tab.is-active, .tool-tab:hover, .camera-button, .signature-button,
     .add-more-button, .signature-provider-button, .upload-icon, .word-format-button, .signature-account-close,
-    .signature-account-dialog .signature-button, .signature-action, .topbar-action:hover) {
+    .signature-account-dialog .signature-button, .signature-action, .topbar-action:hover, .all-tools-card:hover) {
     background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-border);
   }
   :root[data-theme="dark"] :is(.pdf-output-name, .word-format-control, .word-find-replace, .signature-size-control,
