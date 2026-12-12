@@ -10,6 +10,7 @@
     "start": "node server.mjs",
     "build": "node ops/build-static.mjs",
     "preview": "node ops/preview.mjs",
+    "fonts:update": "node ops/update-google-font-catalog.mjs",
     "migrate": "node backend/migrate.mjs",
     "worker": "node backend/worker.mjs",
     "import:sqlite": "node backend/import-sqlite.mjs",
