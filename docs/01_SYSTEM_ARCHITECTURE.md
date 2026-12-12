@@ -48,7 +48,7 @@ flowchart TD
 
 Browser-selected files remain local unless the user chooses the account workspace upload. Frontend conversion dependencies such as PDF.js, Mammoth, docx, JSZip, Tesseract.js, Tesseract core and English trained data are loaded from configured CDN URLs in source.
 
-The reusable font manager provides a curated font catalog, local system-family choices, on-demand Google Fonts, and custom font files in IndexedDB. Google CSS/font requests contain the family, weight, style and required font subsets; document text is inspected locally and is not sent to Google. Fontkit and pdf-lib load on demand for supported PDF embedding. DOCX exports reference newly selected family names instead of embedding those font files.
+The reusable font manager provides all 1,961 families in its bundled Google Fonts metadata snapshot, local system-family choices, on-demand Google Fonts, and custom font files in IndexedDB. Word and PDF imports are inspected locally for exact Google family matches and their font faces are loaded on demand for conversion previews. Google CSS/font requests contain the family, weight, style and required font subsets; document text is inspected locally and is not sent to Google. Fontkit and pdf-lib load on demand for supported PDF embedding. DOCX exports reference Google family names instead of embedding newly downloaded font files.
 
 ## Backend and API
 
