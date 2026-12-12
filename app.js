@@ -1810,11 +1810,13 @@ async function applyWordFontInformation(file, editor) {
     if (inheritedFont) setWordPreviewFont(block, inheritedFont, fontAliases);
     applyWordRunFonts(paragraph, block, wordNamespace, inheritedFont, styles, fontAliases);
   }
+  await window.KaiFontManager?.loadSourceFonts(editor, [...fontAliases.keys()]);
 }
 
 function setWordPreviewFont(element, family, aliases) {
-  element.dataset.kaiFontFamily = family;
-  const previewFamily = aliases.get(family) ?? family;
+  const resolvedFamily = window.KaiFontManager?.resolveFontFamily(family) ?? family;
+  element.dataset.kaiFontFamily = resolvedFamily;
+  const previewFamily = aliases.get(family) ?? resolvedFamily;
   element.style.fontFamily = `"${previewFamily.replace(/["\\]/g, "")}"`;
 }
 
@@ -2608,7 +2610,8 @@ async function buildPdfPreview(pdfDocument, mode) {
       });
     } else {
       const content = await page.getTextContent();
-      const lines = extractPdfLines(content.items, content.styles);
+      const sourceStyles = await resolvePdfSourceStyles(pdfDocument, content);
+      const lines = extractPdfLines(content.items, sourceStyles);
       if (lines.length === 0) {
         skipped += 1;
         scanned += 1;
@@ -2633,7 +2636,11 @@ async function buildPdfPreview(pdfDocument, mode) {
         paragraph.style.fontSize = `${fontSize.cssPixels}px`;
         paragraph.style.marginLeft = `${Math.min(100, leftIndent / pageLayout.contentWidth * 100)}%`;
         if (lineGap) paragraph.style.marginTop = `${lineGap * 4 / 3}px`;
-        if (line.fontFamily) paragraph.style.fontFamily = `"${line.fontFamily.replace(/["\\]/g, "")}"`;
+        if (line.fontFamily) {
+          const fontFamily = window.KaiFontManager?.resolveFontFamily(line.fontFamily) ?? line.fontFamily;
+          paragraph.dataset.kaiFontFamily = fontFamily;
+          paragraph.style.fontFamily = `"${fontFamily.replace(/["\\]/g, "")}"`;
+        }
         pageElement.append(paragraph);
       });
     }
@@ -2645,7 +2652,28 @@ async function buildPdfPreview(pdfDocument, mode) {
     pages += 1;
     pdfEditor.append(pageElement);
   }
+  if (mode === "editable") await window.KaiFontManager?.loadSourceFonts(pdfEditor);
   return { pages, skipped, scanned };
+}
+
+async function resolvePdfSourceStyles(pdfDocument, content) {
+  const styles = { ...content.styles };
+  const commonObjects = pdfDocument._transport?.commonObjs;
+  if (!commonObjects) return styles;
+  const fontIds = [...new Set(content.items
+    .filter((item) => typeof item.fontName === "string")
+    .map((item) => item.fontName))];
+  await Promise.all(fontIds.map((fontId) => new Promise((resolve) => {
+    if (!commonObjects.has(fontId)) {
+      resolve();
+      return;
+    }
+    commonObjects.get(fontId, (font) => {
+      if (font?.name) styles[fontId] = { ...styles[fontId], fontFamily: font.name };
+      resolve();
+    });
+  })));
+  return styles;
 }
 
 async function createWordSectionsFromPreview(editor, fullPageImages) {
