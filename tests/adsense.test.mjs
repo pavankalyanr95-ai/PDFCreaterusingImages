@@ -45,6 +45,22 @@ test('Workers assets include the seller record and inert verification code on el
     const html = await readFile(join(output, page), 'utf8');
     assert.doesNotMatch(html, /google-adsense-account|googlesyndication\.com|adsbygoogle/i, page);
   }
+  for (const [page, url] of [
+    ['index.html', 'https://kalstudio.win/'],
+    ['guide.html', 'https://kalstudio.win/guide.html'],
+    ['policies.html', 'https://kalstudio.win/policies.html'],
+    ['studio.html', 'https://kalstudio.win/studio.html']
+  ]) {
+    const html = await readFile(join(output, page), 'utf8');
+    assert.match(html, new RegExp(`<link rel="canonical" href="${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">`), page);
+  }
+  const studioHtml = await readFile(join(output, 'studio.html'), 'utf8');
+  assert.match(studioHtml, /<meta name="robots" content="noindex, nofollow">/);
+  const sitemap = await readFile(join(output, 'sitemap.xml'), 'utf8');
+  assert.match(sitemap, /https:\/\/kalstudio\.win\//);
+  assert.match(sitemap, /https:\/\/kalstudio\.win\/guide\.html/);
+  assert.match(sitemap, /https:\/\/kalstudio\.win\/policies\.html/);
+  assert.doesNotMatch(sitemap, /studio\.html/);
   for (const file of publicAssets.filter(file => /\.(?:html|m?js)$/.test(file))) {
     const source = await readFile(join(output, file), 'utf8');
     assert.doesNotMatch(source, /<ins\b[^>]*\badsbygoogle\b|adsbygoogle[^;\n]*\.push\s*\(/i, file);
@@ -63,6 +79,10 @@ test('Express serves public verification assets and preserves account-specific r
   const guide = await fetch(origin + '/guide.html');
   assert.equal(guide.status, 200);
   assert.match(await guide.text(), /google-adsense-account/);
+  const sitemap = await fetch(origin + '/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers.get('content-type'), /(?:application|text)\/xml/);
+  assert.match(await sitemap.text(), /https:\/\/kalstudio\.win\/guide\.html/);
 
   const config = await fetch(origin + '/signature-config.js');
   assert.equal(config.status, 200);

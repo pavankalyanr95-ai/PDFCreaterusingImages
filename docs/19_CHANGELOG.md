@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Domain metadata and sitemap
+
+- Add canonical URLs and social sharing metadata for public pages on `kalstudio.win`.
+- Mark the account workspace as noindex and add an allowlisted sitemap for public informational pages.
+- Preserve the domain's Cloudflare-generated robots content signals.
+
 ## 2026-12-12 — Expanded local PDF utilities
 
 - Add dedicated PDF utility entries for browser-local format conversion, page operations, OCR, comparison, signing, HTML print, image-based repair/unlock and multi-step workflows.
