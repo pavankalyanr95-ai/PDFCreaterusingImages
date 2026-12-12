@@ -15,6 +15,7 @@ const splitPdfStatus = document.querySelector("#split-pdf-status");
 const managePdfInput = document.querySelector("#manage-pdf-input");
 const managePdfFileName = document.querySelector("#manage-pdf-file-name");
 const managePdfInfo = document.querySelector("#manage-pdf-info");
+const managePdfDescription = document.querySelector("#manage-pdf-description");
 const managePdfOrder = document.querySelector("#manage-pdf-order");
 const managePdfRanges = document.querySelector("#manage-pdf-ranges");
 const managePdfRotation = document.querySelector("#manage-pdf-rotation");
@@ -37,6 +38,16 @@ const pdfToPdfQuality = document.querySelector("#pdf-to-pdf-quality");
 const pdfToPdfButton = document.querySelector("#pdf-to-pdf-button");
 const pdfToPdfName = document.querySelector("#pdf-to-pdf-name");
 const pdfToPdfStatus = document.querySelector("#pdf-to-pdf-status");
+const pdfToolsHome = document.querySelector("#pdf-tools-home");
+const pdfToolDetail = document.querySelector("#pdf-tool-detail");
+const pdfToolCards = Array.from(document.querySelectorAll("[data-pdf-tool]"));
+const pdfToolWorkspaces = Array.from(document.querySelectorAll("[data-pdf-workspace]"));
+const pdfFeatureTitle = document.querySelector("#pdf-feature-title");
+const pdfFeatureDescription = document.querySelector("#pdf-feature-description");
+const pdfToPdfDescription = document.querySelector("#pdf-to-pdf-description");
+const manageFeatureControls = Array.from(document.querySelectorAll("[data-manage-feature]"));
+const pdfToolBackButton = document.querySelector("#pdf-tools-back");
+let activePdfToolCard;
 
 /** @type {File[]} */
 let mergePdfFiles = [];
@@ -53,6 +64,60 @@ const managePdfButtons = [
   extractPdfPagesButton
 ];
 const managePdfInputs = [managePdfInput, managePdfOrder, managePdfRanges, managePdfRotation];
+const pdfToolFeatures = {
+  merge: { title: "Merge PDFs", description: "Combine PDF files into one document, and set their order." },
+  split: { title: "Split PDF", description: "Export selected page ranges as separate PDF files." },
+  reorder: { title: "Reorder pages", description: "Set a new sequence for every page in your PDF." },
+  rotate: { title: "Rotate pages", description: "Turn selected pages clockwise by 90°, 180° or 270°." },
+  remove: { title: "Remove pages", description: "Remove selected pages and save the remaining pages as a new PDF." },
+  extract: { title: "Extract pages", description: "Copy selected pages into a separate PDF." },
+  edit: { title: "Edit PDF", description: "Add text, fill highlighted form fields or replace visible text. Replacement is an overlay, not secure redaction." },
+  compress: { title: "Compress PDF", description: "Reduce PDF file size using best-effort image compression." },
+  resize: { title: "Resize pages", description: "Resize PDF pages to a common paper size." },
+  watermark: { title: "Add watermark", description: "Add a text watermark across the pages in your PDF." },
+  flatten: { title: "Flatten PDF", description: "Convert PDF pages to images. Choose a balance between size and image quality." }
+};
+
+pdfToolCards.forEach((card) => {
+  card.addEventListener("click", () => {
+    activePdfToolCard = card;
+    selectPdfTool(card.dataset.pdfTool);
+  });
+});
+pdfToolBackButton.addEventListener("click", showPdfToolHome);
+
+function selectPdfTool(feature) {
+  const details = pdfToolFeatures[feature];
+  if (!details) throw new Error(`Unknown PDF utility: ${feature}`);
+  const workspace = feature === "merge" || feature === "split" ? feature
+    : ["reorder", "rotate", "remove", "extract"].includes(feature) ? "manage"
+      : "transform";
+  pdfToolsHome.hidden = true;
+  pdfToolDetail.hidden = false;
+  pdfFeatureTitle.textContent = details.title;
+  pdfFeatureDescription.textContent = details.description;
+  pdfToolWorkspaces.forEach((item) => {
+    item.hidden = item.dataset.pdfWorkspace !== workspace;
+  });
+  manageFeatureControls.forEach((item) => {
+    item.hidden = !item.dataset.manageFeature.split(" ").includes(feature);
+  });
+  if (workspace === "manage") {
+    managePdfDescription.textContent = details.description;
+  }
+  if (workspace === "transform") {
+    pdfToPdfOperation.value = feature;
+    pdfToPdfDescription.textContent = details.description;
+    updatePdfToPdfMode();
+  }
+  pdfFeatureTitle.focus();
+}
+
+function showPdfToolHome() {
+  pdfToolDetail.hidden = true;
+  pdfToolsHome.hidden = false;
+  activePdfToolCard?.focus();
+}
 
 mergePdfInput.addEventListener("change", () => {
   const selected = Array.from(mergePdfInput.files ?? []);
@@ -138,6 +203,7 @@ function updatePdfToPdfMode() {
   pdfToPdfSizeControl.hidden = operation !== "resize";
   pdfToPdfWatermarkControl.hidden = operation !== "watermark";
   pdfToPdfQualityControl.hidden = operation !== "flatten";
+  pdfToPdfDescription.textContent = pdfToolFeatures[operation]?.description ?? "";
   if (editing) {
     loadPdfForPreviewEditing(file);
     if (pdfToPdfFiles.length > 1) {

@@ -13,13 +13,13 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=41">
+    <link rel="stylesheet" href="styles.css?v=42">
     <script src="theme.js"></script>
     <script type="module" src="font-manager.js"></script>
     <script src="signature-config.js" defer></script>
     <script src="app.js?v=32" defer></script>
     <script src="signature-account.js" defer></script>
-    <script src="pdf-tools.js?v=20" defer></script>
+    <script src="pdf-tools.js?v=21" defer></script>
     <script src="pdf-preview-editor.js?v=7" defer></script>
     <script src="text-converter.js?v=21" defer></script>
     <script src="text-to-word.js?v=21" defer></script>
@@ -365,10 +365,28 @@
 
       <section id="pdf-tools-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-pdf-tools" hidden>
         <div class="workspace-heading">
-          <div><h2>PDF Tools</h2><p class="image-count">Merge, split, rotate, reorder, remove, or extract PDF pages. Files stay on this device.</p></div>
+          <div><h2>PDF utilities</h2><p class="image-count">Choose one PDF task to open its own workspace. Files stay on this device.</p></div>
         </div>
-        <div class="conversion-content pdf-tools-content">
-          <section class="pdf-tool-card" aria-labelledby="merge-pdf-title">
+        <div id="pdf-tools-home" class="pdf-feature-grid" aria-label="PDF utilities">
+          <button class="pdf-feature-card" type="button" data-pdf-tool="merge"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">＋</span><strong>Merge PDFs</strong><span>Join files and choose their order.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="split"><span class="pdf-feature-icon pdf-feature-icon-split" aria-hidden="true">↗</span><strong>Split PDF</strong><span>Export selected pages as separate files.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="reorder"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">↕</span><strong>Reorder pages</strong><span>Set a new page sequence.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="rotate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⟳</span><strong>Rotate pages</strong><span>Turn selected pages by 90°, 180° or 270°.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="remove"><span class="pdf-feature-icon pdf-feature-icon-remove" aria-hidden="true">−</span><strong>Remove pages</strong><span>Delete unwanted pages from a copy.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="extract"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⤓</span><strong>Extract pages</strong><span>Save selected pages into a new PDF.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="edit"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">✎</span><strong>Edit PDF</strong><span>Annotate, fill and replace visible text.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="compress"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">⇲</span><strong>Compress PDF</strong><span>Reduce file size with best-effort compression.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="resize"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">□</span><strong>Resize pages</strong><span>Fit pages to A4, Letter or Legal paper.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="watermark"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">W</span><strong>Add watermark</strong><span>Stamp text across PDF pages.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="flatten"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">▧</span><strong>Flatten PDF</strong><span>Convert pages to images with a quality choice.</span></button>
+        </div>
+        <div id="pdf-tool-detail" class="pdf-tool-detail" hidden>
+          <div class="pdf-tool-detail-heading">
+            <button id="pdf-tools-back" class="signature-button" type="button">← All PDF utilities</button>
+            <div><h3 id="pdf-feature-title" tabindex="-1">PDF tool</h3><p id="pdf-feature-description"></p></div>
+          </div>
+          <div class="conversion-content pdf-tools-content">
+          <section class="pdf-tool-card" data-pdf-workspace="merge" aria-labelledby="merge-pdf-title" hidden>
             <h3 id="merge-pdf-title">Merge PDFs</h3>
             <p class="conversion-note">Add PDFs, set their order, and combine them into one document.</p>
             <label class="file-picker compact-picker" for="merge-pdf-input">
@@ -385,7 +403,7 @@
             <p id="merge-pdf-status" class="status-message" role="status" aria-live="polite"></p>
           </section>
 
-          <section class="pdf-tool-card" aria-labelledby="split-pdf-title">
+          <section class="pdf-tool-card" data-pdf-workspace="split" aria-labelledby="split-pdf-title" hidden>
             <h3 id="split-pdf-title">Split PDF</h3>
             <p class="conversion-note">Export page ranges as separate PDFs. Use commas within a group and semicolons between output files.</p>
             <label class="file-picker compact-picker" for="split-pdf-input">
@@ -401,26 +419,30 @@
             <p id="split-pdf-status" class="status-message" role="status" aria-live="polite"></p>
           </section>
 
-          <section class="pdf-tool-card pdf-tool-card-wide" aria-labelledby="manage-pdf-title">
-            <h3 id="manage-pdf-title">Organize &amp; edit pages</h3>
-            <p class="conversion-note">Reorder pages, rotate selected pages, remove unwanted pages, or extract selected pages into a new PDF.</p>
+          <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="manage" aria-labelledby="manage-pdf-title" hidden>
+            <h3 id="manage-pdf-title">Manage PDF pages</h3>
+            <p id="manage-pdf-description" class="conversion-note">Choose a PDF to get started.</p>
             <label class="file-picker compact-picker" for="manage-pdf-input">
               <strong id="manage-pdf-file-name">Choose a PDF</strong>
               <small id="manage-pdf-info">Select a PDF to organize its pages.</small>
               <span class="primary-button">Choose PDF file</span>
             </label>
-            <label class="pdf-output-name" for="manage-pdf-order">
-              <span>New page order</span>
-              <input id="manage-pdf-order" type="text" placeholder="3,1,2" inputmode="text" autocomplete="off">
-              <small>List every page number once, in the order you want. Example: 3,1,2.</small>
-            </label>
-            <button id="organize-pdf-button" class="create-button conversion-button" type="button" disabled>Save reordered PDF <span aria-hidden="true">→</span></button>
-            <label class="pdf-output-name" for="manage-pdf-ranges">
-              <span>Page ranges</span>
-              <input id="manage-pdf-ranges" type="text" placeholder="1-3,5" inputmode="text" autocomplete="off">
-              <small>Used by rotate, remove, and extract. Example: 1-3,5.</small>
-            </label>
-            <div class="pdf-page-actions">
+            <div data-manage-feature="reorder" hidden>
+              <label class="pdf-output-name" for="manage-pdf-order">
+                <span>New page order</span>
+                <input id="manage-pdf-order" type="text" placeholder="3,1,2" inputmode="text" autocomplete="off">
+                <small>List every page number once, in the order you want. Example: 3,1,2.</small>
+              </label>
+              <button id="organize-pdf-button" class="create-button conversion-button" type="button" disabled>Save reordered PDF <span aria-hidden="true">→</span></button>
+            </div>
+            <div data-manage-feature="rotate remove extract" hidden>
+              <label class="pdf-output-name" for="manage-pdf-ranges">
+                <span>Page numbers</span>
+                <input id="manage-pdf-ranges" type="text" placeholder="1-3,5" inputmode="text" autocomplete="off">
+                <small>Choose pages by number or range. Example: 1-3,5.</small>
+              </label>
+            </div>
+            <div class="pdf-page-actions" data-manage-feature="rotate" hidden>
               <label class="pdf-rotation-control" for="manage-pdf-rotation">
                 <span>Rotate clockwise</span>
                 <select id="manage-pdf-rotation">
@@ -430,21 +452,25 @@
                 </select>
               </label>
               <button id="rotate-pdf-button" class="signature-button" type="button" disabled>Rotate pages</button>
+            </div>
+            <div class="pdf-page-actions" data-manage-feature="remove" hidden>
               <button id="remove-pdf-pages-button" class="signature-delete" type="button" disabled>Remove pages</button>
+            </div>
+            <div class="pdf-page-actions" data-manage-feature="extract" hidden>
               <button id="extract-pdf-pages-button" class="signature-button" type="button" disabled>Extract pages</button>
             </div>
             <p id="manage-pdf-status" class="status-message" role="status" aria-live="polite"></p>
           </section>
 
-          <section class="pdf-tool-card pdf-tool-card-wide" aria-labelledby="pdf-to-pdf-title">
-            <h3 id="pdf-to-pdf-title">PDF to PDF</h3>
-            <p class="conversion-note">Edit one PDF in preview, or choose a batch operation to process multiple files. PDF text replacement is a visual overlay, not secure redaction.</p>
+          <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="transform" aria-labelledby="pdf-to-pdf-title" hidden>
+            <h3 id="pdf-to-pdf-title">PDF processing</h3>
+            <p id="pdf-to-pdf-description" class="conversion-note"></p>
             <label class="file-picker compact-picker" for="pdf-to-pdf-input">
               <strong id="pdf-to-pdf-file-name">Choose PDF files</strong>
               <small id="pdf-to-pdf-info">Choose one or more PDFs to process.</small>
               <span id="pdf-to-pdf-picker-button" class="primary-button">Choose PDF files</span>
             </label>
-            <label class="pdf-output-name" for="pdf-to-pdf-operation">
+            <label class="pdf-output-name" for="pdf-to-pdf-operation" hidden>
               <span>PDF operation</span>
               <select id="pdf-to-pdf-operation">
                 <option value="edit">Edit PDF in preview</option>
@@ -533,6 +559,7 @@
               <button id="pdf-preview-edit-export" class="create-button conversion-button" type="button" disabled>Download edited PDF <span aria-hidden="true">→</span></button>
             </div>
           </section>
+          </div>
         </div>
       </section>
 

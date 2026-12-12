@@ -8,6 +8,8 @@ The browser workflow is deliberately local: selected files are handled in browse
 
 The homepage displays the available conversion, editing, PDF utility, text/voice and JSON workspaces as selectable cards. Choosing a card opens that feature; the **All tools** header button returns to the homepage. Word-to-Word accepts `.docx` files, previews editable content, then validates the exported Office package before downloading it with the DOCX media type. Word-to-PDF remains a separate print-to-PDF workflow.
 
+The PDF utilities workspace has its own feature menu. Merge, split, reorder, rotate, remove, extract, edit, compress, resize, watermark and flatten each open a focused tool view rather than showing all operation controls together.
+
 ## Account-backed server job flow
 
 1. `POST /api/files` accepts raw PDF/JPEG/PNG bytes with a URL-encoded name. `validateUpload()` in `backend/processing.mjs` decodes/NFC-normalizes the name, rejects path/control characters, checks non-empty/16 MiB bounds and validates MIME against magic bytes.

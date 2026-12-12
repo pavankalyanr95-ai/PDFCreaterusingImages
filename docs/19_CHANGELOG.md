@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Focused PDF utility workspaces
+
+- Add a dedicated PDF utility menu with a separate entry for each existing operation.
+- Show only the selected utility's controls and provide direct navigation back to the PDF utility menu.
+- Refresh cached asset versions and document the separate tool flows.
+
 ## 2026-12-12 — Make tool cards the homepage
 
 - Show feature cards immediately on homepage load instead of hiding them in a dialog.
