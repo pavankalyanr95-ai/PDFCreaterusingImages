@@ -326,6 +326,20 @@ h1 span {
 .pdf-tool-detail-heading h3 { margin: 0 0 4px; font-size: 19px; }
 .pdf-tool-detail-heading p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .pdf-tool-detail .pdf-tools-content { padding: 12px 22px 0; }
+.pdf-advanced-controls, .pdf-advanced-files, .pdf-advanced-settings { display: grid; gap: 10px; }
+.pdf-advanced-controls .conversion-note { margin: 0 0 4px; }
+.pdf-advanced-files .file-picker { margin: 0; }
+.pdf-advanced-files .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.pdf-advanced-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.pdf-advanced-settings > .pdf-output-name, .pdf-advanced-settings > .pdf-signature-actions { grid-column: 1 / -1; }
+.pdf-advanced-settings > .pdf-workflow-step { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 11px; }
+.pdf-signature-canvas { display: block; width: min(100%, 560px); height: auto; border: 1px dashed var(--accent-border); border-radius: 8px; background: #fff; touch-action: none; }
+.pdf-signature-actions { display: flex; justify-content: flex-end; }
+#pdf-advanced-preview { margin-top: 12px; }
+#pdf-advanced-preview iframe { width: 100%; min-height: 60vh; border: 1px solid var(--line); border-radius: 8px; background: white; }
+#pdf-advanced-run { width: 100%; margin-top: 12px; }
+#pdf-advanced-run:disabled { cursor: not-allowed; opacity: .55; }
+#pdf-advanced-status { white-space: pre-wrap; overflow-wrap: anywhere; }
 .pdf-tool-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(155deg, #fff, #fbfaff 72%, #f5f8ff); box-shadow: 0 4px 14px rgba(58, 49, 112, .04); transition: border-color .24s var(--ease-ui), box-shadow .24s var(--ease-ui), transform .24s var(--ease-ui); }
 .pdf-tool-card:hover { border-color: #cdc5f1; box-shadow: 0 9px 23px rgba(58, 49, 112, .09); transform: translateY(-2px); }
 .pdf-tool-card-wide { grid-column: 1 / -1; }
@@ -666,6 +680,8 @@ h1 span {
   .pdf-feature-card { min-height: 138px; padding: 12px; }
   .pdf-tool-detail-heading { padding-inline: 16px; }
   .pdf-tool-detail .pdf-tools-content { padding-inline: 16px; }
+  .pdf-advanced-settings { grid-template-columns: 1fr; }
+  .pdf-advanced-settings > .pdf-output-name, .pdf-advanced-settings > .pdf-signature-actions { grid-column: auto; }
   .pdf-tool-card { padding: 14px; }
   .pdf-edit-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pdf-edit-pages:not(:empty) { padding: 7px; }
