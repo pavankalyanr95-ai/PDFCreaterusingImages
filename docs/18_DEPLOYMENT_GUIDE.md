@@ -1,5 +1,47 @@
 # 18 — Deployment guide
 
+## Cloudflare Workers static site
+
+The public site at `kalstudio.win` uses the browser tools. Build locally from the repository root with `npm run build`. The generated `dist/` contains only the files named in `public-assets.mjs` plus the Workers `_headers` file. Serving the built site requires neither a database nor a tunnel. The optional account workspace needs its existing API to sign users in and process files.
+
+1. Run `npm test` and `npm run build`. Serve the output locally with `python3 -m http.server 8003 --bind 127.0.0.1 --directory dist`. Check the homepage, `/guide.html`, `/policies.html#advertising` and `/ads.txt`. Python serves the files. Use Wrangler's local Workers runtime to also exercise the routing and response headers.
+2. In Cloudflare, identify the existing Worker serving the exact custom domain. Confirm its Worker name, bindings, routes, connected branch, build settings and whether a push triggers production. Keep existing Worker code or API routes when attaching static assets. For a Workers Builds integration, set the build command to `npm run build` and configure `assets.directory` as `./dist` in that Worker's Wrangler configuration. The repository does not identify the production Worker or Cloudflare account. [Cloudflare static asset configuration](https://developers.cloudflare.com/workers/static-assets/binding/)
+3. Confirm the publisher ID against **Copy** in AdSense, review the local diff, then obtain approval before publishing to GitHub or Cloudflare. For a manual release using the existing Worker's verified Wrangler config, run `npx wrangler deploy --config "$KAI_WRANGLER_CONFIG" --assets "$PWD/dist" --dry-run` first. Set `KAI_WRANGLER_CONFIG` in that shell to the path to the verified config. Review the target and bindings before running the same command without `--dry-run`. A connected production build may already have deployed the approved push.
+4. Verify the production HTML contains the expected publisher and the seller record is served as plain text. The account and policy pages should still enforce their same-origin script policy on their final URLs.
+
+```sh
+curl -fsSL https://kalstudio.win/ | rg 'google-adsense-account|adsbygoogle\.js'
+curl -fsSL -D - https://kalstudio.win/ads.txt
+curl -fsSIL https://kalstudio.win/studio.html
+```
+
+The expected `ads.txt` body is a single line ending in a newline.
+
+```text
+google.com, pub-7244618034069074, DIRECT, f08c47fec0942fa0
+```
+
+### Publish the reviewed Git changes
+
+For a release from this checkout, the Git steps **after approval** are
+
+```sh
+git diff --check
+git status --short
+git add -- .dockerignore .gitignore Dockerfile README.md _headers ad-privacy.js ads.txt guide.html index.html policies.html studio.html studio.css styles.css service-worker.js public-assets.mjs package.json server.mjs ops/build-static.mjs ops/preview.mjs tests/adsense.test.mjs docs/04_IMPLEMENTED_FEATURES.md docs/06_COMMAND_REFERENCE.md docs/13_SECURITY_AND_PRIVACY.md docs/14_TESTING_GUIDE.md docs/17_FUTURE_FEATURES.md docs/18_DEPLOYMENT_GUIDE.md docs/19_CHANGELOG.md
+git diff --cached --stat
+git commit -m "Prepare AdSense verification for the KAI Studio static site"
+git push origin main
+```
+
+### AdSense review and consent
+
+Select **Meta tag** or **Ads.txt** in the AdSense site connection screen for `kalstudio.win`. Confirm placement, click **Verify**, then **Request review**. The snippet in the homepage and guide is staged inside an inert template. Matching its text with curl confirms packaging only. Keep Auto ads off in the dashboard. [Google's site verification instructions](https://support.google.com/adsense/answer/12169212)
+
+Before enabling ads, publish the site's consent messages in **Privacy & messaging**. For personalized ads in the EEA, UK and Switzerland, use Google's certified CMP or another Google-certified TCF CMP. Configure consent, refusal and management choices, the real privacy URL and applicable regional opt-outs. Verify the publisher's message on the actual domain, including refusal, withdrawal and unavailable-CMP behavior. The current site's local blocking preference and Global Privacy Control support are separate from that process. [Certified CMP requirements](https://support.google.com/adsense/answer/13554116) · [Consent revocation](https://support.google.com/adsense/answer/10959060)
+
+Live ad serving is a separate release. Scope any manual placement to the informational guide, with space between it and navigation, and honor both the local block and the CMP decision. Leave the interactive homepage, workspace, policies, downloads and generated documents free of live ad code. Introduce a fresh per-response nonce on the monetized route when implementing Google's strict CSP. A constant nonce in `_headers` provides no security. Keep account and tool policies scoped to their current needs. [Google's AdSense CSP guidance](https://support.google.com/adsense/answer/16283098) · [Workers static response headers](https://developers.cloudflare.com/workers/static-assets/headers/)
+
 ## Self-hosted Docker Compose (recommended)
 
 Use the detailed secret and OAuth instructions in the repository [README](../README.md). Summary:

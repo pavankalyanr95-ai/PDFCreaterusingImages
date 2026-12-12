@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — AdSense verification and Workers static build
+
+- Add a publisher meta tag and inactive AdSense snippet to the homepage and guide, plus the root seller record. Advertisements remain disabled.
+- Add an original conversion guide, FAQs, About and Contact details, updated terms and privacy disclosures, and a browser-level advertising preference.
+- Build an allowlisted static site with `npm run build`. Use the same public file list in the preview and Express, package the seller file in Docker, and apply scoped security headers in Workers. Refresh the offline shell and hide ad rails when printing.
+- Add verification, asset-serving and privacy preference tests. Document production review, account-side CMP setup and release commands.
+
 ## 2026-12-12 — Centered compact content with side ad space
 
 - Cap the centered main content at 960px and center 160×600 left/right ad slots in expanding rails on viewports 1440px and wider; hide the rails on narrower screens and leave slots unconnected to any ad provider.

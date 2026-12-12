@@ -531,7 +531,8 @@ h1 span {
 .word-editor { min-height: max(360px, calc(100vh - 340px)); padding: 34px; background: white; }
 .word-editor:empty::before { color: #91a1a1; content: "Your Word document preview will appear here."; }
 .conversion-content > .status-message { white-space: pre-line; }
-.footer-note { display: flex; align-items: center; justify-content: center; gap: 7px; padding-top: 21px; color: #718589; font-size: 11px; }
+.footer-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; padding-top: 21px; color: #718589; font-size: 11px; }
+.footer-note nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
 .footer-note a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
 .footer-note a:hover { color: var(--green-dark); }
 .lock-icon { color: #6858ce; font-size: 14px; }
@@ -549,6 +550,7 @@ h1 span {
 
 @page { size: A4; margin: 18mm; }
 @media print {
+  .ad-rail { display: none !important; }
   body.printing { min-width: 0; min-height: 0; margin: 0; background: #fff; color: #000; }
   body.printing > :not(#print-document) { display: none !important; }
   body.printing > #print-document { display: block !important; width: auto; margin: 0; padding: 0; color: #000; font: 11pt/1.45 Arial, sans-serif; }

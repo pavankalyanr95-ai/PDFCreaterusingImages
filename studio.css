@@ -52,7 +52,8 @@ h3 { font-size: .99rem; line-height: 1.4; }
 .quiet { padding: .48rem .7rem; font-size: .86rem; color: var(--muted); text-decoration: none; }
 .quiet:hover, footer a:hover { color: var(--brand); }
 footer { justify-content: space-between; margin-block: 2.5rem 1.5rem; color: var(--muted); font-size: .78rem; }
-footer nav { gap: 1.25rem; }
+footer, footer nav { flex-wrap: wrap; }
+footer nav { gap: .4rem 1.25rem; }
 footer a { color: var(--muted); }
 #notice { margin: .2rem 0 1rem; padding: .75rem 1rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--text); }
 #notice:empty { display: none; }
@@ -118,6 +119,9 @@ progress { max-width: 170px; width: 100%; height: .65rem; accent-color: var(--br
 .policies article { padding-block: 1.6rem; }
 .policies p { color: var(--muted); margin-block: .75rem 1.3rem; }
 .policies h2 { margin-top: 1.5rem; }
+.policies li + li, .policies details + details { margin-top: .5rem; }
+.policies .privacy-choice { display: flex; align-items: center; gap: .6rem; }
+.privacy-choice input { width: 1.2rem; height: 1.2rem; min-height: 0; accent-color: var(--brand); }
 @media(max-width: 770px) {
   .workspace { grid-template-columns: 1fr; }
   .sidebar { flex-direction: row; flex-wrap: wrap; gap: .16rem; border-bottom: 1px solid var(--edge); padding-bottom: .8rem; }

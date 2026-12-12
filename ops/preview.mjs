@@ -2,43 +2,11 @@ import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { extname, resolve } from "node:path";
+import { publicAssets } from "../public-assets.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const port = 8001;
-const publicFiles = new Set([
-  "index.html",
-  "policies.html",
-  "studio.html",
-  "studio.css",
-  "studio.js",
-  "styles.css",
-  "theme.js",
-  "font-manager.js",
-  "font-manager-core.mjs",
-  "signature-config.js",
-  "app.js",
-  "signature-account.js",
-  "pdf-tools.js",
-  "pdf-preview-editor.js",
-  "text-converter.js",
-  "text-to-word.js",
-  "speech-transcriber.js",
-  "speech-transcription-worker.js",
-  "audio-transcript.js",
-  "text-dictation.js",
-  "code-tools.js",
-  "code-tools-core.mjs",
-  "document-crop-core.mjs",
-  "pdf-to-word-core.mjs",
-  "ocr.js",
-  "pwa.js",
-  "service-worker.js",
-  "icons/kai-mark.svg",
-  "icons/kai-180.png",
-  "icons/kai-192.png",
-  "icons/kai-512.png",
-  "icons/kai-maskable-512.png"
-]);
+const publicFiles = new Set(publicAssets);
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
@@ -46,6 +14,7 @@ const contentTypes = new Map([
   [".mjs", "text/javascript; charset=utf-8"],
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
+  [".txt", "text/plain; charset=utf-8"],
   [".webmanifest", "application/manifest+json"]
 ]);
 

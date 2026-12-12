@@ -10,6 +10,10 @@
 - **Response hardening:** API/static errors avoid detailed user-visible stack traces; static serving has allowlist, dotfiles denied. Workspace/policy CSP includes `script-src 'self'`; security headers include no-sniff, frame deny, referrer and permissions policy.
 - **Audit/privacy:** Key account/job/file actions create audit events. Account deletion cascades user data; audit deletion event can persist anonymized. Privacy and terms are in `policies.html`.
 
+## Advertising and browser privacy
+
+The Cloudflare static build applies first-party script policies on the workspace, policy and guide pages. The main tools retain access to their conversion libraries, workers and on-device models. The homepage and guide expose a publisher identifier for verification. Their inert AdSense snippets cause no advertising request. The advertising preference defaults to blocked and honors browser Global Privacy Control. It grants no consent to Google. See the [AdSense release requirements](18_DEPLOYMENT_GUIDE.md#adsense-review-and-consent) before introducing ad serving.
+
 ## Important limitations / improvement areas
 
 - CSP is not applied identically to every served page; browser libraries and OCR language data load from external CDN. Confirm CSP/SRI strategy without breaking dynamic imports/workers before tightening.

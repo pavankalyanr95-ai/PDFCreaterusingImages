@@ -34,6 +34,10 @@ Entries below are proposals unless a row explicitly identifies a related capabil
 | AI Studio: chat with PDF, summarization, translation, grammar correction, rewriting, document Q&A | P3 / XL | Model provider or self-hosted inference; retrieval/index and privacy controls | Must document external processing, consent, retention and hallucination limitations. Test isolation, prompt injection in docs, citations and evaluation sets. |
 | AI: intelligent OCR, classification, table extraction, sensitive-data detection, invoice processing, automatic formatting | P2–P3 / XL | OCR/document model, queues, optional GPU/provider, review UI | Human-verifiable outputs and confidence scores; test false positives/negatives, sensitive data and varied formats. |
 
+### Proposed advertising on the conversion guide
+
+After AdSense approves the site, the operator can consider a manually placed unit on the conversion guide. Publish and verify a certified consent message for the site, integrate its consent and withdrawal decisions with the browser's block preference, and test the guide's response-specific CSP before enabling ads. Site ownership verification and empty desktop rails are already implemented.
+
 ### Common non-functional requirements
 
 For each proposal, add unit and integration tests plus malformed-input, owner-isolation, cancellation, quota/timeout and accessibility tests where relevant. Document processing should not disrupt existing browser-only features; use capability flags or additive routes where behavior changes. Define storage, privacy, data retention and operator burden before introducing cloud services, Redis, AI models, billing or new frameworks.

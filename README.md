@@ -38,6 +38,12 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open `http://localhost:8000`. This is for local use only: Python's server exposes repository files. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. The allowlisted preview excludes repository metadata and account/API routes. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. Browser conversion libraries and OCR data are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. Camera and microphone access require browser permission and HTTPS or localhost.
 
+## Build for Cloudflare Workers
+
+Run `npm run build` to assemble the public browser application in `dist/`. The output includes the tool guide, policies, Cloudflare response headers and the root `ads.txt`. Use this directory as the static assets source for the existing Worker. Accounts and server conversions still require a separately hosted API and worker.
+
+The homepage and tool guide carry the Google publisher meta tag. An inert HTML template holds the AdSense snippet pending site approval and consent setup. Verification uses the meta tag or seller file. The browser tools and exports have no active ad units. See the [Workers deployment and AdSense instructions](docs/18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
+
 ## Self-host with Docker Compose
 
 Compose stores PostgreSQL data and backup archives in persistent Docker volumes on the computer running Docker. PostgreSQL and the worker are not published to host ports. The public-facing Nginx port is bound to loopback by default.

@@ -5,6 +5,7 @@ Commands below are confirmed by repository scripts/configuration unless marked *
 | Command | Purpose / prerequisites | Expected result and caveats |
 |---|---|---|
 | `npm ci` | Install exact lockfile dependencies; Node/npm | Creates ignored `node_modules`; network required |
+| `npm run build` | Build the static site for Cloudflare Workers using Node.js | Replaces generated `dist/` with allowlisted assets and `_headers` |
 | `npm start` | Start Express API; configured DB and migrations | API listens at `HOST`/`PORT`; native defaults are set by `ops/local.sh` |
 | `npm run migrate` | Apply pending checksummed SQL; DB owner credentials | Logs applied migrations; do not edit an applied migration |
 | `npm run worker` | Start asynchronous worker; DB and Python converter tools | Polls/claims jobs until signal |
@@ -36,7 +37,7 @@ Commands below are confirmed by repository scripts/configuration unless marked *
 
 ## Build, debug and maintenance commands
 
-There is no `build`, `dev`, `lint`, or `format` npm script. Docker image builds are part of `docker compose up --build` and GitHub release workflow. Recommended checks, unexecuted here:
+The static build runs through `npm run build`. Docker image builds are part of `docker compose up --build` and the GitHub release workflow. Additional checks include
 
 ```sh
 node --version

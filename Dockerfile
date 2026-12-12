@@ -5,7 +5,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY backend ./backend
 COPY migrations ./migrations
 COPY icons ./icons
-COPY *.js *.mjs *.html *.css *.webmanifest ./
+COPY *.js *.mjs *.html *.css ads.txt ./
 USER node
 EXPOSE 8000
 CMD ["node", "server.mjs"]

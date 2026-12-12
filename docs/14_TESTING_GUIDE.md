@@ -2,11 +2,12 @@
 
 ## Repository test suite
 
-`package.json` defines only `npm test` (`node --test`). Tests are:
+`npm test` runs Node's test runner. Coverage includes the following suites.
 
 - `tests/identity.test.mjs`: email/name/password normalization, safe OIDC return path, timing-safe secret helper, signature PNG validation.
 - `tests/identity.integration.test.mjs`: skipped unless `TEST_DATABASE_URL` is set; creates a unique test schema and tests registration/OTP, login, profile, CSRF/origin, OAuth state, admin, reset and deletion.
 - `tests/processing.test.mjs`: upload validation and real converter tests conditional on Pillow/OCR tools; PostgreSQL lifecycle test skipped unless `TEST_DATABASE_URL` exists.
+- `tests/adsense.test.mjs` builds into a temporary directory and checks public file selection, the exact seller record, inactive snippets, Express responses, the retained workspace CSP and the browser privacy preference.
 
 ## Run unit tests
 
@@ -34,6 +35,12 @@ The GitHub workflow (`.github/workflows/platform.yml`) runs tests with PostgreSQ
 
 Recommended extra validation (not a project-defined script and not run here): `docker compose --env-file ... config -q`, inspect `git diff --check`, and perform authenticated browser/manual workflows in an isolated installation.
 
-## Results and limitations for this documentation change
+## Static site verification
 
-No source code or tests were changed. npm/Node, Docker and PostgreSQL client tools were unavailable; the test suite, dependency audit, Compose validation and running integration tests could not be performed. Do not interpret that as a pass.
+Run `node --test tests/adsense.test.mjs` and `npm run build`. In the Workers local runtime, fetch `/ads.txt` and compare its plain-text body with the root seller record. Check that redirects from `/studio.html`, `/policies.html` and `/guide.html` end on URLs with the intended CSP. In a fresh browser profile, inspect requests on the public pages before and after changing the privacy preference. The verification build should make zero advertising requests. Inspect a mobile viewport and print preview for ad rails. See the [deployment guide](18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
+
+## Verification results
+
+For the AdSense verification change, 27 Node tests passed and three conditional PostgreSQL/OCR tests skipped. Wrangler 4.173.1 packaged the site with `deploy --dry-run`. Its local runtime served all 35 public assets and applied the page CSP rules. Chrome checks at 1536×960 and an emulated 390×844 found no requests to ad providers, no horizontal overflow and no printed ad rails. The cloud account configuration, certified message and production release require operator verification.
+
+For the earlier documentation-only review, Node, Docker and PostgreSQL client tools were unavailable.

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import os from 'node:os';
 import express from 'express';
+import { publicAssets } from './public-assets.mjs';
 import { pool, transaction, audit } from './backend/db.mjs';
 import { migrationFiles } from './backend/migrate.mjs';
 import { mountEmailAuth, nameInput } from './backend/email-auth.mjs';
@@ -11,15 +12,7 @@ import { mountProcessing } from './backend/processing.mjs';
 import { asyncRoute, cookieOptions, cookieName, publicSession, requireSession, requireSameOrigin, requireCsrf, rateLimit, fail } from './backend/security.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const browserFiles = new Set([
-  '/', '/index.html', '/studio.html', '/studio.css', '/studio.js', '/theme.js', '/policies.html',
-  '/app.js', '/styles.css', '/font-manager.js', '/font-manager-core.mjs', '/signature-account.js',
-  '/pdf-tools.js', '/pdf-preview-editor.js',
-  '/text-converter.js', '/text-to-word.js', '/speech-transcriber.js', '/audio-transcript.js',
-  '/text-dictation.js', '/ocr.js', '/pwa.js', '/speech-transcription-worker.js', '/service-worker.js',
-  '/icons/kai-192.png','/icons/kai-180.png','/icons/kai-mark.svg',
-  '/icons/kai-maskable-512.png','/icons/kai-512.png'
-]);
+const browserFiles = new Set(['/', ...publicAssets.map(file => '/' + file)]);
 const migrations = await migrationFiles();
 async function ready() {
   const { rows } = await pool.query('SELECT name FROM schema_migrations');
@@ -36,7 +29,7 @@ export function createApp({ deliverCode } = {}) {
       'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       'Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(self), microphone=(self), geolocation=()'
     });
-    if (['/studio.html','/policies.html'].includes(req.path)) {
+    if (['/studio.html','/policies.html','/guide.html'].includes(req.path)) {
       res.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     }
     next();

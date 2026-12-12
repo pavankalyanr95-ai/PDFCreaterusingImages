@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
+    "build": "node ops/build-static.mjs",
     "preview": "node ops/preview.mjs",
     "migrate": "node backend/migrate.mjs",
     "worker": "node backend/worker.mjs",
