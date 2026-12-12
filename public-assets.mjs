@@ -4,6 +4,7 @@ export const publicAssets = [
   "guide.html",
   "policies.html",
   "studio.html",
+  "sitemap.xml",
   "ads.txt",
   "ad-privacy.js",
   "studio.css",
