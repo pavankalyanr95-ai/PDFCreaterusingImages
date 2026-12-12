@@ -25,8 +25,8 @@
     <script src="signature-config.js" defer></script>
     <script src="app.js?v=32" defer></script>
     <script src="signature-account.js" defer></script>
-    <script src="pdf-tools.js?v=22" defer></script>
-    <script src="pdf-advanced-tools.js?v=1" defer></script>
+    <script src="pdf-tools.js?v=23" defer></script>
+    <script src="pdf-advanced-tools.js?v=2" defer></script>
     <script src="pdf-preview-editor.js?v=7" defer></script>
     <script src="text-converter.js?v=21" defer></script>
     <script src="text-to-word.js?v=21" defer></script>
@@ -500,7 +500,7 @@
               <span>PDF operation</span>
               <select id="pdf-to-pdf-operation">
                 <option value="edit">Edit PDF in preview</option>
-                <option value="compress">Compress PDF (best effort)</option>
+                <option value="compress">Compress PDF</option>
                 <option value="resize">Resize pages to paper size</option>
                 <option value="watermark">Add a text watermark</option>
                 <option value="flatten">Flatten pages to images</option>
@@ -524,6 +524,21 @@
                 <option value="0.72">Smaller file</option>
                 <option value="0.88" selected>Balanced</option>
                 <option value="0.96">Higher quality</option>
+              </select>
+            </label>
+            <label id="pdf-to-pdf-compression-control" class="pdf-output-name" hidden>
+              <span>Compression method</span>
+              <select id="pdf-to-pdf-compression-mode">
+                <option value="structure">Preserve text and vector quality</option>
+                <option value="images">Stronger image compression (rasterizes pages)</option>
+              </select>
+            </label>
+            <label id="pdf-to-pdf-compression-quality-control" class="pdf-output-name" hidden>
+              <span>Image quality</span>
+              <select id="pdf-to-pdf-compression-quality">
+                <option value="0.58">Smaller file</option>
+                <option value="0.72" selected>Balanced</option>
+                <option value="0.86">Higher quality</option>
               </select>
             </label>
             <label id="pdf-to-pdf-batch-name" class="pdf-output-name" for="pdf-to-pdf-name">

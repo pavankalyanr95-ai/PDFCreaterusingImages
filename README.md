@@ -12,7 +12,7 @@ The documentation distinguishes behavior verified from source/configuration from
 
 ## Features
 
-- **Image and PDF tools:** create PDFs from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
+- **Image and PDF tools:** create PDFs from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; merge, split, reorder, rotate, extract, remove, resize, watermark, content-preserving or image-based compression, flatten, and edit PDFs. Separate browser-local utilities also cover PDF/JPG, PDF/PowerPoint, text extraction to Excel/Markdown, basic text-only Office-to-PDF, signing, OCR text, comparison, cropping, numbering, password-authorized visual unlocking, repair and sequential workflows. Layout limitations are shown in each tool; AI summary, translation and certified PDF/A are not available without additional local models or archival tooling.
 - **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, extract PDF text, and create PDF/Word files from text.
 - **Font manager:** search a curated Google/system font catalog, filter by style/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.

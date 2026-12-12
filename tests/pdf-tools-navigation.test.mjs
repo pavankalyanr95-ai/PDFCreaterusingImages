@@ -33,10 +33,11 @@ test("PDF utilities has a separate menu entry and detail route for every tool", 
 });
 
 test("advanced PDF utilities stay local and disclose unavailable AI and PDF/A services", async () => {
-  const [html, script, assets] = await Promise.all([
+  const [html, script, assets, pdfToolsScript] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-advanced-tools.js", import.meta.url), "utf8"),
-    readFile(new URL("../public-assets.mjs", import.meta.url), "utf8")
+    readFile(new URL("../public-assets.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../pdf-tools.js", import.meta.url), "utf8")
   ]);
   assert.match(html, /pdf-advanced-tools\.js/);
   assert.match(assets, /"pdf-advanced-tools\.js"/);
@@ -44,4 +45,10 @@ test("advanced PDF utilities stay local and disclose unavailable AI and PDF/A se
   assert.match(script, /PDF translation is unavailable because no on-device translation model is configured/);
   assert.match(script, /standards-compliant PDF\/A conversion requires an archival profile/);
   assert.match(script, /getDocument\(\{ data: new Uint8Array\(await file\.arrayBuffer\(\)\), \.\.\.\(password \? \{ password \} : \{\}\) \}\)/);
+  assert.match(script, /canvas\.addEventListener\("pointermove",[\s\S]*?updateRunButton\(\)/);
+  assert.match(script, /pdf\.getPageCount\(\) > maxAdvancedPdfPages/);
+  assert.match(html, /id="pdf-to-pdf-compression-mode"/);
+  assert.match(html, /id="pdf-to-pdf-compression-quality"/);
+  assert.match(pdfToolsScript, /compressPdf\(bytes, pdfToPdfCompressionMode\.value/);
+  assert.match(pdfToolsScript, /Neither method reduced the file; the original was kept/);
 });

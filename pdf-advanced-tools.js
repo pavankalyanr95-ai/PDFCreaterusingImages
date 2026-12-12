@@ -276,9 +276,10 @@ function updateRunButton() {
   const pageNumber = Number(document.querySelector("#pdf-advanced-page-start")?.value);
   const cropMargin = Number(document.querySelector("#pdf-advanced-margin")?.value);
   const signPage = Number(document.querySelector("#pdf-advanced-sign-page")?.value);
-  const settingsReady = (activeFeature !== "page-numbers" || (Number.isInteger(pageNumber) && pageNumber > 0))
-    && (activeFeature !== "crop" || (Number.isFinite(cropMargin) && cropMargin >= 0))
-    && (activeFeature !== "sign" || (Number.isInteger(signPage) && signPage > 0));
+  const settingsReady = (activeFeature !== "page-numbers" || (Number.isInteger(pageNumber) && pageNumber > 0 && pageNumber <= 9999))
+    && (activeFeature !== "crop" || (document.querySelector("#pdf-advanced-margin")?.value.trim() !== ""
+      && Number.isFinite(cropMargin) && cropMargin >= 0))
+    && (activeFeature !== "sign" || (Number.isInteger(signPage) && signPage > 0 && signPage <= 9999));
   if (activeFeature === "html-to-pdf") {
     const print = advancedSettings.querySelector("#pdf-advanced-print");
     if (print) print.disabled = !filesReady;
@@ -549,8 +550,7 @@ async function rebuildPdfAsImages(file, password) {
 }
 
 async function numberPdfPages(file) {
-  const PDFLib = await loadPdfLibAdvanced();
-  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  const { PDFLib, pdf } = await loadBoundedPdfLibDocument(file);
   const font = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
   const start = Number(document.querySelector("#pdf-advanced-page-start").value);
   pdf.getPages().forEach((page, index) => {
@@ -565,8 +565,7 @@ async function numberPdfPages(file) {
 }
 
 async function cropPdf(file) {
-  const PDFLib = await loadPdfLibAdvanced();
-  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  const { PDFLib, pdf } = await loadBoundedPdfLibDocument(file);
   const margin = Number(document.querySelector("#pdf-advanced-margin").value);
   if (!Number.isFinite(margin) || margin < 0) throw new Error("Crop margin must be zero or a positive number of points.");
   for (const page of pdf.getPages()) {
@@ -581,8 +580,7 @@ async function cropPdf(file) {
 async function signPdf(file) {
   const canvas = advancedSettings.querySelector("canvas");
   if (!canvas || canvas.toDataURL() === blankSignatureDataUrl()) throw new Error("Draw your signature before downloading.");
-  const PDFLib = await loadPdfLibAdvanced();
-  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  const { pdf } = await loadBoundedPdfLibDocument(file);
   const pageNumber = Number(document.querySelector("#pdf-advanced-sign-page").value);
   if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > pdf.getPageCount()) {
     throw new Error(`Choose a page from 1 to ${pdf.getPageCount()}.`);
@@ -602,6 +600,10 @@ async function runPdfWorkflow(file) {
   if (!steps.length) throw new Error("Select at least one workflow step.");
   const PDFLib = await loadPdfLibAdvanced();
   let bytes = new Uint8Array(await file.arrayBuffer());
+  const inputPdf = await PDFLib.PDFDocument.load(bytes);
+  if (inputPdf.getPageCount() > maxAdvancedPdfPages) {
+    throw new Error(`This tool supports PDFs with up to ${maxAdvancedPdfPages} pages.`);
+  }
   for (const [index, step] of steps.entries()) {
     advancedStatus.textContent = `Running step ${index + 1} of ${steps.length}…`;
     if (step === "compress") {
@@ -646,6 +648,15 @@ async function runPdfWorkflow(file) {
   finishAdvanced(`Completed ${steps.length} workflow step${steps.length === 1 ? "" : "s"}.`);
 }
 
+async function loadBoundedPdfLibDocument(file) {
+  const PDFLib = await loadPdfLibAdvanced();
+  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  if (pdf.getPageCount() > maxAdvancedPdfPages) {
+    throw new Error(`This tool supports PDFs with up to ${maxAdvancedPdfPages} pages.`);
+  }
+  return { PDFLib, pdf };
+}
+
 async function extractPdfPages(file) {
   const pdf = await loadPdf(file);
   const pages = [];
@@ -685,7 +696,6 @@ async function loadPdf(file, password) {
   try {
     const pdf = await task.promise;
     if (pdf.numPages > maxAdvancedPdfPages) {
-      await pdf.destroy();
       throw new Error(`This tool supports PDFs with up to ${maxAdvancedPdfPages} pages.`);
     }
     return pdf;

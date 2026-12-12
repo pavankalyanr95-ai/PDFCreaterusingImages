@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Improve PDF tool reliability
+
+- Fix drawn-signature controls so adding or clearing a stroke immediately enables/disables PDF export correctly.
+- Bound PDF.js and PDF-lib based advanced operations to 100 pages, and release PDF.js documents after text extraction, OCR, rendering, and rebuild operations.
+- Add an explicit opt-in image compression mode, retain the original when neither mode reduces size, and report each file's actual outcome.
+- Refresh the service-worker shell and script URLs so clients load the updated PDF tools.
+
 ## 2026-12-12 — Domain metadata and sitemap
 
 - Add canonical URLs and social sharing metadata for public pages on `kalstudio.win`.
