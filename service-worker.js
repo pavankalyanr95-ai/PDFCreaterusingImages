@@ -1,10 +1,10 @@
 "use strict";
 
-const CACHE_NAME = "kai-app-shell-v44";
+const CACHE_NAME = "kai-app-shell-v49";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=35",
+  "./styles.css?v=39",
   "./font-manager.js",
   "./font-manager-core.mjs",
   "./app.js?v=29",
@@ -24,7 +24,6 @@ const APP_SHELL = [
   "./ocr.js?v=19",
   "./pwa.js",
   "./theme.js",
-  "./manifest.webmanifest",
   "./icons/kai-mark.svg",
   "./icons/kai-180.png",
   "./icons/kai-192.png",

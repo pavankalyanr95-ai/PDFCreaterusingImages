@@ -39,7 +39,6 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── text-dictation.js
 ├── pwa.js
 ├── service-worker.js
-├── manifest.webmanifest
 ├── backend/
 │   ├── db.mjs                 # PostgreSQL pool, transaction and audit
 │   ├── security.mjs           # Session, CSRF, origin, rate-limit helpers

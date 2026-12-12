@@ -33,7 +33,6 @@ const publicFiles = new Set([
   "ocr.js",
   "pwa.js",
   "service-worker.js",
-  "manifest.webmanifest",
   "icons/kai-mark.svg",
   "icons/kai-180.png",
   "icons/kai-192.png",

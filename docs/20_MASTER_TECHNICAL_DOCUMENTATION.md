@@ -40,7 +40,7 @@ Compose separates public-facing Nginx from private PostgreSQL/worker services. D
 
 ## 3. Features
 
-**Implemented:** image-to-PDF/browser camera; PDF utilities and preview; DOCX/PDF conversion/edit previews; text tools and a reusable font manager; English browser OCR; browser speech features; account flows; private file/signature library; server PDF text/OCR/image conversions; job progress/cancel/retry; admin aggregate page; theme/PWA; privacy/terms; Compose, migrations and backup scripts.
+**Implemented:** image-to-PDF/browser camera; PDF utilities and preview; DOCX/PDF conversion/edit previews; text tools and a reusable font manager; English browser OCR; browser speech features; account flows; private file/signature library; server PDF text/OCR/image conversions; job progress/cancel/retry; admin aggregate page; theme and offline service-worker cache (PWA installation metadata removed); privacy/terms; Compose, migrations and backup scripts.
 
 **Partial or constrained:** OCR is English; processing formats and sizes are allowlisted; Word/PDF fidelity varies; speech depends on browser; admin telemetry is aggregate; subscriptions do not bill; worker has to be running. Detailed statuses and tests: [feature inventory](04_IMPLEMENTED_FEATURES.md).
 

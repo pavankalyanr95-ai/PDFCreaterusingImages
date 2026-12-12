@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-12 — Centered compact content with side ad space
+
+- Cap the centered main content at 960px and center 160×600 left/right ad slots in expanding rails on viewports 1440px and wider; hide the rails on narrower screens and leave slots unconnected to any ad provider.
+- Remove the in-page install controls, PWA manifest, and iOS app-install metadata while preserving the offline service-worker cache; generic browser shortcuts remain browser-controlled.
+- Remove the manifest from server/preview allowlists and bump the service-worker shell cache for the updated page and styles.
+
 ## 2026-12-12 — Editable paper edges for image-to-PDF
 
 - Add per-image drag and keyboard controls for all four paper corners, including reset and a full-page crop preview.

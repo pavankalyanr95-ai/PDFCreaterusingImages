@@ -5,15 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f6f5fc">
     <meta name="description" content="Convert images and documents to and from PDF and Word with KAI.">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="KAI">
     <title>KAI Studio — Document Tools</title>
-    <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=35">
+    <link rel="stylesheet" href="styles.css?v=39">
     <script src="theme.js"></script>
     <script type="module" src="font-manager.js"></script>
     <script src="signature-config.js" defer></script>
@@ -32,24 +28,26 @@
   </head>
   <body>
     <main class="app-shell">
-      <header class="topbar">
-        <div class="brand-stack">
-          <button id="signature-logo-open" class="brand" type="button" aria-label="Open sign-in and saved signature features" aria-haspopup="dialog" aria-controls="signature-account-dialog">
-            <img class="brand-mark" src="icons/kai-mark.svg" alt="" width="38" height="38">
-            <span class="brand-name"><span>KAI</span><small>STUDIO</small></span>
-          </button>
-          <span class="brand-account-hint">Sign in · Saved signatures</span>
-        </div>
-        <button id="install-app" class="install-app-button" type="button" hidden>Install app</button>
-        <nav class="workspace-links" aria-label="Workspace"><a class="install-app-button" href="studio.html">My workspace</a><button type="button" data-theme-toggle class="install-app-button">Theme</button></nav>
-      </header>
-      <p id="install-help" class="install-help" role="status" aria-live="polite" hidden></p>
+      <aside class="ad-rail ad-rail-left" aria-label="Advertisement">
+        <div class="ad-slot" data-ad-slot="left"></div>
+      </aside>
+      <div class="app-content">
+        <header class="topbar">
+          <div class="brand-stack">
+            <button id="signature-logo-open" class="brand" type="button" aria-label="Open sign-in and saved signature features" aria-haspopup="dialog" aria-controls="signature-account-dialog">
+              <img class="brand-mark" src="icons/kai-mark.svg" alt="" width="38" height="38">
+              <span class="brand-name"><span>KAI</span><small>STUDIO</small></span>
+            </button>
+            <span class="brand-account-hint">Sign in · Saved signatures</span>
+          </div>
+          <nav class="workspace-links" aria-label="Workspace"><a class="topbar-action" href="studio.html">My workspace</a><button type="button" data-theme-toggle class="topbar-action">Theme</button></nav>
+        </header>
 
-      <section class="hero" aria-labelledby="page-title">
-        <p class="eyebrow">YOUR FILES, YOUR FORMAT</p>
-        <h1 id="page-title">Documents, <span>made simple.</span></h1>
-        <p class="intro">Convert images, Word documents, and PDFs in your browser. Edit document previews before you export.</p>
-      </section>
+        <section class="hero" aria-labelledby="page-title">
+          <p class="eyebrow">YOUR FILES, YOUR FORMAT</p>
+          <h1 id="page-title">Documents, <span>made simple.</span></h1>
+          <p class="intro">Convert images, Word documents, and PDFs in your browser. Edit document previews before you export.</p>
+        </section>
 
       <nav class="tool-tabs" aria-label="Choose a conversion" role="tablist">
         <button id="tab-images" class="tool-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="image-panel" data-panel="image-panel">Images to PDF</button>
@@ -654,6 +652,10 @@
         <span class="lock-icon" aria-hidden="true">◈</span>
         On-device tools · <a href="policies.html#privacy">Privacy</a> · <a href="policies.html#terms">Terms</a>
       </footer>
+      </div>
+      <aside class="ad-rail ad-rail-right" aria-label="Advertisement">
+        <div class="ad-slot" data-ad-slot="right"></div>
+      </aside>
     </main>
 
     <dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title">

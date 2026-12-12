@@ -17,7 +17,7 @@ const browserFiles = new Set([
   '/pdf-tools.js', '/pdf-preview-editor.js',
   '/text-converter.js', '/text-to-word.js', '/speech-transcriber.js', '/audio-transcript.js',
   '/text-dictation.js', '/ocr.js', '/pwa.js', '/speech-transcription-worker.js', '/service-worker.js',
-  '/manifest.webmanifest','/icons/kai-192.png','/icons/kai-180.png','/icons/kai-mark.svg',
+  '/icons/kai-192.png','/icons/kai-180.png','/icons/kai-mark.svg',
   '/icons/kai-maskable-512.png','/icons/kai-512.png'
 ]);
 const migrations = await migrationFiles();

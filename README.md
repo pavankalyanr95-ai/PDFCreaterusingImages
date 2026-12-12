@@ -17,7 +17,7 @@ The documentation distinguishes behavior verified from source/configuration from
 - **OCR and voice:** browser OCR uses Tesseract.js with English data loaded on demand; local audio transcription and live dictation are available in supported browsers. Server-side jobs support PDF/image OCR in English.
 - **Accounts and workspace:** Google OIDC and email/password registration with email OTP verification and password reset; private sessions, profile management, file library, saved signature library, conversion history, and account deletion. Apple sign-in remains optional.
 - **Server conversions:** asynchronous PDF text extraction, OCR, image-to-PDF, and image-to-PNG jobs, with progress, cancellation, failure reporting, and bounded retries.
-- **Appearance and installability:** responsive layout, light/dark theme, and a PWA shell for the existing on-device tools.
+- **Appearance and offline use:** responsive layout, a centered main column capped at 960px with centered 160×600 left/right ad slots from 1440px viewport width, light/dark theme, and an offline service-worker cache. The PWA manifest and app-install metadata have been removed; generic browser shortcuts remain browser-controlled.
 
 The workspace dashboard also reserves navigation for AI, Data, Developer, and Automation studios; those tiles are placeholders, not implemented services. Subscriptions are currently a basic per-user plan record and do not provide billing.
 

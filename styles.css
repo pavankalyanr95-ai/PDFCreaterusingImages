@@ -74,10 +74,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: filter .22s var(--ease-ui), transform .22s var(--ease-ui);
 }
 .brand:hover .brand-mark { filter: drop-shadow(0 7px 11px rgba(83, 66, 190, .28)); transform: translateY(-1px) rotate(-2deg); }
-.install-app-button { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; transition: background .2s var(--ease-ui), border-color .2s var(--ease-ui), transform .2s var(--ease-ui); }
-.install-app-button:hover { border-color: #bcb1f1; background: #e8e3ff; transform: translateY(-1px); }
-.install-help { margin: 12px 0 -18px; padding: 10px 12px; border: 1px solid var(--accent-border); border-radius: 9px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; line-height: 1.5; }
-.install-help[hidden] { display: none; }
+.topbar-action { min-height: 34px; padding: 7px 12px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; font: inherit; font-size: 11px; font-weight: 650; transition: background .2s var(--ease-ui), border-color .2s var(--ease-ui), transform .2s var(--ease-ui); }
+.topbar-action:hover { border-color: #bcb1f1; background: #e8e3ff; transform: translateY(-1px); }
 .private-note { display: flex; gap: 8px; align-items: center; color: #687b81; font-size: 12px; }
 .privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: #36a879; box-shadow: 0 0 0 3px rgba(54, 168, 121, .13); }
 
@@ -576,8 +574,7 @@ h1 span {
   .brand-stack { flex: 1 1 auto; }
   .brand-account-hint { font-size: 9px; }
   .private-note { order: 3; margin-right: auto; }
-  .install-app-button { order: 4; }
-  .install-app-button { padding-inline: 8px; font-size: 10px; }
+  .topbar-action { padding-inline: 8px; font-size: 10px; }
   .private-note { gap: 5px; font-size: 10px; }
   .signature-account-dialog { padding: 18px; }
   .image-crop-dialog { padding: 16px; }
@@ -644,6 +641,22 @@ h1 span {
 
 .workspace-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .workspace-links a { display: inline-flex; align-items: center; text-decoration: none; }
+.ad-rail { display: none; }
+
+@media (min-width: 1440px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 960px) minmax(160px, 1fr);
+    justify-content: center;
+    gap: 24px;
+  }
+  .app-content { grid-column: 2; min-width: 0; }
+  .ad-rail { display: flex; grid-row: 1; justify-content: center; }
+  .ad-rail-left { grid-column: 1; }
+  .ad-rail-right { grid-column: 3; }
+  .ad-slot { position: sticky; top: 24px; width: 160px; min-height: 600px; }
+}
+
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -660,7 +673,7 @@ h1 span {
   :root[data-theme="dark"] :is(.tool-tab, .intro, .text-button, .footer-note) { color: var(--muted); }
   :root[data-theme="dark"] :is(.tool-tab.is-active, .tool-tab:hover, .camera-button, .signature-button,
     .add-more-button, .signature-provider-button, .upload-icon, .word-format-button, .signature-account-close,
-    .signature-account-dialog .signature-button, .signature-action, .install-app-button:hover) {
+    .signature-account-dialog .signature-button, .signature-action, .topbar-action:hover) {
     background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-border);
   }
   :root[data-theme="dark"] :is(.pdf-output-name, .word-format-control, .word-find-replace, .signature-size-control,
