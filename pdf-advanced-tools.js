@@ -195,7 +195,7 @@ function addTextInput(labelText, type, id, value = "") {
   input.type = type;
   input.value = value;
   if (type === "number") {
-    input.min = "1";
+    input.min = id === "pdf-advanced-margin" ? "0" : "1";
     input.max = "9999";
     input.step = "1";
   }
@@ -225,6 +225,7 @@ function createSignatureCanvas() {
   clear.addEventListener("click", () => {
     signatureContext.clearRect(0, 0, canvas.width, canvas.height);
     signatureContext.strokeStyle = "#172f3b";
+    updateRunButton();
   });
   actions.append(clear);
   advancedSettings.append(actions);
@@ -252,8 +253,12 @@ function createSignatureCanvas() {
     const { x, y } = point(event);
     signatureContext.lineTo(x, y);
     signatureContext.stroke();
+    updateRunButton();
   });
-  const endDrawing = () => { signatureIsDrawing = false; };
+  const endDrawing = () => {
+    signatureIsDrawing = false;
+    updateRunButton();
+  };
   canvas.addEventListener("pointerup", endDrawing);
   canvas.addEventListener("pointercancel", endDrawing);
   canvas.addEventListener("pointerleave", endDrawing);
@@ -268,12 +273,18 @@ function updateRunButton() {
     || (advancedSettings.querySelector("canvas")?.toDataURL() !== blankSignatureDataUrl());
   const workflowReady = activeFeature !== "workflow"
     || advancedSettings.querySelector('[name="pdf-workflow-step"]:checked');
+  const pageNumber = Number(document.querySelector("#pdf-advanced-page-start")?.value);
+  const cropMargin = Number(document.querySelector("#pdf-advanced-margin")?.value);
+  const signPage = Number(document.querySelector("#pdf-advanced-sign-page")?.value);
+  const settingsReady = (activeFeature !== "page-numbers" || (Number.isInteger(pageNumber) && pageNumber > 0))
+    && (activeFeature !== "crop" || (Number.isFinite(cropMargin) && cropMargin >= 0))
+    && (activeFeature !== "sign" || (Number.isInteger(signPage) && signPage > 0));
   if (activeFeature === "html-to-pdf") {
     const print = advancedSettings.querySelector("#pdf-advanced-print");
     if (print) print.disabled = !filesReady;
     return;
   }
-  advancedRunButton.disabled = !filesReady || !signatureReady || !workflowReady;
+  advancedRunButton.disabled = !filesReady || !signatureReady || !workflowReady || !settingsReady;
 }
 
 let blankSignature;
@@ -367,57 +378,63 @@ async function comparePdfFiles(leftFile, rightFile) {
 
 async function convertPdfToJpg(file) {
   const pdf = await loadPdf(file);
-  const Zip = await loadGlobal("JSZip", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");
-  const archive = new Zip();
-  for (let number = 1; number <= pdf.numPages; number += 1) {
-    advancedStatus.textContent = `Rendering page ${number} of ${pdf.numPages}…`;
-    const page = await pdf.getPage(number);
-    const viewport = page.getViewport({ scale: Math.min(2, 2400 / Math.max(page.view[2], page.view[3])) });
-    const canvas = makeCanvas(viewport.width, viewport.height);
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-    const blob = await canvasBlob(canvas, "image/jpeg", 0.9);
-    archive.file(`${safeName(file.name)}-page-${String(number).padStart(3, "0")}.jpg`, blob);
-    canvas.width = 0;
-    canvas.height = 0;
-    page.cleanup();
+  try {
+    const Zip = await loadGlobal("JSZip", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");
+    const archive = new Zip();
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      advancedStatus.textContent = `Rendering page ${number} of ${pdf.numPages}…`;
+      const page = await pdf.getPage(number);
+      const viewport = page.getViewport({ scale: Math.min(2, 2400 / Math.max(page.view[2], page.view[3])) });
+      const canvas = makeCanvas(viewport.width, viewport.height);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      const blob = await canvasBlob(canvas, "image/jpeg", 0.9);
+      archive.file(`${safeName(file.name)}-page-${String(number).padStart(3, "0")}.jpg`, blob);
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+    }
+    downloadAdvancedBlob(await archive.generateAsync({ type: "blob" }), `${safeName(file.name)}-jpg-pages.zip`);
+    finishAdvanced(`Created JPG images for ${pdf.numPages} pages.`);
+  } finally {
+    await pdf.destroy();
   }
-  downloadAdvancedBlob(await archive.generateAsync({ type: "blob" }), `${safeName(file.name)}-jpg-pages.zip`);
-  finishAdvanced(`Created JPG images for ${pdf.numPages} pages.`);
-  await pdf.destroy();
 }
 
 async function convertPdfToPowerPoint(file) {
   const pdf = await loadPdf(file);
-  const pptxGlobal = await loadGlobal("pptxgen", "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js");
-  const presentation = new pptxGlobal();
-  presentation.layout = "LAYOUT_WIDE";
-  for (let number = 1; number <= pdf.numPages; number += 1) {
-    advancedStatus.textContent = `Preparing slide ${number} of ${pdf.numPages}…`;
-    const page = await pdf.getPage(number);
-    const viewport = page.getViewport({ scale: Math.min(2, 2400 / Math.max(page.view[2], page.view[3])) });
-    const canvas = makeCanvas(viewport.width, viewport.height);
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-    const slide = presentation.addSlide();
-    const slideWidth = 13.333;
-    const slideHeight = 7.5;
-    const scale = Math.min(slideWidth / viewport.width, slideHeight / viewport.height);
-    const imageWidth = viewport.width * scale;
-    const imageHeight = viewport.height * scale;
-    slide.addImage({
-      data: canvas.toDataURL("image/png"),
-      x: (slideWidth - imageWidth) / 2,
-      y: (slideHeight - imageHeight) / 2,
-      w: imageWidth,
-      h: imageHeight
-    });
-    canvas.width = 0;
-    canvas.height = 0;
-    page.cleanup();
+  try {
+    const pptxGlobal = await loadGlobal("pptxgen", "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js");
+    const presentation = new pptxGlobal();
+    presentation.layout = "LAYOUT_WIDE";
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      advancedStatus.textContent = `Preparing slide ${number} of ${pdf.numPages}…`;
+      const page = await pdf.getPage(number);
+      const viewport = page.getViewport({ scale: Math.min(2, 2400 / Math.max(page.view[2], page.view[3])) });
+      const canvas = makeCanvas(viewport.width, viewport.height);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      const slide = presentation.addSlide();
+      const slideWidth = 13.333;
+      const slideHeight = 7.5;
+      const scale = Math.min(slideWidth / viewport.width, slideHeight / viewport.height);
+      const imageWidth = viewport.width * scale;
+      const imageHeight = viewport.height * scale;
+      slide.addImage({
+        data: canvas.toDataURL("image/png"),
+        x: (slideWidth - imageWidth) / 2,
+        y: (slideHeight - imageHeight) / 2,
+        w: imageWidth,
+        h: imageHeight
+      });
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+    }
+    const blob = await presentation.write({ outputType: "blob" });
+    downloadAdvancedBlob(blob, `${safeName(file.name)}.pptx`);
+    finishAdvanced(`Created ${pdf.numPages} image-based slides. Text is not editable.`);
+  } finally {
+    await pdf.destroy();
   }
-  const blob = await presentation.write({ outputType: "blob" });
-  downloadAdvancedBlob(blob, `${safeName(file.name)}.pptx`);
-  finishAdvanced(`Created ${pdf.numPages} image-based slides. Text is not editable.`);
-  await pdf.destroy();
 }
 
 async function convertPdfToExcel(file) {
@@ -477,52 +494,58 @@ async function convertPdfToMarkdown(file) {
 async function ocrPdf(file) {
   if (!window.KaiOcr) throw new Error("The on-device OCR module is unavailable. Reload the page and try again.");
   const pdf = await loadPdf(file);
-  const pages = [];
-  for (let number = 1; number <= pdf.numPages; number += 1) {
-    advancedStatus.textContent = `Recognizing page ${number} of ${pdf.numPages}…`;
-    const page = await pdf.getPage(number);
-    const viewport = page.getViewport({ scale: 1.5 });
-    const canvas = makeCanvas(viewport.width, viewport.height);
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-    const result = await window.KaiOcr.recognize(canvas, (progress) => {
-      if (progress.status === "recognizing text") {
-        advancedStatus.textContent = `Recognizing page ${number} of ${pdf.numPages} (${Math.round(progress.progress * 100)}%)…`;
-      }
-    });
-    pages.push(`## Page ${number}\n\n${result.data.text.trim()}`);
-    canvas.width = 0;
-    canvas.height = 0;
-    page.cleanup();
+  try {
+    const pages = [];
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      advancedStatus.textContent = `Recognizing page ${number} of ${pdf.numPages}…`;
+      const page = await pdf.getPage(number);
+      const viewport = page.getViewport({ scale: 1.5 });
+      const canvas = makeCanvas(viewport.width, viewport.height);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      const result = await window.KaiOcr.recognize(canvas, (progress) => {
+        if (progress.status === "recognizing text") {
+          advancedStatus.textContent = `Recognizing page ${number} of ${pdf.numPages} (${Math.round(progress.progress * 100)}%)…`;
+        }
+      });
+      pages.push(`## Page ${number}\n\n${result.data.text.trim()}`);
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+    }
+    downloadAdvancedBlob(new Blob([pages.join("\n\n")], { type: "text/plain;charset=utf-8" }), `${safeName(file.name)}-ocr.txt`);
+    finishAdvanced(`Recognized English text on ${pdf.numPages} pages.`);
+  } finally {
+    await pdf.destroy();
   }
-  downloadAdvancedBlob(new Blob([pages.join("\n\n")], { type: "text/plain;charset=utf-8" }), `${safeName(file.name)}-ocr.txt`);
-  finishAdvanced(`Recognized English text on ${pdf.numPages} pages.`);
-  await pdf.destroy();
 }
 
 async function rebuildPdfAsImages(file, password) {
   const pdf = await loadPdf(file, password);
-  const PDFLib = await loadPdfLibAdvanced();
-  const output = await PDFLib.PDFDocument.create();
-  for (let number = 1; number <= pdf.numPages; number += 1) {
-    advancedStatus.textContent = `Rebuilding page ${number} of ${pdf.numPages}…`;
-    const page = await pdf.getPage(number);
-    const viewport = page.getViewport({ scale: Math.min(2, 2400 / Math.max(page.view[2], page.view[3])) });
-    const canvas = makeCanvas(viewport.width, viewport.height);
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-    const image = await output.embedJpg(await (await canvasBlob(canvas, "image/jpeg", 0.94)).arrayBuffer());
-    const pageSize = page.getViewport({ scale: 1 });
-    const target = output.addPage([pageSize.width, pageSize.height]);
-    target.drawImage(image, { x: 0, y: 0, width: pageSize.width, height: pageSize.height });
-    canvas.width = 0;
-    canvas.height = 0;
-    page.cleanup();
+  try {
+    const PDFLib = await loadPdfLibAdvanced();
+    const output = await PDFLib.PDFDocument.create();
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      advancedStatus.textContent = `Rebuilding page ${number} of ${pdf.numPages}…`;
+      const page = await pdf.getPage(number);
+      const viewport = page.getViewport({ scale: Math.min(2, 2400 / Math.max(page.view[2], page.view[3])) });
+      const canvas = makeCanvas(viewport.width, viewport.height);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      const image = await output.embedJpg(await (await canvasBlob(canvas, "image/jpeg", 0.94)).arrayBuffer());
+      const pageSize = page.getViewport({ scale: 1 });
+      const target = output.addPage([pageSize.width, pageSize.height]);
+      target.drawImage(image, { x: 0, y: 0, width: pageSize.width, height: pageSize.height });
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+    }
+    downloadAdvancedBlob(new Blob([await output.save()], { type: "application/pdf" }),
+      `${safeName(file.name)}-${password ? "unlocked" : "repaired"}.pdf`);
+    finishAdvanced(password
+      ? "Created an unprotected visual copy. The output is image-based and not text-searchable."
+      : "Rebuilt readable pages as images. The output is not text-searchable.");
+  } finally {
+    await pdf.destroy();
   }
-  downloadAdvancedBlob(new Blob([await output.save()], { type: "application/pdf" }),
-    `${safeName(file.name)}-${password ? "unlocked" : "repaired"}.pdf`);
-  finishAdvanced(password
-    ? "Created an unprotected visual copy. The output is image-based and not text-searchable."
-    : "Rebuilt readable pages as images. The output is not text-searchable.");
-  await pdf.destroy();
 }
 
 async function numberPdfPages(file) {
@@ -626,27 +649,33 @@ async function runPdfWorkflow(file) {
 async function extractPdfPages(file) {
   const pdf = await loadPdf(file);
   const pages = [];
-  for (let number = 1; number <= pdf.numPages; number += 1) {
-    const page = await pdf.getPage(number);
-    const content = await page.getTextContent();
-    const items = content.items.filter((item) => typeof item.str === "string" && item.str.trim())
-      .sort((left, right) => right.transform[5] - left.transform[5] || left.transform[4] - right.transform[4]);
-    const lines = [];
-    for (const item of items) {
-      const previous = lines[lines.length - 1];
-      if (!previous || Math.abs(previous.y - item.transform[5]) > 4) {
-        lines.push({ y: item.transform[5], x: item.transform[4], text: item.str });
-      } else {
-        if (item.transform[4] - previous.endX > 3 && !previous.text.endsWith(" ")) previous.text += " ";
-        previous.text += item.str;
+  try {
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      const page = await pdf.getPage(number);
+      try {
+        const content = await page.getTextContent();
+        const items = content.items.filter((item) => typeof item.str === "string" && item.str.trim())
+          .sort((left, right) => right.transform[5] - left.transform[5] || left.transform[4] - right.transform[4]);
+        const lines = [];
+        for (const item of items) {
+          const previous = lines[lines.length - 1];
+          if (!previous || Math.abs(previous.y - item.transform[5]) > 4) {
+            lines.push({ y: item.transform[5], x: item.transform[4], text: item.str });
+          } else {
+            if (item.transform[4] - previous.endX > 3 && !previous.text.endsWith(" ")) previous.text += " ";
+            previous.text += item.str;
+          }
+          const line = lines[lines.length - 1];
+          line.endX = item.transform[4] + (item.width || 0);
+        }
+        pages.push(lines.map((line) => line.text).join("\n"));
+      } finally {
+        page.cleanup();
       }
-      const line = lines[lines.length - 1];
-      line.endX = item.transform[4] + (item.width || 0);
     }
-    pages.push(lines.map((line) => line.text).join("\n"));
-    page.cleanup();
+  } finally {
+    await pdf.destroy();
   }
-  await pdf.destroy();
   return pages;
 }
 
@@ -661,6 +690,7 @@ async function loadPdf(file, password) {
     }
     return pdf;
   } catch (error) {
+    await task.destroy();
     if (error?.name === "PasswordException") throw new Error("The PDF password is incorrect or the document requires a password.");
     throw error;
   }
