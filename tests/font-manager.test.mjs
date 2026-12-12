@@ -2,14 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   detectFontFormat,
+  COMPLETE_FONT_CATALOG,
   FONT_CATALOG,
   FONT_CATEGORIES,
   FONT_LANGUAGES,
   getFontWeight,
+  findGoogleFont,
+  nearestGoogleFontWeight,
   matchesUnicodeRange,
   MAX_FONT_FILE_BYTES,
+  normalizeFontFamilyName,
   requiresComplexShaping
 } from '../font-manager-core.mjs';
+import { GOOGLE_FONT_CATALOG, GOOGLE_FONT_CATALOG_UPDATED } from '../google-font-catalog.mjs';
 
 test('font uploads are identified by their binary signature and size', () => {
   const signature = (value) => new TextEncoder().encode(value);
@@ -46,4 +51,23 @@ test('font catalog includes requested typography categories and scripts', () => 
   }
   assert.ok(FONT_CATALOG.some(({ family, languages }) => family === 'Noto Sans Telugu' && languages.includes('Telugu')));
   assert.ok(FONT_CATALOG.some(({ family, languages }) => family === 'Roboto' && !languages.includes('Telugu')));
+});
+
+test('complete Google Fonts catalog contains all 1,961 families and their supported variants', () => {
+  assert.equal(GOOGLE_FONT_CATALOG.length, 1961);
+  assert.match(GOOGLE_FONT_CATALOG_UPDATED, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(new Set(GOOGLE_FONT_CATALOG.map(({ family }) => family.toLowerCase())).size, 1961);
+  assert.equal(COMPLETE_FONT_CATALOG.filter(({ source }) => source === 'google').length, 1961);
+  const roboto = findGoogleFont('Roboto');
+  assert.ok(roboto.weights.includes(400));
+  assert.ok(roboto.italicWeights.includes(400));
+  assert.equal(findGoogleFont('Inter'), GOOGLE_FONT_CATALOG.find(({ family }) => family === 'Inter'));
+});
+
+test('source font names with PDF subsets and style suffixes match Google families', () => {
+  assert.equal(normalizeFontFamilyName(' ABCDEF+Roboto-Bold '), 'roboto');
+  assert.equal(findGoogleFont('ABCDEF+Roboto-Bold').family, 'Roboto');
+  assert.equal(findGoogleFont('"Noto Sans Telugu", sans-serif').family, 'Noto Sans Telugu');
+  assert.equal(findGoogleFont('An Unknown Font'), undefined);
+  assert.equal(nearestGoogleFontWeight(findGoogleFont('Roboto'), 650), 600);
 });
