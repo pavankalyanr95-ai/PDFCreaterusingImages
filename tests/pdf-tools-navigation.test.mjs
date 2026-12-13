@@ -42,6 +42,9 @@ test("advanced PDF utilities disclose Cloudflare AI consent and PDF/A limitation
   assert.match(html, /pdf-advanced-tools\.js/);
   assert.match(assets, /"pdf-advanced-tools\.js"/);
   assert.match(script, /Summarize selectable text from a PDF or enter\/paste text/);
+  assert.match(script, /Text to summarize \(30,000 character limit\)/);
+  assert.match(script, /0 \/ 30,000 characters/);
+  assert.match(script, /textarea\.maxLength = 30_000/);
   assert.match(script, /I agree to send the text I entered to the AI service configured for this site/);
   assert.match(script, /send extracted PDF text to the AI service configured for this site/);
   assert.match(script, /fetch\(`\/api\/ai\/\$\{feature\}`/);

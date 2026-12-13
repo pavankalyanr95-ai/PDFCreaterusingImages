@@ -3,7 +3,7 @@
 ## 2026-12-13 — Text input for AI summarizer
 
 - Add a source selector for PDF extraction or entered/pasted text in the AI summarizer.
-- Keep the 30,000-character limit and require explicit consent before sending either text source.
+- Show a live character counter beside the input, enforce the 30,000-character limit, and require explicit consent before sending either text source.
 - Update the summarizer feature description and focused behavior tests.
 
 ## 2026-12-13 — Image-to-Word and appearance-preserving PDF-to-Word

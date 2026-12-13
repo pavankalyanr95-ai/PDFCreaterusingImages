@@ -237,14 +237,14 @@ function createSummaryInputControls() {
   textLabel.htmlFor = "pdf-advanced-summary-text";
   textLabel.hidden = true;
   const textTitle = document.createElement("span");
-  textTitle.textContent = "Text to summarize";
+  textTitle.textContent = "Text to summarize (30,000 character limit)";
   const textarea = document.createElement("textarea");
   textarea.id = "pdf-advanced-summary-text";
   textarea.rows = 10;
   textarea.maxLength = 30_000;
-  textarea.placeholder = "Paste the text you want summarized (up to 30,000 characters).";
+  textarea.placeholder = "Paste the text you want summarized.";
   const hint = document.createElement("small");
-  hint.textContent = "Up to 30,000 characters. Your text is sent only after you give consent.";
+  hint.textContent = "0 / 30,000 characters. Your text is sent only after you give consent.";
   textLabel.append(textTitle, textarea, hint);
   advancedFiles.append(textLabel);
 
@@ -262,6 +262,7 @@ function createSummaryInputControls() {
   textarea.addEventListener("input", () => {
     aiRequestVersion += 1;
     clearAiResult();
+    hint.textContent = `${textarea.value.length.toLocaleString()} / 30,000 characters. Your text is sent only after you give consent.`;
     updateRunButton();
   });
 }
