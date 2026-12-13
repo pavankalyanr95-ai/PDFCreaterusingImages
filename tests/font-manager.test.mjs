@@ -79,10 +79,12 @@ test('PDF editor reads PDF.js font data and embeds it for text replacements', as
     readFile(new URL('../font-manager.js', import.meta.url), 'utf8')
   ]);
   assert.match(editor, /getPdfPreviewFontBytes\(font\?\.data\)/);
+  assert.match(editor, /getDocument\(\{\s*data: new Uint8Array\(bytes\),\s*fontExtraProperties: true\s*\}\)/);
   assert.match(editor, /new FontFace\(family, bytes/);
   assert.match(editor, /preparePdfFontFromBytes\(output, replacement\.sourceFontBytes, replacement\.text\)/);
   assert.match(manager, /async function preparePdfFontFromBytes\(pdf, bytes, text\)/);
   assert.match(manager, /data-font-source-summary/);
-  assert.match(manager, /function setSourceFont\(root, fontName, family\)/);
+  assert.match(manager, /function setSourceFont\(root, fontName, family, weight, italic\)/);
+  assert.match(manager, /root\.__kaiFontModified = new Set\(\)/);
   assert.match(manager, /pdf\.registerFontkit\(fontkit\);\s*return pdf\.embedFont\(bytes, \{ subset: true \}\)/);
 });

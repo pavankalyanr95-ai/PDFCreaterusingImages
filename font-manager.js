@@ -386,9 +386,23 @@ function updateFontSummary(root) {
   }, 180);
 }
 
-function setSourceFont(root, fontName, family) {
+function setSourceFont(root, fontName, family, weight, italic) {
   if (!root) return;
   const cleanName = typeof fontName === "string" ? fontName.trim() : "";
+  const familySelect = root.querySelector("[data-font-family]");
+  const knownFamily = family && findGoogleFont(family);
+  const knownKey = knownFamily ? `google:${knownFamily.family}` : "";
+  const selectedKey = [knownKey, "system:Arial"]
+    .find((key) => key && [...familySelect.options].some((option) => option.value === key));
+  if (selectedKey) familySelect.value = selectedKey;
+  root.__kaiFontModified = new Set();
+  delete root.dataset.fontChanged;
+  const isBold = weight === "bold" || Number(weight) >= 600;
+  const isItalic = italic === true || italic === "italic";
+  root.querySelector("[data-font-bold]").checked = isBold;
+  root.querySelector("[data-font-italic]").checked = isItalic;
+  root.querySelector("[data-font-weight]").value = isBold ? "700" : "400";
+  updateWeightOptions(root, getCatalogEntry(familySelect.value));
   if (cleanName) {
     root.dataset.sourceFontName = family && family !== cleanName
       ? `${cleanName} (${family})`

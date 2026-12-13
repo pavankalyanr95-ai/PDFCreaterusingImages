@@ -1,5 +1,23 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Add PDF editor Playwright scenarios
+
+- Add generated-PDF browser tests covering selectable text, replacement, inline editing, page changes, forms, added text, font changes, blank pages and exported PDF contents.
+- Add `npm run test:e2e`, Chromium setup in CI, and local browser-test instructions.
+
+## 2026-12-13 — Make PDF text selection available in the editor
+
+- Add a searchable page-text list that loads the chosen line into the replacement editor and focuses the replacement field.
+- Keep the selectable list expanded and visibly mark the current line.
+- Make selecting a line in in-place mode focus and select its inline text editor.
+- Clarify the replacement steps and refresh cached editor assets.
+
+## 2026-12-13 — Preserve embedded PDF fonts during text replacement
+
+- Enable PDF.js font metadata/data extraction so embedded font bytes are available to the editor and export.
+- Reset stale font overrides when selecting text, preserve detected source weight/style, and only load alternate fonts when an override was explicitly chosen.
+- Refresh the PDF editor's offline asset version.
+
 ## 2026-12-13 — Improve PDF text hit testing
 
 - Add page-coordinate fallback hit testing and slightly larger text targets for PDF text selection.
