@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Show selected PDF font in font manager
+
+- Display the selected PDF text item's source font name in the font manager summary and details.
+- Document that the 1,961-family Google Fonts catalog is separate from fonts embedded or named by a user's document.
+
 ## 2026-12-13 — Reuse document fonts during editing
 
 - Load embedded font data exposed by PDF.js for PDF text-edit previews and embed that source font in edited PDF output where supported.
