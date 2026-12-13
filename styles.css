@@ -386,9 +386,6 @@ h1 span {
 .pdf-edit-text-target:hover, .pdf-edit-text-target:focus-visible { border-color: #7866cf; background: #7866cf24; outline: 1px solid #7866cf; }
 .pdf-edit-text-target.is-replaced { border-color: #34846b; background: #34846b18; }
 .pdf-edit-text-target.is-selected { z-index: 3; border-color: #5343b8; background: #5343b82b; }
-.pdf-edit-inline-text { position: absolute; z-index: 2; overflow: hidden; padding: 0; border: 1px solid transparent; background: #fff; color: #202033; line-height: 1; white-space: pre; }
-.pdf-edit-inline-text:focus { border-color: #5343b8; outline: 1px solid #5343b8; }
-.pdf-edit-inline-text.is-edited { background: #e8f4ec; }
 .pdf-edit-form-field { position: absolute; padding: 0 2px; border: 1px solid #7161c8; border-radius: 0; background: #f4f1ff; color: #202033; font-family: Arial, Helvetica, sans-serif; resize: none; }
 .pdf-edit-form-field:focus { z-index: 2; background: #fff; }
 .pdf-edit-replace-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fbfaff; }

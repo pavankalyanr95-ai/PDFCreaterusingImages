@@ -105,23 +105,21 @@ test("clicking a page line applies a replacement and preserves its bold source f
   expect(pages[0]).toContain("Bold source line");
 });
 
-test("inline edits persist when navigating between pages", async ({ page }) => {
+test("single-line replacements persist when navigating between pages", async ({ page }) => {
   await openPdfEditor(page);
-  await page.locator("#pdf-preview-edit-all").click();
-
-  const regularTextId = await textListLine(page, "Regular source line").getAttribute("data-text-id");
-  const inlineLine = page.locator(`.pdf-edit-inline-text[data-text-id="${regularTextId}"]`);
-  await inlineLine.fill("Inline revised");
-  await expect(inlineLine).toHaveClass(/is-edited/);
+  await textListLine(page, "Regular source line").click();
+  await page.locator("#pdf-preview-edit-replacement").fill("Line revised");
+  await page.locator("#pdf-preview-edit-replace").click();
+  await expect(page.locator(".pdf-edit-replacement")).toContainText("Line revised");
 
   await page.locator("#pdf-preview-edit-page").selectOption("2");
-  await expect(page.locator(".pdf-edit-inline-text")).toContainText("Page two source line");
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("Click text on the page to select it for replacement");
   await page.locator("#pdf-preview-edit-page").selectOption("1");
-  await expect(page.locator(".pdf-edit-inline-text").filter({ hasText: "Inline revised" })).toBeVisible();
+  await expect(page.locator(".pdf-edit-replacement")).toContainText("Line revised");
 
   const output = await downloadEditedPdf(page);
   const pages = await readPdfText(output);
-  expect(pages[0]).toContain("Inline revised");
+  expect(pages[0]).toContain("Line revised");
   expect(pages[0]).toContain("Regular source line");
   expect(pages[1]).toContain("Page two source line");
 });

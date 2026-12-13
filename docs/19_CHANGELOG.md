@@ -1,8 +1,13 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Simplify PDF text editing
+
+- Remove full-page inline text editing; keep page/list selection, single-line replacement, form editing, added text and export.
+- Update editor guidance, tests and cached asset version.
+
 ## 2026-12-13 — Add PDF editor Playwright scenarios
 
-- Add generated-PDF browser tests covering selectable text, replacement, inline editing, page changes, forms, added text, font changes, blank pages and exported PDF contents.
+- Add generated-PDF browser tests covering selectable text, replacement, page changes, forms, added text, font changes, blank pages and exported PDF contents.
 - Add `npm run test:e2e`, Chromium setup in CI, and local browser-test instructions.
 
 ## 2026-12-13 — Make PDF text selection available in the editor

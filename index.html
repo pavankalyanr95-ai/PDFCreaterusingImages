@@ -28,7 +28,7 @@
     <script src="pdf-tools.js?v=25" defer></script>
     <script src="pdf-advanced-tools.js?v=6" defer></script>
     <script src="resume-builder.js?v=2" defer></script>
-    <script src="pdf-preview-editor.js?v=13" defer></script>
+    <script src="pdf-preview-editor.js?v=14" defer></script>
     <script src="text-converter.js?v=21" defer></script>
     <script src="text-to-word.js?v=21" defer></script>
     <script src="speech-transcriber.js" defer></script>
@@ -549,15 +549,14 @@
             <button id="pdf-to-pdf-button" class="create-button conversion-button" type="button" disabled>Process PDFs <span aria-hidden="true">→</span></button>
             <p id="pdf-to-pdf-status" class="status-message" role="status" aria-live="polite"></p>
             <div id="pdf-preview-editor" hidden>
-              <p class="conversion-note">Select a line from the page or the text list below. The selected line appears in the editor fields; change “Replace with” and click “Replace selected text”. For direct edits on the page, choose “Edit all page text in place”. Replacements cover the original visually and do not erase original text or metadata.</p>
-              <p class="conversion-note">Use “Edit all page text in place” to edit selectable text directly on the current page; choose another page to continue. Embedded PDF fonts are reused where available; missing fonts fall back to a similar system font. Page positions stay fixed, and longer replacements may be reduced to fit. Scanned/image-only text, rotated text, and non-text objects are not editable in this mode.</p>
+              <p class="conversion-note">Select a line from the page or the text list below. The selected line appears in the editor fields; change “Replace with” and click “Replace selected text”. You can also add text or edit form fields. Replacements cover the original visually and do not erase original text or metadata.</p>
+              <p class="conversion-note">Embedded PDF fonts are reused where available; missing fonts fall back to a similar system font. Text replacements keep their original page position, and longer replacements may be reduced to fit. Scanned/image-only text, rotated text, and non-text objects cannot be selected for replacement.</p>
               <small id="pdf-preview-edit-info"></small>
               <div class="pdf-edit-toolbar">
                 <label class="pdf-output-name" for="pdf-preview-edit-page">
                   <span>Page</span>
                   <select id="pdf-preview-edit-page" disabled><option value="">Choose PDF first</option></select>
                 </label>
-                <button id="pdf-preview-edit-all" class="signature-button" type="button" disabled>Edit all page text in place</button>
                 <label class="pdf-output-name" for="pdf-preview-edit-size">
                   <span>Font size</span>
                   <input id="pdf-preview-edit-size" type="number" min="4" max="72" step="0.5" value="12">

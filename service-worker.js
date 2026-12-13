@@ -18,7 +18,7 @@ const APP_SHELL = [
   "./pdf-ai-core.mjs",
   "./resume-builder.js?v=2",
   "./resume-builder-core.mjs?v=2",
-  "./pdf-preview-editor.js?v=13",
+  "./pdf-preview-editor.js?v=14",
   "./text-converter.js?v=21",
   "./text-to-word.js?v=21",
   "./speech-transcriber.js",
