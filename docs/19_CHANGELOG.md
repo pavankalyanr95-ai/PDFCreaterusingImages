@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Improve PDF text hit testing
+
+- Add page-coordinate fallback hit testing and slightly larger text targets for PDF text selection.
+- Clearly report when the current PDF page has no detected editable text and refresh the editor cache.
+
 ## 2026-12-13 — Show selected PDF font in font manager
 
 - Display the selected PDF text item's source font name in the font manager summary and details.
