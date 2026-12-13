@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createContext, runInContext } from "node:vm";
 
 const expectedFeatures = [
   "merge", "split", "reorder", "rotate", "remove", "extract",
@@ -46,4 +47,37 @@ test("advanced PDF utilities disclose Cloudflare AI consent and PDF/A limitation
   assert.match(assets, /"pdf-ai-core\.mjs"/);
   assert.match(script, /standards-compliant PDF\/A conversion requires an archival profile/);
   assert.match(script, /getDocument\(\{ data: new Uint8Array\(await file\.arrayBuffer\(\)\), \.\.\.\(password \? \{ password \} : \{\}\) \}\)/);
+});
+
+test("PDF summarizer and translator require a PDF selection and consent", async () => {
+  const script = await readFile(new URL("../pdf-advanced-tools.js", import.meta.url), "utf8");
+  const consent = { checked: false };
+  const run = { addEventListener() {} };
+  const settings = {
+    addEventListener() {},
+    querySelector: (selector) => selector === "#pdf-advanced-ai-consent" ? consent : null
+  };
+  const context = createContext({
+    window: { addEventListener() {} },
+    document: { querySelector: (selector) => ({
+      "#pdf-advanced-run": run,
+      "#pdf-advanced-settings": settings
+    })[selector] }
+  });
+  runInContext(script, context);
+
+  for (const feature of ["summarize", "translate"]) {
+    context.feature = feature;
+    assert.equal(runInContext("fileRequirements[feature][0].accept", context), ".pdf,application/pdf");
+    const update = (files, checked) => {
+      context.files = files;
+      consent.checked = checked;
+      runInContext("activeFeature = feature; selectedFiles = files; updateRunButton()", context);
+      return run.disabled;
+    };
+    const pdf = new File(["document"], "document.pdf", { type: "application/pdf" });
+    assert.equal(update([], true), true, "consent alone cannot run the tool");
+    assert.equal(update([pdf], false), true, "choosing a PDF alone cannot run the tool");
+    assert.equal(update([pdf], true), false, "the chosen PDF can be processed with consent");
+  }
 });

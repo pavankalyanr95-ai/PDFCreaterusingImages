@@ -16,8 +16,8 @@ The documentation distinguishes behavior verified from source/configuration from
 - **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, extract PDF text, and create PDF/Word files from text.
 - **Font manager:** search a curated Google/system font catalog, filter by style/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
-- **Resume builder:** create and preview resumes with three templates, export PDF/Word, and optionally request AI analysis, grammar correction, and suggestions. Resume contact details are excluded from AI requests.
-- **PDF AI:** consent-based summarization and translation of selectable PDF text in 38 languages, including Telugu. Only extracted text is sent; the PDF remains local.
+- **Resume builder:** import text from an existing PDF or create a resume from scratch, preview three templates, export PDF/Word, and optionally request AI analysis, grammar correction, and suggestions. The assistant excludes the dedicated contact fields from AI requests.
+- In **PDF utilities**, choose **AI summarizer** or **Translate PDF** to select a local PDF. Both tools send extracted text after consent. Translation supports 38 languages, including Telugu.
 - **OCR and voice:** browser OCR uses Tesseract.js with English data loaded on demand; local audio transcription and live dictation are available in supported browsers. Server-side jobs support PDF/image OCR in English.
 - **Accounts and workspace:** Google OIDC and email/password registration with email OTP verification and password reset; private sessions, profile management, file library, saved signature library, conversion history, and account deletion. Apple sign-in remains optional.
 - **Server conversions:** asynchronous PDF text extraction, OCR, image-to-PDF, and image-to-PNG jobs, with progress, cancellation, failure reporting, and bounded retries.

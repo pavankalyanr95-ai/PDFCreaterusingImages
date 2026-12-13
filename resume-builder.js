@@ -1,6 +1,11 @@
 "use strict";
 
 const resumeForm = document.querySelector("#resume-form");
+const resumePdfFile = document.querySelector("#resume-pdf-file");
+const resumePdfReview = document.querySelector("#resume-pdf-review");
+const resumePdfText = document.querySelector("#resume-pdf-text");
+const resumePdfSection = document.querySelector("#resume-pdf-section");
+const resumePdfStatus = document.querySelector("#resume-pdf-status");
 const resumePreview = document.querySelector("#resume-preview");
 const resumeStatus = document.querySelector("#resume-status");
 const resumePrintButton = document.querySelector("#resume-print");
@@ -22,6 +27,8 @@ let resumeProofreadSource = "";
 const resumeCorePromise = import("./resume-builder-core.mjs");
 const resumeAiCorePromise = import("./pdf-ai-core.mjs");
 
+resumePdfFile.addEventListener("change", () => void importResumePdf());
+document.querySelector("#resume-pdf-add").addEventListener("click", () => void addResumePdfText());
 resumeForm.addEventListener("input", updateResumePreview);
 resumeForm.addEventListener("change", updateResumePreview);
 resumeForm.addEventListener("submit", (event) => event.preventDefault());
@@ -47,6 +54,48 @@ document.querySelector("#resume-ai-field").addEventListener("change", () => {
 });
 updateResumePreview();
 updateResumeAiControls();
+
+async function importResumePdf() {
+  const file = resumePdfFile.files[0];
+  if (!file) return;
+  resumePdfFile.disabled = true;
+  resumePdfReview.hidden = true;
+  resumePdfText.value = "";
+  try {
+    if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+      throw new Error("Choose a PDF file to import.");
+    }
+    if (file.size > maxAdvancedFileBytes) {
+      throw new Error("Choose a PDF no larger than 100 MB.");
+    }
+    resumePdfStatus.textContent = `Reading ${file.name}…`;
+    const pages = await readPdfPageTexts(file);
+    const text = pages.join("\n\n").trim();
+    if (!text) throw new Error("No selectable text found. Use the OCR tool to extract text from a scanned resume.");
+    resumePdfText.value = text;
+    resumePdfReview.hidden = false;
+    resumePdfStatus.textContent = `Loaded text from ${file.name}. Review it before adding it to a section.`;
+  } catch (error) {
+    resumePdfStatus.textContent = error instanceof Error ? error.message : "Could not read this PDF.";
+  } finally {
+    resumePdfFile.disabled = false;
+    resumePdfFile.value = "";
+  }
+}
+
+async function addResumePdfText() {
+  try {
+    const {appendResumePassage} = await resumeCorePromise;
+    const {value, selectionStart, selectionEnd} = resumePdfText;
+    const passage = selectionStart === selectionEnd ? value : value.slice(selectionStart, selectionEnd);
+    const field = resumeForm.elements.namedItem(resumePdfSection.value);
+    field.value = appendResumePassage(field.value, passage, field.maxLength);
+    field.dispatchEvent(new Event("input", {bubbles: true}));
+    resumePdfStatus.textContent = `Text added to ${resumePdfSection.selectedOptions[0].textContent}.`;
+  } catch (error) {
+    resumePdfStatus.textContent = error instanceof Error ? error.message : "Could not add the selected text.";
+  }
+}
 
 function resumeValues() {
   return Object.fromEntries(new FormData(resumeForm).entries());
@@ -128,10 +177,8 @@ async function runResumeAi(operation) {
     resumeAiStatus.textContent = error instanceof Error ? error.message : "The resume AI request failed.";
     resumeAiStatus.classList.add("is-warning");
   } finally {
-    if (requestVersion === resumeAiVersion) {
-      resumeAiBusy = false;
-      updateResumeAiControls();
-    }
+    resumeAiBusy = false;
+    updateResumeAiControls();
   }
 }
 

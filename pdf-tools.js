@@ -91,8 +91,8 @@ const pdfToolFeatures = {
   compare: { title: "Compare PDFs", description: "Compare selectable text page by page. Scanned images are not compared.", workspace: "extended" },
   crop: { title: "Crop PDF", description: "Trim an equal margin from each page in a new PDF copy.", workspace: "extended" },
   forms: { title: "PDF forms", description: "Open the PDF editor to fill supported interactive fields.", workspace: "transform" },
-  summarize: { title: "AI summarizer", description: "AI summarization is not configured. Your PDF stays on this device and is not sent to an AI service.", workspace: "extended" },
-  translate: { title: "Translate PDF", description: "PDF translation is not configured. Your PDF stays on this device and is not sent to a translation service.", workspace: "extended" },
+  summarize: { title: "AI summarizer", description: "Choose a PDF to summarize its selectable text.", workspace: "extended" },
+  translate: { title: "Translate PDF", description: "Choose a PDF and the language you want to translate it into.", workspace: "extended" },
   markdown: { title: "PDF to Markdown", description: "Export selectable page text as a Markdown document.", workspace: "extended" },
   workflow: { title: "Create a workflow", description: "Choose a sequence of local PDF operations to apply to one file.", workspace: "extended" }
 };

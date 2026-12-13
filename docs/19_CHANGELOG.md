@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — PDF selection in AI tools and Resume builder
+
+- Add a local PDF picker to AI summarizer and Translate PDF so users can provide a document before running either tool.
+- Make Resume builder reachable from its homepage card and add local PDF text import with review before adding content to an existing section.
+
 ## 2026-12-13 — Enable consent-based Cloudflare AI and resume assistant
 
 - Add same-origin Cloudflare Workers AI handlers for PDF summaries, 38-language translations, and resume analysis, grammar correction, and suggestions; validate text, origin, language/operation and enforce per-IP burst limits.

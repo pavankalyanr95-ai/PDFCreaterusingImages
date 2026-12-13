@@ -6,6 +6,16 @@ export const resumeTemplates = Object.freeze([
 
 const templateIds = new Set(resumeTemplates.map(({id}) => id));
 
+export function appendResumePassage(existing, passage, maxLength) {
+  const text = passage.trim();
+  if (!text) throw new Error("Enter or select some text to add.");
+  const combined = existing ? `${existing}\n\n${text}` : text;
+  if (combined.length > maxLength) {
+    throw new Error(`This section allows ${maxLength.toLocaleString()} characters. Edit or select a shorter passage.`);
+  }
+  return combined;
+}
+
 function entries(value, delimiter = /\n\s*\n/u) {
   return String(value ?? "")
     .split(delimiter)

@@ -25,9 +25,9 @@
     <script src="signature-config.js" defer></script>
     <script src="app.js?v=32" defer></script>
     <script src="signature-account.js" defer></script>
-    <script src="pdf-tools.js?v=22" defer></script>
-    <script src="pdf-advanced-tools.js?v=4" defer></script>
-    <script src="resume-builder.js?v=1" defer></script>
+    <script src="pdf-tools.js?v=24" defer></script>
+    <script src="pdf-advanced-tools.js?v=5" defer></script>
+    <script src="resume-builder.js?v=2" defer></script>
     <script src="pdf-preview-editor.js?v=7" defer></script>
     <script src="text-converter.js?v=21" defer></script>
     <script src="text-to-word.js?v=21" defer></script>
@@ -769,68 +769,93 @@
             <div id="json-validation" class="json-validation" role="status" aria-live="polite"></div>
             <div id="json-diff" class="json-diff" aria-live="polite"></div>
           </section>
+        </div>
+      </section>
 
-          <section id="resume-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-resume" hidden>
-            <div class="workspace-heading">
-              <div><h2>Resume builder</h2><p class="image-count">Build a resume in your browser, preview templates, and export a PDF or Word document.</p></div>
-            </div>
-            <div class="resume-builder-layout">
-              <form id="resume-form" class="resume-form">
-                <label class="pdf-output-name" for="resume-template"><span>Template</span>
-                  <select id="resume-template" name="template">
-                    <option value="modern">Modern</option>
-                    <option value="classic">Classic</option>
-                    <option value="compact">Compact</option>
+      <section id="resume-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-resume" hidden>
+        <div class="workspace-heading">
+          <div><h2>Resume builder</h2><p class="image-count">Build a resume in your browser, preview templates, and export a PDF or Word document.</p></div>
+        </div>
+        <div class="conversion-content resume-builder-layout">
+          <div class="resume-form">
+            <section class="resume-ai-tools" aria-labelledby="resume-import-title">
+              <h3 id="resume-import-title">Import a resume PDF</h3>
+              <label class="pdf-output-name" for="resume-pdf-file"><span>Choose PDF file</span>
+                <input id="resume-pdf-file" type="file" accept=".pdf,application/pdf">
+                <small>Import selectable text from a PDF on this device.</small>
+              </label>
+              <div id="resume-pdf-review" hidden>
+                <label class="pdf-output-name" for="resume-pdf-text"><span>Extracted text</span>
+                  <textarea id="resume-pdf-text" rows="7" aria-describedby="resume-pdf-help"></textarea>
+                  <small id="resume-pdf-help">Edit the text or highlight a passage to add. Remove any contact details from text you plan to share with AI.</small>
+                </label>
+                <label class="pdf-output-name" for="resume-pdf-section"><span>Add to resume section</span>
+                  <select id="resume-pdf-section">
+                    <option value="summary">Professional summary</option>
+                    <option value="experience">Experience</option>
+                    <option value="education">Education</option>
+                    <option value="skills">Skills</option>
                   </select>
                 </label>
-                <label class="pdf-output-name" for="resume-name"><span>Name</span><input id="resume-name" name="name" autocomplete="name" maxlength="120"></label>
-                <label class="pdf-output-name" for="resume-role"><span>Target role</span><input id="resume-role" name="role" maxlength="160" placeholder="e.g. Operations analyst"></label>
-                <label class="pdf-output-name" for="resume-email"><span>Email</span><input id="resume-email" name="email" type="email" autocomplete="email"></label>
-                <label class="pdf-output-name" for="resume-phone"><span>Phone</span><input id="resume-phone" name="phone" type="tel" autocomplete="tel"></label>
-                <label class="pdf-output-name" for="resume-location"><span>Location</span><input id="resume-location" name="location" autocomplete="address-level2"></label>
-                <label class="pdf-output-name" for="resume-summary"><span>Professional summary</span><textarea id="resume-summary" name="summary" rows="4" maxlength="4000" placeholder="Briefly describe your experience and strengths."></textarea></label>
-                <label class="pdf-output-name" for="resume-experience"><span>Experience</span><textarea id="resume-experience" name="experience" rows="7" maxlength="8000" placeholder="Separate each role with a blank line. Include role, employer, dates, and achievements."></textarea></label>
-                <label class="pdf-output-name" for="resume-education"><span>Education</span><textarea id="resume-education" name="education" rows="4" maxlength="4000" placeholder="Add qualifications, institutions, and dates."></textarea></label>
-                <label class="pdf-output-name" for="resume-skills"><span>Skills</span><textarea id="resume-skills" name="skills" rows="3" maxlength="2000" placeholder="Separate skills with commas or new lines."></textarea></label>
-                <label class="pdf-output-name" for="resume-job-description"><span>Target job description (optional)</span><textarea id="resume-job-description" name="jobDescription" rows="5" maxlength="3000" placeholder="Paste a job description to get more relevant analysis and suggestions."></textarea></label>
-                <section class="resume-ai-tools" aria-labelledby="resume-ai-title">
-                  <h3 id="resume-ai-title">AI resume assistant</h3>
-                  <p>Get a resume analysis, grammar correction for a selected section, or improvement suggestions. Your contact details are excluded. Resume text is sent to Cloudflare only after consent.</p>
-                  <label class="pdf-output-name" for="resume-ai-field"><span>Text to proofread</span>
-                    <select id="resume-ai-field">
-                      <option value="summary">Professional summary</option>
-                      <option value="experience">Experience</option>
-                      <option value="education">Education</option>
-                      <option value="skills">Skills</option>
-                    </select>
-                  </label>
-                  <label class="pdf-ai-consent" for="resume-ai-consent">
-                    <input id="resume-ai-consent" type="checkbox">
-                    <span>I agree to send resume content (excluding name, email, phone, and location) to Cloudflare Workers AI.</span>
-                  </label>
-                  <div class="resume-ai-actions">
-                    <button id="resume-ai-analyze" class="signature-button" type="button">Analyze resume</button>
-                    <button id="resume-ai-proofread" class="signature-button" type="button">Fix grammar</button>
-                    <button id="resume-ai-suggest" class="signature-button" type="button">Get suggestions</button>
-                  </div>
-                  <label class="pdf-output-name" for="resume-ai-result"><span>AI result</span>
-                    <textarea id="resume-ai-result" rows="8" readonly placeholder="AI feedback appears here. Review every suggestion before using it."></textarea>
-                  </label>
-                  <button id="resume-ai-apply" class="signature-button" type="button" hidden>Apply corrected text to selected section</button>
-                  <p id="resume-ai-status" class="status-message" role="status" aria-live="polite"></p>
-                </section>
-              </form>
-              <div class="resume-preview-column">
-                <div class="resume-preview-heading"><strong>Live preview</strong><span>Your content stays in this browser unless you explicitly use the AI assistant.</span></div>
-                <article id="resume-preview" class="resume-preview" aria-label="Resume preview"></article>
-                <div class="resume-export-actions">
-                  <button id="resume-print" class="create-button" type="button" disabled>Print / save as PDF</button>
-                  <button id="resume-word" class="signature-button" type="button" disabled>Download Word (.docx)</button>
-                </div>
-                <p id="resume-status" class="status-message" role="status" aria-live="polite"></p>
+                <button id="resume-pdf-add" class="signature-button" type="button">Add text to section</button>
               </div>
+              <p id="resume-pdf-status" role="status" aria-live="polite"></p>
+            </section>
+            <form id="resume-form" class="resume-form">
+              <label class="pdf-output-name" for="resume-template"><span>Template</span>
+                <select id="resume-template" name="template">
+                  <option value="modern">Modern</option>
+                  <option value="classic">Classic</option>
+                  <option value="compact">Compact</option>
+                </select>
+              </label>
+              <label class="pdf-output-name" for="resume-name"><span>Name</span><input id="resume-name" name="name" autocomplete="name" maxlength="120"></label>
+              <label class="pdf-output-name" for="resume-role"><span>Target role</span><input id="resume-role" name="role" maxlength="160" placeholder="e.g. Operations analyst"></label>
+              <label class="pdf-output-name" for="resume-email"><span>Email</span><input id="resume-email" name="email" type="email" autocomplete="email"></label>
+              <label class="pdf-output-name" for="resume-phone"><span>Phone</span><input id="resume-phone" name="phone" type="tel" autocomplete="tel"></label>
+              <label class="pdf-output-name" for="resume-location"><span>Location</span><input id="resume-location" name="location" autocomplete="address-level2"></label>
+              <label class="pdf-output-name" for="resume-summary"><span>Professional summary</span><textarea id="resume-summary" name="summary" rows="4" maxlength="4000" placeholder="Briefly describe your experience and strengths."></textarea></label>
+              <label class="pdf-output-name" for="resume-experience"><span>Experience</span><textarea id="resume-experience" name="experience" rows="7" maxlength="8000" placeholder="Separate each role with a blank line. Include role, employer, dates, and achievements."></textarea></label>
+              <label class="pdf-output-name" for="resume-education"><span>Education</span><textarea id="resume-education" name="education" rows="4" maxlength="4000" placeholder="Add qualifications, institutions, and dates."></textarea></label>
+              <label class="pdf-output-name" for="resume-skills"><span>Skills</span><textarea id="resume-skills" name="skills" rows="3" maxlength="2000" placeholder="Separate skills with commas or new lines."></textarea></label>
+              <label class="pdf-output-name" for="resume-job-description"><span>Target job description (optional)</span><textarea id="resume-job-description" name="jobDescription" rows="5" maxlength="3000" placeholder="Paste a job description to get more relevant analysis and suggestions."></textarea></label>
+              <section class="resume-ai-tools" aria-labelledby="resume-ai-title">
+                <h3 id="resume-ai-title">AI resume assistant</h3>
+                <p>Get feedback on your resume sections. Review their text for personal details before sharing it with Cloudflare.</p>
+                <label class="pdf-output-name" for="resume-ai-field"><span>Text to proofread</span>
+                  <select id="resume-ai-field">
+                    <option value="summary">Professional summary</option>
+                    <option value="experience">Experience</option>
+                    <option value="education">Education</option>
+                    <option value="skills">Skills</option>
+                  </select>
+                </label>
+                <label class="pdf-ai-consent" for="resume-ai-consent">
+                  <input id="resume-ai-consent" type="checkbox">
+                  <span>I agree to send resume text to Cloudflare Workers AI. The name, email, phone, and location fields are excluded.</span>
+                </label>
+                <div class="resume-ai-actions">
+                  <button id="resume-ai-analyze" class="signature-button" type="button">Analyze resume</button>
+                  <button id="resume-ai-proofread" class="signature-button" type="button">Fix grammar</button>
+                  <button id="resume-ai-suggest" class="signature-button" type="button">Get suggestions</button>
+                </div>
+                <label class="pdf-output-name" for="resume-ai-result"><span>AI result</span>
+                  <textarea id="resume-ai-result" rows="8" readonly placeholder="AI feedback appears here. Review every suggestion before using it."></textarea>
+                </label>
+                <button id="resume-ai-apply" class="signature-button" type="button" hidden>Apply corrected text to selected section</button>
+                <p id="resume-ai-status" class="status-message" role="status" aria-live="polite"></p>
+              </section>
+            </form>
+          </div>
+          <div class="resume-preview-column">
+            <div class="resume-preview-heading"><strong>Live preview</strong><span>Your content stays in this browser unless you explicitly use the AI assistant.</span></div>
+            <article id="resume-preview" class="resume-preview" aria-label="Resume preview"></article>
+            <div class="resume-export-actions">
+              <button id="resume-print" class="create-button" type="button" disabled>Print / save as PDF</button>
+              <button id="resume-word" class="signature-button" type="button" disabled>Download Word (.docx)</button>
             </div>
-          </section>
+            <p id="resume-status" class="status-message" role="status" aria-live="polite"></p>
+          </div>
         </div>
       </section>
 

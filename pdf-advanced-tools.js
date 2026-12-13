@@ -41,6 +41,8 @@ const fileRequirements = {
   "page-numbers": [{ label: "PDF file", accept: ".pdf,application/pdf" }],
   ocr: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
   crop: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
+  summarize: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
+  translate: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
   markdown: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
   workflow: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
   compare: [
@@ -55,6 +57,7 @@ let signatureIsDrawing = false;
 let libraryPromises = new Map();
 let activeFeatureVersion = 0;
 let aiRequestVersion = 0;
+let pendingAiVersion = null;
 let translationLanguagesReady = true;
 
 window.addEventListener("kai:pdf-tool-selected", ({ detail }) => {
@@ -104,17 +107,21 @@ function setupAdvancedTool(feature) {
       const picker = document.createElement("span");
       picker.className = "primary-button";
       picker.textContent = "Choose file";
-      label.append(filename, hint, picker);
-      advancedFiles.append(label, input);
+      label.append(input, filename, hint, picker);
+      advancedFiles.append(label);
       input.addEventListener("change", () => {
-        if (feature === "summarize" || feature === "translate") {
+        const aiFeature = feature === "summarize" || feature === "translate";
+        if (aiFeature) {
           aiRequestVersion += 1;
           clearAiResult();
         }
         const file = input.files?.[0];
-        if (file?.size > maxAdvancedFileBytes) {
+        const invalidPdf = aiFeature && file && !isPdfFile(file);
+        if (invalidPdf || file?.size > maxAdvancedFileBytes) {
           selectedFiles[index] = undefined;
-          advancedStatus.textContent = `${file.name} exceeds the 100 MB per-file limit.`;
+          input.value = "";
+          filename.textContent = `Choose ${requirement.label}`;
+          advancedStatus.textContent = invalidPdf ? "Choose a PDF file." : `${file.name} exceeds the 100 MB per-file limit.`;
           advancedStatus.classList.add("is-warning");
           updateRunButton();
           return;
@@ -247,7 +254,11 @@ function createAiPrivacyConsent() {
   text.textContent = "I agree to send extracted PDF text to the AI service configured for this site. The PDF file is not uploaded.";
   label.append(checkbox, text);
   advancedSettings.append(label);
-  checkbox.addEventListener("change", updateRunButton);
+  checkbox.addEventListener("change", () => {
+    aiRequestVersion += 1;
+    if (pendingAiVersion !== null) advancedStatus.textContent = "";
+    updateRunButton();
+  });
 }
 
 function createAiResultControls(feature) {
@@ -281,6 +292,8 @@ function createAiResultControls(feature) {
 }
 
 function clearAiResult() {
+  advancedStatus.textContent = "";
+  advancedStatus.classList.remove("is-warning", "is-success");
   const output = advancedSettings.querySelector("#pdf-advanced-ai-result");
   const download = advancedSettings.querySelector("#pdf-advanced-ai-download");
   if (output) output.value = "";
@@ -390,7 +403,8 @@ function updateRunButton() {
     if (print) print.disabled = !filesReady;
     return;
   }
-  advancedRunButton.disabled = !filesReady || !signatureReady || !workflowReady || !settingsReady
+  advancedRunButton.disabled = (aiFeature && pendingAiVersion === aiRequestVersion)
+    || !filesReady || !signatureReady || !workflowReady || !settingsReady
     || !aiConsentReady || !aiLanguagesReady;
 }
 
@@ -435,12 +449,17 @@ async function previewHtmlFile(file) {
 
 async function runAdvancedTool() {
   if (advancedRunButton.disabled || !selectedFiles[0]) return;
+  const aiFeature = activeFeature === "summarize" || activeFeature === "translate";
+  const requestVersion = aiRequestVersion;
   advancedRunButton.disabled = true;
   advancedStatus.textContent = "Processing locally…";
   advancedStatus.classList.remove("is-success", "is-warning");
   try {
     const file = selectedFiles[0];
-    if (activeFeature === "summarize" || activeFeature === "translate") return await runPdfAi(activeFeature);
+    if (aiFeature) {
+      pendingAiVersion = requestVersion;
+      return await runPdfAi(activeFeature, file, requestVersion);
+    }
     if (activeFeature === "compare") return await comparePdfFiles(selectedFiles[0], selectedFiles[1]);
     if (activeFeature === "pptx-to-pdf") return await convertPresentationToPdf(file);
     if (activeFeature === "xlsx-to-pdf") return await convertWorkbookToPdf(file);
@@ -458,17 +477,18 @@ async function runAdvancedTool() {
     if (activeFeature === "crop") return await cropPdf(file);
     if (activeFeature === "sign") return await signPdf(file);
   } catch (error) {
-    showAdvancedError(error);
+    if (!aiFeature || requestVersion === aiRequestVersion) showAdvancedError(error);
   } finally {
+    if (aiFeature && pendingAiVersion === requestVersion) pendingAiVersion = null;
     updateRunButton();
   }
 }
 
-async function runPdfAi(feature) {
-  const requestVersion = aiRequestVersion;
-  const pages = await extractPdfPages(selectedFiles[0]);
+async function runPdfAi(feature, file, requestVersion) {
+  const pages = await readPdfPageTexts(file);
   const text = pages.join("\n\n").trim();
   const {pdfAiModels} = await import("./pdf-ai-core.mjs");
+  if (requestVersion !== aiRequestVersion || !advancedSettings.querySelector("#pdf-advanced-ai-consent")?.checked) return;
   if (!text) throw new Error("No selectable text was found. Run OCR on scanned pages first.");
   if (text.length > pdfAiModels[feature].maxCharacters) {
     throw new Error(`This tool supports up to ${pdfAiModels[feature].maxCharacters.toLocaleString()} characters of PDF text.`);
@@ -498,8 +518,8 @@ async function runPdfAi(feature) {
 }
 
 async function comparePdfFiles(leftFile, rightFile) {
-  const left = await extractPdfPages(leftFile);
-  const right = await extractPdfPages(rightFile);
+  const left = await readPdfPageTexts(leftFile);
+  const right = await readPdfPageTexts(rightFile);
   const total = Math.max(left.length, right.length);
   const lines = [];
   let differences = 0;
@@ -579,7 +599,7 @@ async function convertPdfToPowerPoint(file) {
 }
 
 async function convertPdfToExcel(file) {
-  const pages = await extractPdfPages(file);
+  const pages = await readPdfPageTexts(file);
   const XLSX = await loadGlobal("XLSX", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
   const workbook = XLSX.utils.book_new();
   pages.forEach((text, index) => {
@@ -626,7 +646,7 @@ async function convertWorkbookToPdf(file) {
 }
 
 async function convertPdfToMarkdown(file) {
-  const pages = await extractPdfPages(file);
+  const pages = await readPdfPageTexts(file);
   const markdown = pages.map((text, index) => `## Page ${index + 1}\n\n${text.trim() || "_No selectable text found._"}`).join("\n\n---\n\n");
   downloadAdvancedBlob(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), `${safeName(file.name)}.md`);
   finishAdvanced(`Exported text from ${pages.length} pages.`);
@@ -787,7 +807,7 @@ async function runPdfWorkflow(file) {
   finishAdvanced(`Completed ${steps.length} workflow step${steps.length === 1 ? "" : "s"}.`);
 }
 
-async function extractPdfPages(file) {
+async function readPdfPageTexts(file) {
   const pdf = await loadPdf(file);
   const pages = [];
   try {
