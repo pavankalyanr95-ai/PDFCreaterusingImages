@@ -13,7 +13,7 @@ The documentation distinguishes behavior verified from source/configuration from
 ## Features
 
 - **Image and PDF tools:** create PDFs, image-preserving Word files, or editable English-OCR Word files from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; OCR approximates text indentation and spacing and requires review. Merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
-- **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, extract PDF text, and create PDF/Word files from text.
+- **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, edit selectable PDF text in place while preserving page positions, extract PDF text, and create PDF/Word files from text.
 - **Font manager:** search a curated Google/system font catalog, filter by style/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
 - **Resume builder:** import text from an existing PDF or create a resume from scratch, preview three templates, export PDF/Word, and optionally request AI analysis, grammar correction, and suggestions. The assistant excludes the dedicated contact fields from AI requests.
