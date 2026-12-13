@@ -25,7 +25,7 @@ const advancedDescriptions = {
   crop: "Choose a PDF and enter an equal crop margin in PDF points (72 points = 1 inch).",
   markdown: "Choose a text-based PDF to export selectable text as Markdown. Scanned pages require OCR first.",
   workflow: "Choose one PDF and select the local operations to run in order. The original file is not changed.",
-  summarize: "Extract selectable text in your browser and send only that text to the configured AI service after consent. The PDF itself stays on your device.",
+  summarize: "Summarize selectable text from a PDF or enter/paste text. Text is sent to the configured AI service only after consent.",
   translate: "Translate selectable PDF text with the configured AI service after consent. The PDF itself stays on your device."
 };
 const fileRequirements = {
@@ -136,6 +136,8 @@ function setupAdvancedTool(feature) {
     });
   }
 
+  if (feature === "summarize") createSummaryInputControls();
+
   if (feature === "unlock") {
     addTextInput("PDF password", "password", "pdf-advanced-password");
   } else if (feature === "page-numbers") {
@@ -207,10 +209,61 @@ function setupAdvancedTool(feature) {
   advancedRunButton.textContent = feature === "sign" ? "Sign and download PDF →"
     : feature === "ocr" ? "Run OCR →"
       : feature === "workflow" ? "Run workflow →"
-        : feature === "summarize" ? "Summarize PDF text →"
+        : feature === "summarize" ? "Summarize →"
           : feature === "translate" ? "Translate PDF text →"
             : "Process and download →";
   updateRunButton();
+}
+
+function createSummaryInputControls() {
+  const sourceLabel = document.createElement("label");
+  sourceLabel.className = "pdf-output-name";
+  sourceLabel.htmlFor = "pdf-advanced-summary-source";
+  const sourceTitle = document.createElement("span");
+  sourceTitle.textContent = "Input source";
+  const source = document.createElement("select");
+  source.id = "pdf-advanced-summary-source";
+  for (const [value, label] of [["pdf", "PDF file"], ["text", "Enter or paste text"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    source.append(option);
+  }
+  sourceLabel.append(sourceTitle, source);
+  advancedControls.append(sourceLabel);
+
+  const textLabel = document.createElement("label");
+  textLabel.className = "pdf-output-name pdf-ai-input";
+  textLabel.htmlFor = "pdf-advanced-summary-text";
+  textLabel.hidden = true;
+  const textTitle = document.createElement("span");
+  textTitle.textContent = "Text to summarize";
+  const textarea = document.createElement("textarea");
+  textarea.id = "pdf-advanced-summary-text";
+  textarea.rows = 10;
+  textarea.maxLength = 30_000;
+  textarea.placeholder = "Paste the text you want summarized (up to 30,000 characters).";
+  const hint = document.createElement("small");
+  hint.textContent = "Up to 30,000 characters. Your text is sent only after you give consent.";
+  textLabel.append(textTitle, textarea, hint);
+  advancedFiles.append(textLabel);
+
+  const pdfPicker = advancedFiles.querySelector(".file-picker");
+  source.addEventListener("change", () => {
+    aiRequestVersion += 1;
+    clearAiResult();
+    pdfPicker.hidden = source.value === "text";
+    textLabel.hidden = source.value !== "text";
+    const consent = advancedSettings.querySelector("#pdf-advanced-ai-consent");
+    if (consent) consent.checked = false;
+    updateSummaryConsentText();
+    updateRunButton();
+  });
+  textarea.addEventListener("input", () => {
+    aiRequestVersion += 1;
+    clearAiResult();
+    updateRunButton();
+  });
 }
 
 async function addTranslationLanguageControls(featureVersion) {
@@ -251,14 +304,25 @@ function createAiPrivacyConsent() {
   checkbox.type = "checkbox";
   checkbox.id = "pdf-advanced-ai-consent";
   const text = document.createElement("span");
-  text.textContent = "I agree to send extracted PDF text to the AI service configured for this site. The PDF file is not uploaded.";
+  text.className = "pdf-ai-consent-text";
   label.append(checkbox, text);
   advancedSettings.append(label);
+  updateSummaryConsentText();
   checkbox.addEventListener("change", () => {
     aiRequestVersion += 1;
     if (pendingAiVersion !== null) advancedStatus.textContent = "";
     updateRunButton();
   });
+}
+
+function updateSummaryConsentText() {
+  const text = advancedSettings.querySelector(".pdf-ai-consent-text");
+  if (!text) return;
+  const textMode = activeFeature === "summarize"
+    && advancedControls.querySelector("#pdf-advanced-summary-source")?.value === "text";
+  text.textContent = textMode
+    ? "I agree to send the text I entered to the AI service configured for this site."
+    : "I agree to send extracted PDF text to the AI service configured for this site. The PDF file is not uploaded.";
 }
 
 function createAiResultControls(feature) {
@@ -285,8 +349,10 @@ function createAiResultControls(feature) {
     if (!output.value) return;
     const file = selectedFiles[0];
     const suffix = feature === "summarize" ? "summary" : "translation";
+    const textMode = feature === "summarize"
+      && advancedControls.querySelector("#pdf-advanced-summary-source")?.value === "text";
     downloadAdvancedBlob(new Blob([output.value], {type: "text/plain;charset=utf-8"}),
-      `${safeName(file?.name ?? "document")}-${suffix}.txt`);
+      `${safeName(textMode ? "text" : file?.name ?? "document")}-${suffix}.txt`);
   });
   advancedSettings.append(download);
 }
@@ -383,7 +449,12 @@ function createSignatureCanvas() {
 function updateRunButton() {
   if (activeFeature === "pdfa") return;
   const required = fileRequirements[activeFeature]?.length ?? 0;
-  const filesReady = selectedFiles.length >= required
+  const textMode = activeFeature === "summarize"
+    && advancedControls.querySelector("#pdf-advanced-summary-source")?.value === "text";
+  const summaryText = advancedFiles.querySelector("#pdf-advanced-summary-text")?.value ?? "";
+  const filesReady = textMode
+    ? Boolean(summaryText.trim()) && summaryText.length <= 30_000
+    : selectedFiles.length >= required
     && selectedFiles.slice(0, required).every(Boolean);
   const signatureReady = activeFeature !== "sign"
     || (advancedSettings.querySelector("canvas")?.toDataURL() !== blankSignatureDataUrl());
@@ -406,6 +477,9 @@ function updateRunButton() {
   advancedRunButton.disabled = (aiFeature && pendingAiVersion === aiRequestVersion)
     || !filesReady || !signatureReady || !workflowReady || !settingsReady
     || !aiConsentReady || !aiLanguagesReady;
+  if (activeFeature === "summarize" && pendingAiVersion !== aiRequestVersion) {
+    advancedRunButton.textContent = textMode ? "Summarize entered text →" : "Summarize PDF text →";
+  }
 }
 
 let blankSignature;
@@ -448,7 +522,9 @@ async function previewHtmlFile(file) {
 }
 
 async function runAdvancedTool() {
-  if (advancedRunButton.disabled || !selectedFiles[0]) return;
+  const manualSummary = activeFeature === "summarize"
+    && advancedControls.querySelector("#pdf-advanced-summary-source")?.value === "text";
+  if (advancedRunButton.disabled || (!selectedFiles[0] && !manualSummary)) return;
   const aiFeature = activeFeature === "summarize" || activeFeature === "translate";
   const requestVersion = aiRequestVersion;
   advancedRunButton.disabled = true;
@@ -458,7 +534,8 @@ async function runAdvancedTool() {
     const file = selectedFiles[0];
     if (aiFeature) {
       pendingAiVersion = requestVersion;
-      return await runPdfAi(activeFeature, file, requestVersion);
+      const text = manualSummary ? advancedFiles.querySelector("#pdf-advanced-summary-text").value : undefined;
+      return await runPdfAi(activeFeature, file, requestVersion, text);
     }
     if (activeFeature === "compare") return await comparePdfFiles(selectedFiles[0], selectedFiles[1]);
     if (activeFeature === "pptx-to-pdf") return await convertPresentationToPdf(file);
@@ -484,16 +561,22 @@ async function runAdvancedTool() {
   }
 }
 
-async function runPdfAi(feature, file, requestVersion) {
-  const pages = await readPdfPageTexts(file);
-  const text = pages.join("\n\n").trim();
+async function runPdfAi(feature, file, requestVersion, suppliedText) {
+  const pages = suppliedText === undefined ? await readPdfPageTexts(file) : [];
+  const text = (suppliedText ?? pages.join("\n\n")).trim();
   const {pdfAiModels} = await import("./pdf-ai-core.mjs");
   if (requestVersion !== aiRequestVersion || !advancedSettings.querySelector("#pdf-advanced-ai-consent")?.checked) return;
-  if (!text) throw new Error("No selectable text was found. Run OCR on scanned pages first.");
-  if (text.length > pdfAiModels[feature].maxCharacters) {
-    throw new Error(`This tool supports up to ${pdfAiModels[feature].maxCharacters.toLocaleString()} characters of PDF text.`);
+  if (!text) {
+    throw new Error(suppliedText === undefined
+      ? "No selectable text was found. Run OCR on scanned pages first."
+      : "Enter some text to summarize.");
   }
-  advancedStatus.textContent = "Sending extracted text to the configured AI service…";
+  if (text.length > pdfAiModels[feature].maxCharacters) {
+    throw new Error(`This tool supports up to ${pdfAiModels[feature].maxCharacters.toLocaleString()} characters.`);
+  }
+  advancedStatus.textContent = suppliedText === undefined
+    ? "Sending extracted PDF text to the configured AI service…"
+    : "Sending entered text to the configured AI service…";
   const response = await fetch(`/api/ai/${feature}`, {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -507,7 +590,7 @@ async function runPdfAi(feature, file, requestVersion) {
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(result?.message || `AI request failed (${response.status}).`);
   if (typeof result?.result !== "string" || !result.result.trim()) {
-    throw new Error("The AI service returned no text. Try again with a different PDF.");
+    throw new Error("The AI service returned no text. Try again with different input.");
   }
   if (requestVersion !== aiRequestVersion || activeFeature !== feature) return;
   const output = advancedSettings.querySelector("#pdf-advanced-ai-result");

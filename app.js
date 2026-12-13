@@ -17,6 +17,7 @@ const addMoreWrap = document.querySelector("#add-more-wrap");
 const imageCount = document.querySelector("#image-count");
 const clearButton = document.querySelector("#clear-button");
 const createButton = document.querySelector("#create-button");
+const imageWordButton = document.querySelector("#image-word-button");
 const statusMessage = document.querySelector("#status-message");
 const autoCrop = document.querySelector("#auto-crop");
 const optimizeSize = document.querySelector("#optimize-size");
@@ -66,9 +67,10 @@ let pdfJsPromise;
 let printCleanupTimer;
 let wordPreviewReady = false;
 let pdfPreviewReady = false;
-let pdfPreviewMode = "editable";
+let pdfPreviewMode = "visual";
 const pdfPreviewImageData = new WeakMap();
 let pdfPreviewUrls = [];
+let imageExportInProgress = false;
 const wordWordInput = document.querySelector("#word-word-input");
 const wordWordFileName = document.querySelector("#word-word-file-name");
 const wordWordPreviewWrap = document.querySelector("#word-word-preview-wrap");
@@ -108,6 +110,7 @@ allToolsCards.forEach((card) => {
 });
 chooseButton.addEventListener("click", openImagePicker);
 addMoreButton.addEventListener("click", openImagePicker);
+imageWordButton.addEventListener("click", createWordFromImages);
 cameraOpenButton.addEventListener("click", openCamera);
 cameraAddButton.addEventListener("click", openCamera);
 cameraCaptureButton.addEventListener("click", captureCameraImage);
@@ -130,6 +133,7 @@ function createImageEntry(file) {
   return {
     file,
     url: URL.createObjectURL(file),
+    decodedImage: null,
     cropAnalysis: "pending",
     cropReviewed: false,
     cropAccepted: false,
@@ -240,6 +244,7 @@ async function analyzeImageCrop(entry) {
   try {
     const image = await loadImage(entry.file);
     if (!images.includes(entry)) return;
+    entry.decodedImage = image;
     entry.imageWidth = image.naturalWidth;
     entry.imageHeight = image.naturalHeight;
     entry.detectedCrop = await detectPaperCrop(image);
@@ -399,7 +404,8 @@ async function refreshCropPreview(entry) {
   entry.cropPreviewErrorMessage = "";
   if (cropReviewActive === entry) renderCropEdgeOverlay(entry);
   try {
-    const image = await loadImage(entry.file);
+    const image = entry.decodedImage ?? await loadImage(entry.file);
+    entry.decodedImage = image;
     const previewBlob = await createCropPreview(image, crop);
     if (!images.includes(entry) || revision !== entry.cropPreviewRevision) return;
     const previousUrl = entry.cropPreviewUrl;
@@ -1114,7 +1120,10 @@ function renderImages() {
   imageList.hidden = !hasImages;
   addMoreWrap.hidden = !hasImages;
   clearButton.hidden = !hasImages;
-  createButton.disabled = !hasImages || images.some((entry) => !entry.cropReviewed);
+  const exportsDisabled = !hasImages || imageExportInProgress
+    || images.some((entry) => !entry.cropReviewed);
+  createButton.disabled = exportsDisabled;
+  imageWordButton.disabled = exportsDisabled;
   imageCount.textContent = hasImages
     ? `${images.length} ${images.length === 1 ? "image" : "images"} selected`
     : "No images added yet";
@@ -1191,9 +1200,11 @@ function renderImages() {
 }
 
 async function createPdf() {
-  if (images.length === 0 || createButton.disabled) return;
+  if (images.length === 0 || imageExportInProgress || createButton.disabled) return;
 
+  imageExportInProgress = true;
   createButton.disabled = true;
+  imageWordButton.disabled = true;
   createButton.textContent = "Creating…";
   statusMessage.textContent = "";
   statusMessage.classList.remove("is-success", "is-warning");
@@ -1212,7 +1223,8 @@ async function createPdf() {
         shouldOptimize,
         !targetBytes,
         entry.preview,
-        entry.detectedCrop
+        entry.detectedCrop,
+        entry.decodedImage
       ));
     }
 
@@ -1242,13 +1254,108 @@ async function createPdf() {
       ? `Could not create the PDF: ${error.message}`
       : "Could not create the PDF. Please try again.";
   } finally {
-    createButton.disabled = images.length === 0;
+    imageExportInProgress = false;
+    renderImages();
     createButton.innerHTML = 'Create PDF <span aria-hidden="true">→</span>';
   }
 }
 
-async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview, selectedCrop) {
-  const image = file.type === "image/jpeg" && preview?.complete && preview.naturalWidth ? preview : await loadImage(file);
+async function createWordFromImages() {
+  if (images.length === 0 || imageExportInProgress || imageWordButton.disabled) return;
+  imageExportInProgress = true;
+  createButton.disabled = true;
+  imageWordButton.disabled = true;
+  imageWordButton.textContent = "Creating…";
+  statusMessage.textContent = "";
+  statusMessage.classList.remove("is-success", "is-warning");
+
+  try {
+    const { fitImageToPage } = await import("./pdf-to-word-core.mjs");
+    const docx = await loadDocumentLibrary("docx");
+    const sections = [];
+    for (const entry of images.slice()) {
+      const image = entry.decodedImage ?? await loadImage(entry.file);
+      entry.decodedImage = image;
+      const crop = autoCrop.checked && entry.cropAccepted ? entry.detectedCrop : null;
+      const landscape = image.naturalWidth > image.naturalHeight;
+      const pageWidth = landscape ? 1123 : 794;
+      const pageHeight = landscape ? 794 : 1123;
+      let data;
+      let outputWidth = image.naturalWidth;
+      let outputHeight = image.naturalHeight;
+      if (crop?.corners) {
+        const canvas = rectifyPaperToCanvas(image, crop, 3000);
+        const blob = await canvasToBlob(canvas, "image/jpeg", 0.92);
+        data = new Uint8Array(await blob.arrayBuffer());
+        outputWidth = canvas.width;
+        outputHeight = canvas.height;
+      } else if (entry.file.type === "image/png") {
+        data = new Uint8Array(await entry.file.arrayBuffer());
+      } else if (entry.file.type === "image/jpeg") {
+        const original = new Uint8Array(await entry.file.arrayBuffer());
+        if (hasNormalJpegOrientation(original)) data = original;
+        else {
+          const canvas = document.createElement("canvas");
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const context = canvas.getContext("2d", { alpha: false });
+          if (!context) throw new Error(`Your browser could not process ${entry.file.name}.`);
+          context.drawImage(image, 0, 0);
+          const blob = await canvasToBlob(canvas, "image/jpeg", 0.94);
+          data = new Uint8Array(await blob.arrayBuffer());
+        }
+      } else {
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error(`Your browser could not process ${entry.file.name}.`);
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0);
+        const blob = await canvasToBlob(canvas, "image/png");
+        data = new Uint8Array(await blob.arrayBuffer());
+      }
+
+      const dimensions = fitImageToPage(outputWidth, outputHeight, pageWidth, pageHeight);
+      const imageRun = new window.docx.ImageRun({
+        data,
+        floating: fullPageImagePosition(),
+        transformation: {
+          width: dimensions.width,
+          height: dimensions.height
+        }
+      });
+      sections.push({
+        properties: { page: a4PageProperties(landscape, true) },
+        children: [new window.docx.Paragraph({
+          children: [imageRun],
+          alignment: window.docx.AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 }
+        })]
+      });
+    }
+
+    const documentFile = createDocxDocument(sections);
+    const blob = await docx.Packer.toBlob(documentFile);
+    const outputName = "kai-images.docx";
+    downloadBlob(blob, outputName);
+    statusMessage.classList.add("is-success");
+    statusMessage.textContent = `Downloaded ${outputName} with ${images.length} image page${images.length === 1 ? "" : "s"}.`;
+  } catch (error) {
+    statusMessage.textContent = error instanceof Error
+      ? `Could not create the Word document: ${error.message}`
+      : "Could not create the Word document. Please try again.";
+  } finally {
+    imageExportInProgress = false;
+    imageWordButton.innerHTML = 'Create Word <span aria-hidden="true">→</span>';
+    renderImages();
+  }
+}
+
+async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview, selectedCrop, decodedImage) {
+  const image = decodedImage
+    ?? (file.type === "image/jpeg" && preview?.complete && preview.naturalWidth ? preview : await loadImage(file));
   const crop = shouldAutoCrop ? selectedCrop || await detectPaperCrop(image) : null;
   const sourceWidth = crop?.width ?? image.naturalWidth;
   const sourceHeight = crop?.height ?? image.naturalHeight;
@@ -1526,6 +1633,15 @@ function loadImage(file) {
       reject(new Error(`Could not open ${file.name}.`));
     };
     image.src = url;
+  });
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Your browser could not prepare the image."));
+    }, type, quality);
   });
 }
 
@@ -2551,13 +2667,6 @@ async function buildPdfPreview(pdfDocument, mode) {
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: context, viewport }).promise;
-      if (isBlankPage(context, canvas.width, canvas.height)) {
-        canvas.width = 0;
-        canvas.height = 0;
-        skipped += 1;
-        continue;
-      }
-
       const png = await new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
           if (blob) resolve(blob);
@@ -2685,7 +2794,7 @@ async function createWordSectionsFromPreview(editor, fullPageImages) {
 
   for (const [pageIndex, page] of pages.entries()) {
     const landscape = page.dataset.landscape === "true";
-    const children = await createDocxBlocks(page, landscape);
+    const children = await createDocxBlocks(page, landscape, fullPageImages);
     if (children.length === 0) continue;
     sections.push({
       properties: { page: a4PageProperties(landscape, fullPageImages) },
@@ -2695,7 +2804,7 @@ async function createWordSectionsFromPreview(editor, fullPageImages) {
   return sections;
 }
 
-async function createDocxBlocks(container, landscape = container.dataset.landscape === "true") {
+async function createDocxBlocks(container, landscape = container.dataset.landscape === "true", fullPageImages = false) {
   const blocks = [];
   for (const node of container.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -2720,7 +2829,7 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
       continue;
     }
     if (tag === "IMG") {
-      const image = await createDocxImage(node, container.dataset.landscape === "true");
+      const image = await createDocxImage(node, container.dataset.landscape === "true", fullPageImages);
       if (image) blocks.push(new window.docx.Paragraph({
         children: [image],
         alignment: window.docx.AlignmentType.CENTER,
@@ -2730,7 +2839,7 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
     }
     if (["DIV", "UL", "OL", "COLGROUP", "TBODY", "THEAD", "TR"].includes(tag)) {
       if (tag === "DIV" && !node.textContent.trim() && !node.querySelector("img")) continue;
-      blocks.push(...await createDocxBlocks(node, landscape));
+      blocks.push(...await createDocxBlocks(node, landscape, fullPageImages));
       continue;
     }
 
@@ -2748,7 +2857,7 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
       fontSize,
       font: docxFontFamily(node),
       color: docxTextColor(node)
-    }, landscape);
+    }, landscape, fullPageImages);
     if (runs.length === 0) continue;
     const lineSpacing = Number.parseFloat(node.style?.lineHeight ?? "");
     const paragraphOptions = {
@@ -2853,7 +2962,7 @@ async function createDocxTable(element, landscape) {
   });
 }
 
-async function createDocxRuns(nodes, formatting = {}, landscape = false) {
+async function createDocxRuns(nodes, formatting = {}, landscape = false, fullPageImages = false) {
   const runs = [];
   for (const node of nodes) {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -2877,7 +2986,7 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) continue;
     if (node.tagName === "IMG") {
-      const image = await createDocxImage(node, landscape);
+      const image = await createDocxImage(node, landscape, fullPageImages);
       if (image) runs.push(image);
       continue;
     }
@@ -2902,7 +3011,7 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
       superScript: formatting.superScript || node.style?.verticalAlign === "super",
       subScript: formatting.subScript || node.style?.verticalAlign === "sub"
     };
-    runs.push(...await createDocxRuns(node.childNodes, nextFormatting, landscape));
+    runs.push(...await createDocxRuns(node.childNodes, nextFormatting, landscape, fullPageImages));
   }
   return runs;
 }
@@ -2943,21 +3052,22 @@ function docxBackgroundColor(element) {
   return rgb.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
-async function createDocxImage(element, landscape) {
+async function createDocxImage(element, landscape, fullPageImages = false) {
+  const { fitImageToPage } = await import("./pdf-to-word-core.mjs");
   if (!element.naturalWidth) await element.decode();
   const data = pdfPreviewImageData.get(element)
     ?? new Uint8Array(await (await fetch(element.src)).arrayBuffer());
   if (data.length === 0) return null;
   const isSignature = element.classList.contains("document-signature");
-  const maxWidth = isSignature ? 270 : landscape ? 1050 : 720;
-  const maxHeight = isSignature ? 78 : landscape ? 720 : 1050;
-  const scale = Math.min(1, maxWidth / element.naturalWidth, maxHeight / element.naturalHeight);
+  const maxWidth = isSignature ? 270 : fullPageImages ? (landscape ? 1123 : 794) : landscape ? 1050 : 720;
+  const maxHeight = isSignature ? 78 : fullPageImages ? (landscape ? 794 : 1123) : landscape ? 720 : 1050;
+  const dimensions = fitImageToPage(element.naturalWidth, element.naturalHeight, maxWidth, maxHeight);
   const width = Math.max(1, isSignature
-    ? Number.parseFloat(element.style.width) || element.naturalWidth * scale
-    : element.naturalWidth * scale);
+    ? Number.parseFloat(element.style.width) || dimensions.width
+    : dimensions.width);
   const height = Math.max(1, isSignature
-    ? Number.parseFloat(element.style.height) || element.naturalHeight * scale
-    : element.naturalHeight * scale);
+    ? Number.parseFloat(element.style.height) || dimensions.height
+    : dimensions.height);
   const floating = isSignature
     ? {
       horizontalPosition: {
@@ -2977,6 +3087,8 @@ async function createDocxImage(element, landscape) {
       wrap: { type: window.docx.TextWrappingType.NONE },
       allowOverlap: true
     }
+    : fullPageImages
+      ? fullPageImagePosition()
     : undefined;
   return new window.docx.ImageRun({
     data,
@@ -2988,16 +3100,6 @@ async function createDocxImage(element, landscape) {
   });
 }
 
-function isBlankPage(context, width, height) {
-  const pixels = context.getImageData(0, 0, width, height).data;
-  for (let index = 0; index < pixels.length; index += 4) {
-    if (pixels[index] < 248 || pixels[index + 1] < 248 || pixels[index + 2] < 248) {
-      return false;
-    }
-  }
-  return true;
-}
-
 function a4PageProperties(landscape, noMargins = false) {
   return {
     size: landscape
@@ -3006,6 +3108,21 @@ function a4PageProperties(landscape, noMargins = false) {
     margin: noMargins
       ? { top: 0, right: 0, bottom: 0, left: 0 }
       : { top: 850, right: 850, bottom: 850, left: 850 }
+  };
+}
+
+function fullPageImagePosition() {
+  return {
+    horizontalPosition: {
+      relative: window.docx.HorizontalPositionRelativeFrom.PAGE,
+      offset: 0
+    },
+    verticalPosition: {
+      relative: window.docx.VerticalPositionRelativeFrom.PAGE,
+      offset: 0
+    },
+    wrap: { type: window.docx.TextWrappingType.NONE },
+    allowOverlap: true
   };
 }
 

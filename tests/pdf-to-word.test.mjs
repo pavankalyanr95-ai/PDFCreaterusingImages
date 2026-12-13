@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractPdfLines, fitPdfPageToWord, scalePdfFontSize } from "../pdf-to-word-core.mjs";
+import { extractPdfLines, fitImageToPage, fitPdfPageToWord, scalePdfFontSize } from "../pdf-to-word-core.mjs";
 
 test("groups PDF text by baseline and preserves the line's source position", () => {
   const lines = extractPdfLines([
@@ -33,4 +33,18 @@ test("converts fitted PDF point sizes to Word half-points and preview pixels", (
   assert.ok(Math.abs(size.cssPixels - 13.7) < 0.1);
   assert.deepEqual(scalePdfFontSize(12, 1), { cssPixels: 16, docxHalfPoints: 24 });
   assert.throws(() => scalePdfFontSize(0, 1), /positive finite/);
+});
+
+test("fits full-page images without stretching or enlarging them", () => {
+  const portrait = fitImageToPage(1200, 1800, 794, 1123);
+  assert.ok(portrait.width <= 794);
+  assert.ok(portrait.height <= 1123);
+  assert.ok(Math.abs(portrait.width / portrait.height - 2 / 3) < 0.001);
+
+  const landscape = fitImageToPage(1600, 900, 1123, 794);
+  assert.ok(landscape.width <= 1123);
+  assert.ok(landscape.height <= 794);
+  assert.ok(Math.abs(landscape.width / landscape.height - 16 / 9) < 0.001);
+  assert.deepEqual(fitImageToPage(100, 50, 1000, 1000), { width: 100, height: 50 });
+  assert.throws(() => fitImageToPage(0, 50, 1000, 1000), /positive finite/);
 });

@@ -8,7 +8,7 @@ The local tools process selected documents in the browser; explicit workspace up
 
 ## Capabilities at a glance
 
-- Image-to-PDF creation, camera capture, PDF editing/utilities, Word/PDF previews and export, text tools, browser OCR and browser speech features.
+- Image-to-PDF and image-to-Word creation, camera capture, PDF editing/utilities, Word/PDF previews and export, text tools, browser OCR and browser speech features.
 - Optional accounts: Google OIDC and email/password with emailed verification/reset codes; profile, private file library, saved signatures and account-backed PDF/image/OCR jobs.
 - PostgreSQL migrations, a separately run worker, Nginx reverse proxy, Docker Compose, optional Cloudflare named Tunnel, and local backup/restore scripts.
 - Responsive interface, a centered main column capped at 960px with centered 160×600 left/right ad slots from 1440px viewport width, light/dark theme, and an offline service-worker cache for selected static browser assets. PWA install metadata has been removed; generic browser shortcuts remain browser-controlled.

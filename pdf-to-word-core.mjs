@@ -56,6 +56,18 @@ export function fitPdfPageToWord(pageWidth, pageHeight) {
   return { landscape, scale, contentWidth, contentHeight };
 }
 
+export function fitImageToPage(width, height, maxWidth, maxHeight) {
+  if (![width, height, maxWidth, maxHeight].every(Number.isFinite)
+    || width <= 0 || height <= 0 || maxWidth <= 0 || maxHeight <= 0) {
+    throw new RangeError("Image and page dimensions must be positive finite numbers.");
+  }
+  const scale = Math.min(1, maxWidth / width, maxHeight / height);
+  return {
+    width: Math.max(1, width * scale),
+    height: Math.max(1, height * scale)
+  };
+}
+
 export function scalePdfFontSize(fontSize, scale) {
   if (!Number.isFinite(fontSize) || fontSize <= 0 || !Number.isFinite(scale) || scale <= 0) {
     throw new RangeError("PDF font size and page scale must be positive finite numbers.");

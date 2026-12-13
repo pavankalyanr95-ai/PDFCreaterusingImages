@@ -18,15 +18,15 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=44">
+    <link rel="stylesheet" href="styles.css?v=45">
     <link rel="stylesheet" href="styles.css?v=41">
     <script src="theme.js"></script>
     <script type="module" src="font-manager.js"></script>
     <script src="signature-config.js" defer></script>
-    <script src="app.js?v=32" defer></script>
+    <script src="app.js?v=34" defer></script>
     <script src="signature-account.js" defer></script>
     <script src="pdf-tools.js?v=24" defer></script>
-    <script src="pdf-advanced-tools.js?v=5" defer></script>
+    <script src="pdf-advanced-tools.js?v=6" defer></script>
     <script src="resume-builder.js?v=2" defer></script>
     <script src="pdf-preview-editor.js?v=7" defer></script>
     <script src="text-converter.js?v=21" defer></script>
@@ -70,7 +70,7 @@
           <button class="all-tools-card" type="button" data-open-tool="tab-images">
             <span class="all-tools-icon all-tools-icon-image" aria-hidden="true">▧</span>
             <strong>Images to PDF</strong>
-            <span>Arrange, crop and combine images into a PDF.</span>
+            <span>Arrange, crop and combine images into a PDF or Word document.</span>
             <small>CREATE</small>
           </button>
           <button class="all-tools-card" type="button" data-open-tool="tab-word">
@@ -220,9 +220,14 @@
               <small>Best effort; image quality is never reduced.</small>
             </label>
           </div>
-          <button id="create-button" class="create-button" type="button" disabled>
-            Create PDF <span aria-hidden="true">→</span>
-          </button>
+          <div class="export-actions">
+            <button id="create-button" class="create-button" type="button" disabled>
+              Create PDF <span aria-hidden="true">→</span>
+            </button>
+            <button id="image-word-button" class="create-button" type="button" disabled>
+              Create Word <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
         <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
       </section>
@@ -274,12 +279,12 @@
           <fieldset class="output-options">
             <legend>Word document style</legend>
             <label class="output-option">
-              <input type="radio" name="pdf-output" value="editable" checked>
-              <span><strong>Editable text</strong><small>Extract text into a Word document. Scanned pages need OCR and can’t be edited by this mode.</small></span>
+              <input type="radio" name="pdf-output" value="editable">
+              <span><strong>Editable text</strong><small>Extract text into Word. Layout, tables, fonts and spacing may differ; scanned pages need OCR.</small></span>
             </label>
             <label class="output-option">
-              <input type="radio" name="pdf-output" value="visual">
-              <span><strong>Keep page appearance</strong><small>Place clear, full-page images in Word. Text in the images won’t be editable.</small></span>
+              <input type="radio" name="pdf-output" value="visual" checked>
+              <span><strong>Keep page appearance (recommended)</strong><small>Place each complete PDF page, including blank pages, as a full-page image in Word. Text won’t be editable.</small></span>
             </label>
             <label class="output-option">
               <input type="radio" name="pdf-output" value="ocr">
@@ -409,7 +414,7 @@
           <button class="pdf-feature-card" type="button" data-pdf-tool="compare"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⇄</span><strong>Compare PDFs</strong><span>Compare selectable text page by page.</span></button>
           <button class="pdf-feature-card" type="button" data-pdf-tool="crop"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">▣</span><strong>Crop PDF</strong><span>Trim equal margins from page edges.</span></button>
           <button class="pdf-feature-card" type="button" data-pdf-tool="forms"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">▤</span><strong>PDF forms</strong><span>Fill supported interactive fields in the editor.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="summarize"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">AI</span><strong>AI summarizer</strong><span>Summarize selectable text with optional Cloudflare AI consent.</span></button>
+          <button class="pdf-feature-card" type="button" data-pdf-tool="summarize"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">AI</span><strong>AI summarizer</strong><span>Summarize text you enter or selectable text from a PDF, with consent.</span></button>
           <button class="pdf-feature-card" type="button" data-pdf-tool="translate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">文</span><strong>Translate PDF</strong><span>Translate selectable text with optional Cloudflare AI consent.</span></button>
           <button class="pdf-feature-card" type="button" data-pdf-tool="markdown"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">MD</span><strong>PDF to Markdown</strong><span>Export selectable page text as Markdown.</span></button>
           <button class="pdf-feature-card" type="button" data-pdf-tool="workflow"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">↗</span><strong>Create a workflow</strong><span>Choose local PDF steps and run them in sequence.</span></button>
