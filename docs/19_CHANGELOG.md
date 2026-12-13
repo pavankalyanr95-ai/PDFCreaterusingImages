@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Enable consent-based Cloudflare AI and resume assistant
+
+- Add same-origin Cloudflare Workers AI handlers for PDF summaries, 38-language translations, and resume analysis, grammar correction, and suggestions; validate text, origin, language/operation and enforce per-IP burst limits.
+- Require explicit text-transfer consent, keep PDF extraction and resume data local otherwise, exclude resume contact details from AI requests, and provide review-before-apply corrections.
+- Add Cloudflare Pages Function and Workers entrypoint adapters, wire the previously unlinked resume builder into the homepage, restore the missing Google Fonts catalog required by CI, update public asset caching, and add focused AI/resume tests.
+
 ## 2026-12-12 — Domain metadata and sitemap
 
 - Add canonical URLs and social sharing metadata for public pages on `kalstudio.win`.
@@ -9,7 +15,7 @@
 ## 2026-12-12 — Expanded local PDF utilities
 
 - Add dedicated PDF utility entries for browser-local format conversion, page operations, OCR, comparison, signing, HTML print, image-based repair/unlock and multi-step workflows.
-- Add explicit capability limits for text/layout conversions and keep AI/translation unavailable without an on-device model; do not claim PDF/A compliance.
+- Add explicit capability limits for text/layout conversions and do not claim PDF/A compliance.
 - Allowlist and cache the new advanced PDF tool module and add focused routing/capability tests.
 
 ## 2026-12-12 — Focused PDF utility workspaces

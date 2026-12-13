@@ -332,6 +332,10 @@ h1 span {
 .pdf-advanced-files .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .pdf-advanced-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
 .pdf-advanced-settings > .pdf-output-name, .pdf-advanced-settings > .pdf-signature-actions { grid-column: 1 / -1; }
+.pdf-advanced-settings > .pdf-ai-consent, .pdf-advanced-settings > .pdf-ai-output { grid-column: 1 / -1; }
+.pdf-ai-consent { display: flex; align-items: flex-start; gap: 9px; color: var(--ink); font-size: 11px; line-height: 1.5; }
+.pdf-ai-consent input { flex: 0 0 auto; margin: 2px 0 0; }
+.pdf-ai-output textarea { width: 100%; min-height: 180px; padding: 10px; border: 1px solid #ddd9eb; border-radius: 7px; color: var(--ink); background: var(--surface); font: inherit; font-size: 12px; }
 .pdf-advanced-settings > .pdf-workflow-step { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 11px; }
 .pdf-signature-canvas { display: block; width: min(100%, 560px); height: auto; border: 1px dashed var(--accent-border); border-radius: 8px; background: #fff; touch-action: none; }
 .pdf-signature-actions { display: flex; justify-content: flex-end; }
@@ -557,6 +561,13 @@ h1 span {
 .resume-export-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
 .resume-export-actions button { min-height: 40px; }
 .resume-export-actions button:disabled { cursor: not-allowed; opacity: .55; }
+.resume-ai-tools { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.resume-ai-tools h3, .resume-ai-tools p { margin: 0; }
+.resume-ai-tools h3 { color: var(--ink); font-size: 15px; }
+.resume-ai-tools > p { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.resume-ai-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.resume-ai-actions button:disabled { cursor: not-allowed; opacity: .55; }
+.resume-ai-tools textarea { width: 100%; padding: 10px; border: 1px solid #ddd9eb; border-radius: 7px; color: var(--ink); background: var(--surface); font: inherit; font-size: 12px; }
 :root[data-theme="dark"] .resume-preview { background: #fff; color: #242334; }
 .image-crop-dialog { width: min(900px, calc(100vw - 28px)); max-height: min(90vh, 900px); overflow: auto; padding: 22px; border: 1px solid var(--accent-border); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgba(38, 30, 82, .25); }
 .image-crop-dialog::backdrop { background: rgba(31, 26, 59, .52); backdrop-filter: blur(4px); }

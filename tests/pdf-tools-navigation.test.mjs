@@ -32,7 +32,7 @@ test("PDF utilities has a separate menu entry and detail route for every tool", 
   assert.match(script, /kai:pdf-tool-selected/);
 });
 
-test("advanced PDF utilities stay local and disclose unavailable AI and PDF/A services", async () => {
+test("advanced PDF utilities disclose Cloudflare AI consent and PDF/A limitations", async () => {
   const [html, script, assets] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-advanced-tools.js", import.meta.url), "utf8"),
@@ -40,8 +40,10 @@ test("advanced PDF utilities stay local and disclose unavailable AI and PDF/A se
   ]);
   assert.match(html, /pdf-advanced-tools\.js/);
   assert.match(assets, /"pdf-advanced-tools\.js"/);
-  assert.match(script, /AI summarization is unavailable because no on-device model is configured/);
-  assert.match(script, /PDF translation is unavailable because no on-device translation model is configured/);
+  assert.match(script, /send only that text to the configured AI service after consent/);
+  assert.match(script, /send extracted PDF text to the AI service configured for this site/);
+  assert.match(script, /fetch\(`\/api\/ai\/\$\{feature\}`/);
+  assert.match(assets, /"pdf-ai-core\.mjs"/);
   assert.match(script, /standards-compliant PDF\/A conversion requires an archival profile/);
   assert.match(script, /getDocument\(\{ data: new Uint8Array\(await file\.arrayBuffer\(\)\), \.\.\.\(password \? \{ password \} : \{\}\) \}\)/);
 });

@@ -9,6 +9,7 @@
 - `tests/processing.test.mjs`: upload validation and real converter tests conditional on Pillow/OCR tools; PostgreSQL lifecycle test skipped unless `TEST_DATABASE_URL` exists.
 - `tests/adsense.test.mjs` builds into a temporary directory and checks public file selection, the exact seller record, inactive snippets, Express responses, the retained workspace CSP and the browser privacy preference.
 - `tests/pdf-tools-navigation.test.mjs` verifies every PDF utility has a separate route and checks the privacy/capability notices for AI, translation and PDF/A.
+- `tests/cloudflare-ai.test.mjs` exercises the Cloudflare AI handler with mocked model bindings, including text bounds, same-origin checks, Telugu translation, resume operations, rate limits and safe errors. `tests/resume-builder.test.mjs` checks the resume UI, exports and consent-gated AI assistance.
 
 ## Run unit tests
 
@@ -42,6 +43,6 @@ Run `node --test tests/adsense.test.mjs` and `npm run build`. In the Workers loc
 
 ## Verification results
 
-For the AdSense verification change, 27 Node tests passed and three conditional PostgreSQL/OCR tests skipped. Wrangler 4.173.1 packaged the site with `deploy --dry-run`. Its local runtime served all 35 public assets and applied the page CSP rules. Chrome checks at 1536×960 and an emulated 390×844 found no requests to ad providers, no horizontal overflow and no printed ad rails. The cloud account configuration, certified message and production release require operator verification.
+Earlier AdSense verification passed 27 Node tests with three conditional PostgreSQL/OCR tests skipped. Wrangler 4.173.1 packaged the static site with `deploy --dry-run`. Cloudflare AI binding and production-domain inference require operator verification; unit tests mock the Workers AI binding and do not make billable model calls.
 
 For the earlier documentation-only review, Node, Docker and PostgreSQL client tools were unavailable.

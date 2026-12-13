@@ -1,6 +1,6 @@
 # KAI Studio
 
-KAI Studio combines private, on-device document tools with an optional self-hosted account workspace. The browser tools do not upload selected files. Files are sent to the server only when a signed-in user explicitly uploads them to **My files** or starts an account-backed conversion.
+KAI Studio combines browser-local document tools with an optional self-hosted account workspace. Selected files are processed locally unless a user explicitly starts an account-backed conversion or consents to send extracted text to Cloudflare Workers AI.
 
 The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). Its public pages use canonical URLs on that domain, and `sitemap.xml` lists the home, guide and policy pages. The account workspace is marked `noindex` and is intentionally excluded from the sitemap.
 
@@ -16,6 +16,8 @@ The documentation distinguishes behavior verified from source/configuration from
 - **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, extract PDF text, and create PDF/Word files from text.
 - **Font manager:** search a curated Google/system font catalog, filter by style/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
+- **Resume builder:** create and preview resumes with three templates, export PDF/Word, and optionally request AI analysis, grammar correction, and suggestions. Resume contact details are excluded from AI requests.
+- **PDF AI:** consent-based summarization and translation of selectable PDF text in 38 languages, including Telugu. Only extracted text is sent; the PDF remains local.
 - **OCR and voice:** browser OCR uses Tesseract.js with English data loaded on demand; local audio transcription and live dictation are available in supported browsers. Server-side jobs support PDF/image OCR in English.
 - **Accounts and workspace:** Google OIDC and email/password registration with email OTP verification and password reset; private sessions, profile management, file library, saved signature library, conversion history, and account deletion. Apple sign-in remains optional.
 - **Server conversions:** asynchronous PDF text extraction, OCR, image-to-PDF, and image-to-PNG jobs, with progress, cancellation, failure reporting, and bounded retries.
@@ -42,7 +44,7 @@ Open `http://localhost:8000`. This is for local use only: Python's server expose
 
 ## Build for Cloudflare Workers
 
-Run `npm run build` to assemble the public browser application in `dist/`. The output includes the tool guide, policies, Cloudflare response headers and the root `ads.txt`. Use this directory as the static assets source for the existing Worker. Accounts and server conversions still require a separately hosted API and worker.
+Run `npm run build` to assemble the public browser application in `dist/`. The build includes an AI Worker entrypoint and Pages Function source is kept in `functions/`. Enable the Cloudflare Workers AI binding as `AI` on the deployed Worker/Pages project. For Workers Static Assets, configure `cloudflare-worker.mjs` as the entrypoint, set the asset directory to `dist`, expose the asset binding as `ASSETS`, and run the Worker first for `/api/ai/*`. For Cloudflare Pages, deploy the root `functions/` directory and add the `AI` binding in the Pages project settings. Keep the existing custom domain attached to that same deployed service. A static-only asset deployment without either function adapter returns 404 for AI routes. Accounts and server conversions still require a separately hosted API and worker.
 
 The homepage and tool guide carry the Google publisher meta tag. An inert HTML template holds the AdSense snippet pending site approval and consent setup. Verification uses the meta tag or seller file. The browser tools and exports have no active ad units. See the [Workers deployment and AdSense instructions](docs/18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
 

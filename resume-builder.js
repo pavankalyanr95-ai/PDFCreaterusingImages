@@ -5,17 +5,148 @@ const resumePreview = document.querySelector("#resume-preview");
 const resumeStatus = document.querySelector("#resume-status");
 const resumePrintButton = document.querySelector("#resume-print");
 const resumeWordButton = document.querySelector("#resume-word");
+const resumeAiConsent = document.querySelector("#resume-ai-consent");
+const resumeAiResult = document.querySelector("#resume-ai-result");
+const resumeAiStatus = document.querySelector("#resume-ai-status");
+const resumeAiApply = document.querySelector("#resume-ai-apply");
+const resumeAiButtons = [
+  ["analyze", document.querySelector("#resume-ai-analyze")],
+  ["proofread", document.querySelector("#resume-ai-proofread")],
+  ["suggest", document.querySelector("#resume-ai-suggest")]
+];
 let resumeExportBusy = false;
+let resumeAiBusy = false;
+let resumeAiVersion = 0;
+let resumeProofreadField = "";
+let resumeProofreadSource = "";
 const resumeCorePromise = import("./resume-builder-core.mjs");
+const resumeAiCorePromise = import("./pdf-ai-core.mjs");
 
 resumeForm.addEventListener("input", updateResumePreview);
 resumeForm.addEventListener("change", updateResumePreview);
+resumeForm.addEventListener("submit", (event) => event.preventDefault());
 resumePrintButton.addEventListener("click", printResume);
 resumeWordButton.addEventListener("click", () => void downloadResumeWord());
+resumeAiConsent.addEventListener("change", updateResumeAiControls);
+resumeAiButtons.forEach(([operation, button]) => {
+  button.addEventListener("click", () => void runResumeAi(operation));
+});
+resumeAiApply.addEventListener("click", applyResumeProofread);
+resumeForm.addEventListener("input", () => {
+  resumeAiVersion += 1;
+  resumeAiResult.value = "";
+  resumeAiApply.hidden = true;
+  resumeAiStatus.textContent = "";
+  updateResumeAiControls();
+});
+document.querySelector("#resume-ai-field").addEventListener("change", () => {
+  resumeAiVersion += 1;
+  resumeAiResult.value = "";
+  resumeAiApply.hidden = true;
+  updateResumeAiControls();
+});
 updateResumePreview();
+updateResumeAiControls();
 
 function resumeValues() {
   return Object.fromEntries(new FormData(resumeForm).entries());
+}
+
+function updateResumeAiControls() {
+  const consented = resumeAiConsent.checked;
+  const field = document.querySelector("#resume-ai-field").value;
+  const fieldText = String(resumeForm.elements.namedItem(field)?.value ?? "").trim();
+  const resumeText = getResumeAiText();
+  for (const [operation, button] of resumeAiButtons) {
+    button.disabled = resumeAiBusy || !consented || (operation === "proofread" ? !fieldText : !resumeText);
+  }
+}
+
+function getResumeAiText(includeJobDescription = false) {
+  const values = resumeValues();
+  const sections = [
+    ["Target role", values.role],
+    ["Professional summary", values.summary],
+    ["Experience", values.experience],
+    ["Education", values.education],
+    ["Skills", values.skills]
+  ].filter(([, text]) => String(text ?? "").trim());
+  if (includeJobDescription && String(values.jobDescription ?? "").trim()) {
+    sections.push(["Target job description", values.jobDescription]);
+  }
+  return sections.map(([title, text]) => `${title}:\n${String(text).trim()}`).join("\n\n");
+}
+
+async function runResumeAi(operation) {
+  if (!resumeAiConsent.checked || resumeAiBusy) return;
+  const field = document.querySelector("#resume-ai-field").value;
+  const source = operation === "proofread"
+    ? String(resumeForm.elements.namedItem(field)?.value ?? "").trim()
+    : getResumeAiText(operation === "analyze" || operation === "suggest");
+  if (!source) {
+    resumeAiStatus.textContent = operation === "proofread"
+      ? "Add text to the selected section before proofreading."
+      : "Add resume content before requesting AI feedback.";
+    resumeAiStatus.classList.add("is-warning");
+    return;
+  }
+
+  const requestVersion = ++resumeAiVersion;
+  resumeAiBusy = true;
+  resumeAiResult.value = "";
+  resumeAiApply.hidden = true;
+  resumeAiStatus.textContent = "Sending selected resume text to the configured AI service…";
+  resumeAiStatus.classList.remove("is-success", "is-warning");
+  updateResumeAiControls();
+  try {
+    const {resumeAiMaxCharacters} = await resumeAiCorePromise;
+    if (source.length > resumeAiMaxCharacters) {
+      throw new Error(`Keep the selected resume text under ${resumeAiMaxCharacters.toLocaleString()} characters.`);
+    }
+    const response = await fetch("/api/ai/resume", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text: source, operation}),
+      signal: AbortSignal.timeout(120_000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.message || `Resume AI request failed (${response.status}).`);
+    if (typeof result?.result !== "string" || !result.result.trim()) {
+      throw new Error("Cloudflare AI returned no resume feedback. Try again.");
+    }
+    if (requestVersion !== resumeAiVersion) return;
+    resumeAiResult.value = result.result;
+    resumeProofreadField = operation === "proofread" ? field : "";
+    resumeProofreadSource = operation === "proofread" ? source : "";
+    resumeAiApply.hidden = operation !== "proofread";
+    resumeAiStatus.textContent = operation === "proofread"
+      ? "Review the corrected text, then apply it to the selected section if it is accurate."
+      : "Review this feedback carefully. AI suggestions may be incomplete or incorrect.";
+    resumeAiStatus.classList.add("is-success");
+  } catch (error) {
+    if (requestVersion !== resumeAiVersion) return;
+    resumeAiStatus.textContent = error instanceof Error ? error.message : "The resume AI request failed.";
+    resumeAiStatus.classList.add("is-warning");
+  } finally {
+    if (requestVersion === resumeAiVersion) {
+      resumeAiBusy = false;
+      updateResumeAiControls();
+    }
+  }
+}
+
+function applyResumeProofread() {
+  const field = resumeForm.elements.namedItem(resumeProofreadField);
+  if (!field || !resumeAiResult.value || field.value.trim() !== resumeProofreadSource) {
+    resumeAiStatus.textContent = "The selected resume text changed. Run grammar correction again before applying.";
+    resumeAiStatus.classList.add("is-warning");
+    resumeAiApply.hidden = true;
+    return;
+  }
+  field.value = resumeAiResult.value;
+  field.dispatchEvent(new Event("input", {bubbles: true}));
+  resumeAiStatus.textContent = "Corrected text applied. Review it before exporting your resume.";
+  resumeAiStatus.classList.add("is-success");
 }
 
 function updateResumePreview() {

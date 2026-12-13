@@ -40,7 +40,15 @@ test("resume builder is reachable from the homepage and offers PDF and Word expo
   assert.match(html, /id="resume-panel"/);
   assert.match(html, /Print \/ save as PDF/);
   assert.match(html, /Download Word \(\.docx\)/);
+  assert.match(html, /AI resume assistant/);
+  assert.match(html, /resume-ai-analyze/);
+  assert.match(html, /resume-ai-proofread/);
+  assert.match(html, /resume-ai-suggest/);
+  assert.match(html, /resume-ai-consent/);
   assert.match(assets, /"resume-builder\.js"/);
   assert.match(script, /docx\.Packer\.toBlob/);
   assert.match(script, /resumePreview\.cloneNode\(true\)/);
+  assert.match(script, /Sending selected resume text to the configured AI service/);
+  assert.match(html, /excluding name, email, phone, and location/);
+  assert.match(html, /Apply corrected text to selected section/);
 });
