@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Reuse document fonts during editing
+
+- Load embedded font data exposed by PDF.js for PDF text-edit previews and embed that source font in edited PDF output where supported.
+- Keep DOCX embedded-font preview/export behavior documented and disclose subset/missing-font limitations.
+
 ## 2026-12-13 — In-place PDF text editing
 
 - Keep single-line replacement and add a page-by-page mode to edit all selectable horizontal PDF text items inline at their existing positions.
