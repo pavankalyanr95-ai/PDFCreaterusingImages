@@ -1,5 +1,18 @@
 # 19 — Documentation changelog
 
+## 2026-12-14 — Fix PDF replacement exports and resume import caching
+
+- Check that the export font contains the replacement characters. Use a compatible standard PDF font when an embedded font subset lacks a character, or identify the page that needs a different font.
+- Allow an applied line to be revised or restored before download. Verify the downloaded text against a generated PDF with an embedded font subset in Chrome.
+- Clear the line list when switching PDFs or pages, and fit longer replacements within their original line during export.
+- Load the same version of the resume builder module that the service worker caches for PDF text import and live preview.
+
+## 2026-12-14 — Restore line-by-line PDF editing
+
+- Return the PDF editor to page/list-based single-line replacement with form editing and added text.
+- Remove movable text boxes, shape and image insertion tools, and the missing-glyph font fallback.
+- Refresh the application-shell cache so browsers load the restored editor.
+
 ## 2026-12-13 — Simplify PDF text editing
 
 - Remove full-page inline text editing; keep page/list selection, single-line replacement, form editing, added text and export.

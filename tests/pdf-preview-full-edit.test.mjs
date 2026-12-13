@@ -14,6 +14,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(html, /id="pdf-preview-text-list-search"/);
   assert.match(html, /selected line appears in the editor fields/);
   assert.match(html, /class="pdf-edit-text-list-details" open/);
+  assert.doesNotMatch(html, /pdf-preview-edit-shape|pdf-preview-edit-add-image|pdf-preview-edit-image-input/);
   assert.match(html, /Scanned\/image-only text, rotated text, and non-text objects cannot be selected for replacement/);
   assert.match(script, /pdfPreviewEditReplace\.addEventListener\("click", applyPdfPreviewReplacement\)/);
   assert.doesNotMatch(script, /inlineTextEditing|renderPdfPreviewInlineText|togglePdfPreviewInlineEditing/);
@@ -24,6 +25,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /pdf-edit-text-list-item\.is-selected/);
   assert.match(script, /pdfPreviewEditReplacement\.focus\(\);\s*pdfPreviewEditReplacement\.select\(\)/);
   assert.match(script, /function filterPdfPreviewTextList\(\)/);
+  assert.doesNotMatch(script, /function addPdfPreviewShape|function addPdfPreviewImage|function createPdfPreviewObjectControls/);
   assert.match(script, /preview\.textItems\.push\(textItem\)/);
   assert.match(script, /No editable text was detected on this page/);
   assert.match(script, /const existing = session\.replacements\.findIndex\(\(entry\) => entry\.id === selected\.id\)/);
@@ -36,5 +38,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /if \(familyChanged \|\| styleChanged\) \{\s*await KaiFontManager\.loadFontForText/);
   assert.match(fontManager, /Selected PDF text font: \$\{sourceFont\}/);
   assert.match(fontManager, /setSourceFont,/);
-  assert.match(serviceWorker, /pdf-preview-editor\.js\?v=14/);
+  const editorScript = html.match(/src="(pdf-preview-editor\.js\?v=\d+)"/);
+  assert.ok(editorScript, "the page loads the versioned PDF editor");
+  assert.ok(serviceWorker.includes(`"./${editorScript[1]}"`), "the offline shell caches the same editor");
 });

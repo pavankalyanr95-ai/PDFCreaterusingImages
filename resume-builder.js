@@ -24,7 +24,7 @@ let resumeAiBusy = false;
 let resumeAiVersion = 0;
 let resumeProofreadField = "";
 let resumeProofreadSource = "";
-const resumeCorePromise = import("./resume-builder-core.mjs");
+const resumeCorePromise = import("./resume-builder-core.mjs?v=2");
 const resumeAiCorePromise = import("./pdf-ai-core.mjs");
 
 resumePdfFile.addEventListener("change", () => void importResumePdf());

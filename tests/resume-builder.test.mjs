@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {prepareResume, resumeTemplates} from "../resume-builder-core.mjs";
 
+test("resume preview and PDF import use the precached resume module", async () => {
+  const [script, worker] = await Promise.all([
+    readFile(new URL("../resume-builder.js", import.meta.url), "utf8"),
+    readFile(new URL("../service-worker.js", import.meta.url), "utf8")
+  ]);
+  const modulePath = script.match(/import\("([^"]*resume-builder-core\.mjs[^"]*)"\)/)?.[1];
+  assert.ok(modulePath);
+  assert.ok(worker.includes(JSON.stringify(modulePath)), "the imported URL must match the cached URL");
+});
+
 test("resume templates parse contact details, sections, and list-form skills", () => {
   const resume = prepareResume({
     template: "classic",
