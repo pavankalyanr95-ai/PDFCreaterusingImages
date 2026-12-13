@@ -37,6 +37,7 @@ window.KaiFontManager = Object.freeze({
   loadSourceFonts,
   preparePdfFont,
   preparePdfFontFromBytes,
+  setSourceFont,
   restoreSelection,
   resolveFontFamily: (family) => findGoogleFont(family)?.family,
   fontCatalog: COMPLETE_FONT_CATALOG,
@@ -79,8 +80,9 @@ function renderFontManager(root) {
   root.classList.add("kai-font-manager");
   root.innerHTML = `
     <details class="kai-font-manager-details">
-      <summary>Font manager <span data-font-summary></span></summary>
+      <summary>Font manager <span data-font-summary></span><span data-font-source-summary></span></summary>
       <div class="kai-font-manager-body">
+        <p data-font-source class="kai-font-source" hidden></p>
         <div class="kai-font-manager-grid">
           <label>Search fonts
             <input type="search" data-font-search placeholder="Search families" autocomplete="off">
@@ -345,9 +347,16 @@ function getSettings(root) {
 
 function updateFontSummary(root) {
   const settings = getSettings(root);
+  const sourceFont = root.dataset.sourceFontName;
   const preview = root.querySelector("[data-font-preview]");
   const scriptScale = settings.superscript || settings.subscript ? 0.65 : 1;
   root.querySelector("[data-font-summary]").textContent = ` · ${settings.family}, ${settings.size} pt`;
+  root.querySelector("[data-font-source-summary]").textContent = sourceFont
+    ? ` · PDF text: ${sourceFont}`
+    : "";
+  const sourceLabel = root.querySelector("[data-font-source]");
+  sourceLabel.hidden = !sourceFont;
+  sourceLabel.textContent = sourceFont ? `Selected PDF text font: ${sourceFont}` : "";
   preview.textContent = settings.sample;
   preview.style.fontFamily = JSON.stringify(settings.family);
   preview.style.fontSize = `${settings.size * scriptScale * 4 / 3}px`;
@@ -375,6 +384,19 @@ function updateFontSummary(root) {
   root.__kaiFontLoadTimer = setTimeout(() => {
     void loadFontForText(settings, settings.sample).catch((error) => setNotice(root, error.message, "warning"));
   }, 180);
+}
+
+function setSourceFont(root, fontName, family) {
+  if (!root) return;
+  const cleanName = typeof fontName === "string" ? fontName.trim() : "";
+  if (cleanName) {
+    root.dataset.sourceFontName = family && family !== cleanName
+      ? `${cleanName} (${family})`
+      : cleanName;
+  } else {
+    delete root.dataset.sourceFontName;
+  }
+  updateFontSummary(root);
 }
 
 function announceSettings(root) {
