@@ -1,5 +1,9 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — GitHub Actions Node.js runtime
+
+- Upgrade checkout and setup-node actions to versions compatible with the Node.js 24 runner runtime, removing the deprecated Node.js 20 action-runtime warning.
+
 ## 2026-12-13 — Text input for AI summarizer
 
 - Add a source selector for PDF extraction or entered/pasted text in the AI summarizer.
