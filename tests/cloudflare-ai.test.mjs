@@ -45,6 +45,25 @@ test("Cloudflare AI summarizes extracted text in bounded chunks", async () => {
   assert.equal(calls[0].input.input_text, "A private document.");
 });
 
+test("Cloudflare AI summarizes the full 30,000-character limit using model-sized chunks", async () => {
+  const calls = [];
+  const response = await handleAiRequest(request("summarize", {
+    text: "Detailed document text. ".repeat(1_250)
+  }), {
+    AI: {run: async (model, input) => {
+      calls.push({model, input});
+      return {summary: "A concise summary."};
+    }}
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).result, "A concise summary.");
+  assert.ok(calls.length > 10, "long documents are processed in smaller parts");
+  assert.ok(calls.slice(0, 4).every(({input}) => input.input_text.length <= 900));
+  assert.ok(calls.every(({input}) => input.input_text.length <= 1_800));
+  assert.ok(calls.every(({model}) => model === "@cf/facebook/bart-large-cnn"));
+});
+
 test("Cloudflare Pages and Workers adapters route AI and leave static assets available", async () => {
   const env = {
     AI: {run: async () => ({summary: "Summary"})},
