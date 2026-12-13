@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — In-place PDF text editing
+
+- Keep single-line replacement and add a page-by-page mode to edit all selectable horizontal PDF text items inline at their existing positions.
+- Document limits for scanned/rotated text, longer replacements, and visual overlays; refresh editor assets and offline cache.
+
 ## 2026-12-13 — OCR image text to Word
 
 - Add an English OCR-to-editable-Word export for selected images while keeping the existing image-preserving Word export.
