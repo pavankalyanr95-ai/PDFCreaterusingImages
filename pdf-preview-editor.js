@@ -221,6 +221,8 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
       ascent,
       descent,
       fontName: sourceFontName,
+      sourceFontName,
+      catalogFontFamily: KaiFontManager.resolveFontFamily(sourceFontName),
       fontFamily: sourceAppearance?.family
         ? JSON.stringify(sourceAppearance.family)
         : getPdfPreviewFontFamily(sourceFontName, style.fontFamily),
@@ -304,6 +306,7 @@ function renderPdfPreviewInlineText(session, preview, textItem) {
     session.selectedText = undefined;
     pdfPreviewEditOriginal.value = "";
     pdfPreviewEditReplacement.value = "";
+    KaiFontManager.setSourceFont(pdfPreviewFontManager, textItem.sourceFontName, textItem.catalogFontFamily);
     updatePdfPreviewEditControls();
   });
   editor.classList.toggle("is-edited", Boolean(replacement));
@@ -388,6 +391,7 @@ function selectPdfPreviewText(item) {
   pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target.is-selected")
     .forEach((target) => target.classList.remove("is-selected"));
   session.selectedText = item;
+  KaiFontManager.setSourceFont(pdfPreviewFontManager, item.sourceFontName, item.catalogFontFamily);
   Array.from(pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target"))
     .find((target) => target.dataset.textId === item.id)?.classList.add("is-selected");
   const replacement = session.replacements.find((entry) => entry.id === item.id);
@@ -462,6 +466,7 @@ async function applyPdfPreviewReplacement() {
 function clearPdfPreviewSelection() {
   if (!pdfPreviewSession) return;
   pdfPreviewSession.selectedText = undefined;
+  KaiFontManager.setSourceFont(pdfPreviewFontManager, "");
   pdfPreviewEditOriginal.value = "";
   pdfPreviewEditReplacement.value = "";
   pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target").forEach((target) => target.classList.remove("is-selected"));
