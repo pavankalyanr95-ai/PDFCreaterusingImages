@@ -82,5 +82,7 @@ test('PDF editor reads PDF.js font data and embeds it for text replacements', as
   assert.match(editor, /new FontFace\(family, bytes/);
   assert.match(editor, /preparePdfFontFromBytes\(output, replacement\.sourceFontBytes, replacement\.text\)/);
   assert.match(manager, /async function preparePdfFontFromBytes\(pdf, bytes, text\)/);
+  assert.match(manager, /data-font-source-summary/);
+  assert.match(manager, /function setSourceFont\(root, fontName, family\)/);
   assert.match(manager, /pdf\.registerFontkit\(fontkit\);\s*return pdf\.embedFont\(bytes, \{ subset: true \}\)/);
 });
