@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "build": "node ops/build-static.mjs",
-    "deploy:cloudflare": "npm run build && npx wrangler deploy",
+    "deploy:cloudflare": "npx wrangler deploy",
     "preview": "node ops/preview.mjs",
     "fonts:update": "node ops/update-google-font-catalog.mjs",
     "migrate": "node backend/migrate.mjs",

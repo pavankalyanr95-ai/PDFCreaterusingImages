@@ -23,11 +23,12 @@ test("Wrangler deploy config targets the existing Worker with AI routes and buil
   const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
   assert.equal(config.name, "kaistudio");
   assert.equal(config.main, "cloudflare-worker.mjs");
+  assert.equal(config.build.command, "npm run build");
   assert.equal(config.assets.directory, "./dist");
   assert.equal(config.assets.binding, "ASSETS");
   assert.deepEqual(config.assets.run_worker_first, ["/api/ai/*"]);
   assert.equal(config.ai.binding, "AI");
-  assert.match(JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")).scripts["deploy:cloudflare"], /npm run build.*wrangler deploy/);
+  assert.match(JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")).scripts["deploy:cloudflare"], /wrangler deploy/);
 });
 
 test("Cloudflare AI summarizes extracted text in bounded chunks", async () => {

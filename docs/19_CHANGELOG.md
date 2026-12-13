@@ -5,7 +5,7 @@
 - Add same-origin Cloudflare Workers AI handlers for PDF summaries, 38-language translations, and resume analysis, grammar correction, and suggestions; validate text, origin, language/operation and enforce per-IP burst limits.
 - Require explicit text-transfer consent, keep PDF extraction and resume data local otherwise, exclude resume contact details from AI requests, and provide review-before-apply corrections.
 - Add Cloudflare Pages Function and Workers entrypoint adapters, wire the previously unlinked resume builder into the homepage, restore the missing Google Fonts catalog required by CI, update public asset caching, and add focused AI/resume tests.
-- Add explicit Wrangler configuration and a build-and-deploy command for the existing `kaistudio` Workers Static Assets service, preventing Pages auto-detection from failing deployments.
+- Add explicit Wrangler configuration and an automatic pre-deploy static build for the existing `kaistudio` Workers Static Assets service, preventing Pages auto-detection and missing-`dist` failures.
 
 ## 2026-12-12 — Domain metadata and sitemap
 
