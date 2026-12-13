@@ -21,8 +21,8 @@ jobs:
       TEST_DATABASE_URL: postgresql://postgres:ci-ephemeral-only@localhost:5432/kai_test
       PYTHON: /usr/bin/python3
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: {node-version: 24, cache: npm}
       - run: npm ci
       - run: sudo apt-get update && sudo apt-get install -y python3-pil poppler-utils tesseract-ocr-eng
@@ -48,7 +48,7 @@ jobs:
     strategy:
       matrix: {target: [api, worker]}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
