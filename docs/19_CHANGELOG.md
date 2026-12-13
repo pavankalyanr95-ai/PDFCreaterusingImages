@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — OCR image text to Word
+
+- Add an English OCR-to-editable-Word export for selected images while keeping the existing image-preserving Word export.
+- Estimate paragraph indentation, font size and vertical spacing from OCR line bounds; apply accepted page crops and require users to review OCR/layout accuracy.
+- Add focused layout tests and refresh browser asset caching.
+
 ## 2026-12-13 — GitHub Actions Node.js runtime
 
 - Upgrade checkout and setup-node actions to versions compatible with the Node.js 24 runner runtime, removing the deprecated Node.js 20 action-runtime warning.
