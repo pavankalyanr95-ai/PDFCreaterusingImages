@@ -71,7 +71,7 @@ const pdfToolFeatures = {
   rotate: { title: "Rotate pages", description: "Turn selected pages clockwise by 90°, 180° or 270°." },
   remove: { title: "Remove pages", description: "Remove selected pages and save the remaining pages as a new PDF." },
   extract: { title: "Extract pages", description: "Copy selected pages into a separate PDF." },
-  edit: { title: "Edit PDF", description: "Add text, fill highlighted form fields or replace visible text. Replacement is an overlay, not secure redaction." },
+  edit: { title: "Edit PDF", description: "Add text, fill form fields, replace a line, or edit all selectable page text in place. Text edits use visual overlays, not secure redaction." },
   compress: { title: "Compress PDF", description: "Reduce PDF file size using best-effort image compression." },
   resize: { title: "Resize pages", description: "Resize PDF pages to a common paper size." },
   watermark: { title: "Add watermark", description: "Add a text watermark across the pages in your PDF." },
