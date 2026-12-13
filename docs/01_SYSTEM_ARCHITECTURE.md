@@ -10,6 +10,8 @@ flowchart LR
   PG[(PostgreSQL 17: kai_studio)]
   Worker[Node queue worker]
   Converter[Python / Pillow / Poppler / Tesseract]
+  AI[Private Python AI service]
+  Models[Hugging Face model registry]
   SMTP[Operator SMTP]
   Google[Google OIDC]
   Tunnel[Optional cloudflared named tunnel]
@@ -18,12 +20,14 @@ flowchart LR
   API <--> PG
   Worker <--> PG
   Worker --> Converter
+  API -->|bounded text after user consent| AI
+  AI -->|pinned model files on first use| Models
   API -->|authorization code + token exchange| Google
   API --> SMTP
   Tunnel --> Proxy
 ```
 
-In Compose, Nginx is the host-facing service; its published port binds to `127.0.0.1` by default. `cloudflared` connects to Nginx's internal port 8081. The `data` network is internal and contains PostgreSQL, API, worker, migration and backup services. The worker, database and backup service have no host-published ports.
+In Compose, Nginx is the host-facing service; its published port binds to `127.0.0.1` by default. `cloudflared` connects to Nginx's internal port 8081. The `data` network is internal and contains PostgreSQL, API, worker, migration, backup and AI services. The AI service also has a private outbound network for first-use model downloads; it has no published host port. The worker, database and backup service have no host-published ports.
 
 ## Frontend architecture
 
@@ -35,6 +39,8 @@ flowchart TD
   Fonts -->|family/subset requests; no document text| GoogleFonts[Google Fonts]
   App --> Pdf[pdf-tools.js and pdf-preview-editor.js]
   App --> Word[text-converter.js and text-to-word.js]
+  Index --> Resume[resume-builder.js + resume-builder-core.mjs]
+  Index -->|PDF text only after explicit consent| API
   Fonts -->|selected faces| Pdf
   Fonts -->|family and formatting| Word
   App --> OCR[ocr.js / Tesseract.js CDN]
@@ -46,13 +52,13 @@ flowchart TD
   StudioJS -->|same-origin /api| API
 ```
 
-Browser-selected files remain local unless the user chooses the account workspace upload. Frontend conversion dependencies such as PDF.js, Mammoth, docx, JSZip, Tesseract.js, Tesseract core and English trained data are loaded from configured CDN URLs in source.
+Browser-selected files remain local unless the user chooses an account upload or explicitly consents to send extracted text to the Python AI service. The resume builder stays in browser memory and exports DOCX or a browser print-to-PDF preview. Frontend conversion dependencies such as PDF.js, Mammoth, docx, JSZip, Tesseract.js, Tesseract core and English trained data are loaded from configured CDN URLs in source.
 
 The reusable font manager provides all 1,961 families in its bundled Google Fonts metadata snapshot, local system-family choices, on-demand Google Fonts, and custom font files in IndexedDB. Word and PDF imports are inspected locally for exact Google family matches and their font faces are loaded on demand for conversion previews. Google CSS/font requests contain the family, weight, style and required font subsets; document text is inspected locally and is not sent to Google. Fontkit and pdf-lib load on demand for supported PDF embedding. DOCX exports reference Google family names instead of embedding newly downloaded font files.
 
 ## Backend and API
 
-`server.mjs` creates an Express app; it exposes health, session/logout, email auth, OAuth, signatures, profiles, admin summary and processing routes, then serves only an explicit allowlist of browser files. `backend/security.mjs` supplies session, origin/CSRF, rate-limit and input-flow helpers. `backend/db.mjs` owns a `pg.Pool` and transaction/audit helpers. Email/OIDC/signature/job routes live in separate backend modules.
+`server.mjs` creates an Express app; it exposes health, session/logout, email auth, OAuth, signatures, profiles, admin summary, AI and processing routes, then serves only an explicit allowlist of browser files. `backend/ai.mjs` validates same-origin AI requests, applies per-IP rate limits and forwards bounded text to the private Python service. `backend/ai_service.py` loads pinned CPU models lazily and keeps request text in memory only. `backend/security.mjs` supplies session, origin/CSRF, rate-limit and input-flow helpers. `backend/db.mjs` owns a `pg.Pool` and transaction/audit helpers. Email/OIDC/signature/job routes live in separate backend modules.
 
 ## Database architecture
 
@@ -138,4 +144,4 @@ Compose starts PostgreSQL, then migration one-shot service; API, worker and back
 
 ## Current versus proposed
 
-Current: PostgreSQL queue, one or more worker containers, HTTP polling, Compose/Nginx and optional named Tunnel. Proposed only: Redis, real-time pushed progress, object storage, billing, AI services, metrics/alerting and automated production deployment. Do not treat proposals as configured infrastructure.
+Current: PostgreSQL queue, one or more worker containers, HTTP polling, Compose/Nginx, a bounded private Python AI service and optional named Tunnel. Proposed only: Redis, real-time pushed progress, object storage, billing, metrics/alerting and automated production deployment. The static Cloudflare build still needs explicit `/api` routing to the self-hosted backend for AI. Do not treat proposals as configured infrastructure.

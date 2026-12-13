@@ -1,0 +1,176 @@
+"use strict";
+
+const resumeForm = document.querySelector("#resume-form");
+const resumePreview = document.querySelector("#resume-preview");
+const resumeStatus = document.querySelector("#resume-status");
+const resumePrintButton = document.querySelector("#resume-print");
+const resumeWordButton = document.querySelector("#resume-word");
+let resumeExportBusy = false;
+const resumeCorePromise = import("./resume-builder-core.mjs");
+
+resumeForm.addEventListener("input", updateResumePreview);
+resumeForm.addEventListener("change", updateResumePreview);
+resumePrintButton.addEventListener("click", printResume);
+resumeWordButton.addEventListener("click", () => void downloadResumeWord());
+updateResumePreview();
+
+function resumeValues() {
+  return Object.fromEntries(new FormData(resumeForm).entries());
+}
+
+function updateResumePreview() {
+  void resumeCorePromise.then(({prepareResume}) => {
+    const data = prepareResume(resumeValues());
+    resumePreview.dataset.resumeTemplate = data.template;
+    resumePreview.replaceChildren();
+
+    const header = document.createElement("header");
+    header.className = "resume-preview-header";
+    const name = document.createElement("h1");
+    name.textContent = data.name || "Your name";
+    header.append(name);
+    if (data.role) {
+      const role = document.createElement("p");
+      role.className = "resume-preview-role";
+      role.textContent = data.role;
+      header.append(role);
+    }
+    if (data.contact) {
+      const contact = document.createElement("p");
+      contact.className = "resume-preview-contact";
+      contact.textContent = data.contact;
+      header.append(contact);
+    }
+    resumePreview.append(header);
+
+    for (const section of data.sections) {
+      const sectionNode = document.createElement("section");
+      sectionNode.className = "resume-preview-section";
+      const heading = document.createElement("h2");
+      heading.textContent = section.title;
+      sectionNode.append(heading);
+      for (const entry of section.entries) {
+        const paragraph = document.createElement("p");
+        paragraph.className = "resume-preview-entry";
+        paragraph.textContent = Array.isArray(entry) ? entry.join("\n") : entry;
+        sectionNode.append(paragraph);
+      }
+      resumePreview.append(sectionNode);
+    }
+    resumePrintButton.disabled = !data.name || resumeExportBusy;
+    resumeWordButton.disabled = !data.name || resumeExportBusy;
+    resumeStatus.textContent = data.name ? "" : "Add your name to enable resume downloads.";
+    resumeStatus.classList.remove("is-success", "is-warning");
+  }).catch((error) => {
+    resumeStatus.textContent = `Resume preview could not load. ${error.message}`;
+    resumeStatus.classList.add("is-warning");
+  });
+}
+
+function printResume() {
+  if (resumePrintButton.disabled) return;
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    resumeStatus.textContent = "Allow pop-ups to open the print preview, then choose Save as PDF.";
+    resumeStatus.classList.add("is-warning");
+    return;
+  }
+  const title = resumeForm.elements.name.value.trim() || "Resume";
+  printWindow.document.title = `${title} - Resume`;
+  const style = printWindow.document.createElement("style");
+  style.textContent = `
+    @page { size: A4; margin: 18mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #242334; font: 10pt/1.48 Arial, sans-serif; }
+    .resume-preview { max-width: 760px; margin: 0 auto; padding: 28px; }
+    .resume-preview-header { padding-bottom: 16px; border-bottom: 2px solid #6959c7; }
+    .resume-preview-header h1 { margin: 0; color: #463798; font-size: 26pt; line-height: 1.15; }
+    .resume-preview-role { margin: 5px 0 0; font-size: 12pt; font-weight: 600; }
+    .resume-preview-contact { margin: 8px 0 0; color: #625f70; font-size: 9pt; }
+    .resume-preview-section { margin-top: 18px; }
+    .resume-preview-section h2 { margin: 0 0 7px; color: #463798; font-size: 11pt; text-transform: uppercase; letter-spacing: .08em; }
+    .resume-preview-entry { margin: 0 0 8px; white-space: pre-line; }
+    [data-resume-template="classic"] .resume-preview-header { text-align: center; border-bottom: 1px solid #777; }
+    [data-resume-template="classic"] .resume-preview-header h1, [data-resume-template="classic"] .resume-preview-section h2 { color: #222; }
+    [data-resume-template="classic"] .resume-preview-section h2 { border-bottom: 1px solid #aaa; padding-bottom: 4px; }
+    [data-resume-template="compact"] .resume-preview-header { padding-bottom: 9px; }
+    [data-resume-template="compact"] .resume-preview-section { margin-top: 11px; }
+    [data-resume-template="compact"] .resume-preview-entry { margin-bottom: 4px; }
+    @media print { .resume-preview { max-width: none; padding: 0; } }
+  `;
+  printWindow.document.head.append(style);
+  printWindow.document.body.append(resumePreview.cloneNode(true));
+  printWindow.focus();
+  setTimeout(() => {
+    if (!printWindow.closed) printWindow.print();
+  }, 250);
+}
+
+async function downloadResumeWord() {
+  if (resumeWordButton.disabled) return;
+  resumeExportBusy = true;
+  resumePrintButton.disabled = true;
+  resumeWordButton.disabled = true;
+  resumeStatus.textContent = "Creating your Word resume…";
+  resumeStatus.classList.remove("is-success", "is-warning");
+  try {
+    const [{prepareResume}, docx] = await Promise.all([resumeCorePromise, loadDocumentLibrary("docx")]);
+    const data = prepareResume(resumeValues());
+    const accent = data.template === "classic" ? "242424" : "4B3AA5";
+    const headingAlignment = data.template === "classic" ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT;
+    const children = [
+      new docx.Paragraph({
+        alignment: headingAlignment,
+        spacing: {after: 100},
+        children: [new docx.TextRun({text: data.name, bold: true, color: accent, size: 44})]
+      })
+    ];
+    if (data.role) children.push(new docx.Paragraph({
+      alignment: headingAlignment,
+      spacing: {after: 80},
+      children: [new docx.TextRun({text: data.role, bold: true, size: 24})]
+    }));
+    if (data.contact) children.push(new docx.Paragraph({
+      alignment: headingAlignment,
+      spacing: {after: 240},
+      children: [new docx.TextRun({text: data.contact, color: "646172", size: 18})]
+    }));
+    for (const section of data.sections) {
+      children.push(new docx.Paragraph({
+        spacing: {before: data.template === "compact" ? 120 : 220, after: 100},
+        border: data.template === "classic"
+          ? {bottom: {color: "888888", space: 4, style: docx.BorderStyle.SINGLE, size: 4}}
+          : undefined,
+        children: [new docx.TextRun({text: section.title.toUpperCase(), bold: true, color: accent, size: 20})]
+      }));
+      for (const entry of section.entries) {
+        const lines = Array.isArray(entry) ? entry : [entry];
+        children.push(new docx.Paragraph({
+          spacing: {after: data.template === "compact" ? 50 : 90},
+          children: lines.flatMap((line, index) => [
+            ...(index ? [new docx.TextRun({break: 1})] : []),
+            new docx.TextRun({text: line})
+          ])
+        }));
+      }
+    }
+    const document = new docx.Document({
+      title: `${data.name} - Resume`,
+      styles: {default: {document: {run: {font: "Arial", size: 20, color: "242334"}}}},
+      sections: [{
+        properties: {page: {margin: {top: 720, right: 900, bottom: 720, left: 900}}},
+        children
+      }]
+    });
+    const filename = `${safePdfOutputName(data.name, "resume")}-resume.docx`;
+    downloadBlob(await docx.Packer.toBlob(document), filename, resumeStatus);
+    resumeStatus.textContent = `Downloaded ${filename}.`;
+    resumeStatus.classList.add("is-success");
+  } catch (error) {
+    resumeStatus.textContent = `Could not create the Word resume. ${error.message}`;
+    resumeStatus.classList.add("is-warning");
+  } finally {
+    resumeExportBusy = false;
+    updateResumePreview();
+  }
+}

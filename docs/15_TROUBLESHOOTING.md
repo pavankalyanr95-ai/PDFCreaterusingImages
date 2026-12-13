@@ -16,9 +16,13 @@
 | Upload rejected | Confirm actual PDF/JPEG/PNG MIME and file signature, valid filename, nonempty file <=16 MiB and per-user storage quota. |
 | Browser animation/loader missing | No dedicated processing popup/chase animation is implemented. Native progress bar/CSS transitions are current behavior; do not troubleshoot as a missing installed asset. |
 | Browser OCR fails | Check CDN connectivity, Tesseract language data download, browser memory and supported secure-context settings. Local OCR is separate from server OCR. |
+| Python AI endpoint unavailable | AI tools need the self-hosted `/api/ai/*` API route and private `ai` service. Check `docker compose ... ps ai api` and API/AI logs; static-only hosting and browser-only preview do not include this endpoint. |
+| Python AI model does not load | Check outbound HTTPS to Hugging Face on first use, free disk in `ai-model-cache`, host memory (about 8 GiB recommended), model-download logs and the `AI_SERVICE_URL` setting. Model downloads are cached; CPU inference may take several minutes. |
+| Python AI request times out | Check model download/inference duration, API logs and the Nginx upstream timeout (960 seconds). Cloudflare proxy/Worker response limits may be shorter; the current AI route is synchronous and needs an asynchronous job-and-poll design if the edge limit is exceeded. |
+| Telugu translation unavailable | Ensure the AI service uses the pinned NLLB-200 model and includes the Telugu `tel_Telu` language mapping. This model is licensed CC-BY-NC-4.0 for non-commercial use only. |
 | Cloudflare URL unavailable | For the Quick Tunnel, confirm `npm run preview` is listening on `127.0.0.1:8001`, verify it with `curl --fail http://127.0.0.1:8001/`, then keep `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate` running. Restarting creates a new ephemeral URL. |
 | Backup fails | Confirm DB access, private backup volume/path permissions, enough disk and `pg_dump`; check backup logs. Do not delete the live DB to recover. |
 | Git SSH/push rejected | Verify remote (`git remote -v`), SSH authentication, permission and branch protection; fetch/rebase or merge remote changes. Do not force push as a shortcut. |
-| Memory/disk pressure | Large files are in PostgreSQL `bytea`; check host/container resources, file quotas, worker 1 GiB memory limit and tempfs. Reduce concurrent work or input size; preserve backup/data volumes. |
+| Memory/disk pressure | Large files are in PostgreSQL `bytea`; check host/container resources, file quotas, worker 1 GiB memory limit, AI 8 GiB limit and tempfs. Reduce concurrent work or input size; preserve database, backup and model-cache volumes. |
 
 Commands should be run only after confirming the installation path and environment; secrets/log contents must not be copied into public support channels.

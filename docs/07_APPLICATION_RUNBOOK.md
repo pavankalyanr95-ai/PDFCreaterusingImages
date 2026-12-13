@@ -12,13 +12,13 @@ curl --fail http://localhost:8080/api/health
 
 Use `/` for local tools and `/studio.html` for the account workspace. Worker conversions require healthy `worker` service. These commands reflect Compose defaults but have not been executed in this environment.
 
-For native setup, use separate terminals: `ops/local.sh start-db`, `ops/local.sh api`, `ops/local.sh worker`. First-time setup requires `ops/local.sh init`.
+For native setup, use separate terminals: `ops/local.sh start-db`, `ops/local.sh api`, `ops/local.sh worker`, and (when using AI) `ops/local.sh ai` from its activated Python virtualenv. First-time setup requires `ops/local.sh init`.
 
 ## Stop, restart and inspect
 
 ```sh
-docker compose --env-file "$HOME/.config/kai-studio/compose.env" logs --tail=100 api worker proxy
-docker compose --env-file "$HOME/.config/kai-studio/compose.env" restart api worker proxy
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" logs --tail=100 api worker ai proxy
+docker compose --env-file "$HOME/.config/kai-studio/compose.env" restart api worker ai proxy
 docker compose --env-file "$HOME/.config/kai-studio/compose.env" down
 ```
 
@@ -33,6 +33,7 @@ docker compose --env-file "$HOME/.config/kai-studio/compose.env" down
 - Confirm SMTP/OIDC callbacks after changing hostname, scheme, port or proxy topology.
 - Use `backend/set-admin.mjs`/`ops/local.sh admin` for deliberate admin promotion; not through client-controlled profile fields.
 - Worker scratch retention uses `TEMP_TTL_HOURS` but active conversion minimum age is at least timeout plus 60 seconds.
+- The AI container stores only pinned model artifacts in `ai-model-cache`; requests are rate limited and inferred in memory. Keep the service on its private network and preserve the cache volume during routine restarts.
 
 ## Startup/shutdown dependency order
 

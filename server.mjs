@@ -8,6 +8,7 @@ import { migrationFiles } from './backend/migrate.mjs';
 import { mountEmailAuth, nameInput } from './backend/email-auth.mjs';
 import { mountOAuth, configuredProviders } from './backend/oauth.mjs';
 import { mountSignatures } from './backend/signatures.mjs';
+import { mountAi } from './backend/ai.mjs';
 import { mountProcessing } from './backend/processing.mjs';
 import { asyncRoute, cookieOptions, cookieName, publicSession, requireSession, requireSameOrigin, requireCsrf, rateLimit, fail } from './backend/security.mjs';
 
@@ -57,6 +58,7 @@ export function createApp({ deliverCode } = {}) {
   mountEmailAuth(app,deliverCode);
   mountOAuth(app);
   mountSignatures(app);
+  mountAi(app,{requireSameOrigin,rateLimit,asyncRoute});
   mountProcessing(app,{pool,requireSession,requireSameOrigin,requireCsrf,asyncRoute});
   app.patch('/api/profile',...write, asyncRoute(async (req,res) => {
     const name = nameInput(req.body?.name);

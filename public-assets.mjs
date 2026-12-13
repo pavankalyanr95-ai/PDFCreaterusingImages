@@ -21,6 +21,8 @@ export const publicAssets = [
   "pdf-preview-editor.js",
   "text-converter.js",
   "text-to-word.js",
+  "resume-builder.js",
+  "resume-builder-core.mjs",
   "speech-transcriber.js",
   "speech-transcription-worker.js",
   "audio-transcript.js",

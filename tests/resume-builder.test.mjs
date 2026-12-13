@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {prepareResume, resumeTemplates} from "../resume-builder-core.mjs";
+
+test("resume templates parse contact details, sections, and list-form skills", () => {
+  const resume = prepareResume({
+    template: "classic",
+    name: "Ada Lovelace",
+    role: "Engineer",
+    email: "ada@example.test",
+    phone: "555-0100",
+    location: "London",
+    summary: "Builds reliable systems.",
+    experience: "Engineer — Company — 2022–2025\nImproved reliability\n\nAnalyst — Studio",
+    education: "BSc — University — 2022",
+    skills: "JavaScript, Python\nTesting"
+  });
+
+  assert.equal(resume.template, "classic");
+  assert.equal(resume.contact, "ada@example.test  ·  555-0100  ·  London");
+  assert.deepEqual(resume.experience, [
+    ["Engineer — Company — 2022–2025", "Improved reliability"],
+    ["Analyst — Studio"]
+  ]);
+  assert.deepEqual(resume.skills, ["JavaScript", "Python", "Testing"]);
+  assert.deepEqual(resume.sections.map(({title}) => title), [
+    "Professional summary", "Experience", "Education", "Skills"
+  ]);
+  assert.equal(resumeTemplates.length, 3);
+});
+
+test("resume builder is reachable from the homepage and offers PDF and Word exports", async () => {
+  const [html, assets, script] = await Promise.all([
+    readFile(new URL("../index.html", import.meta.url), "utf8"),
+    readFile(new URL("../public-assets.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../resume-builder.js", import.meta.url), "utf8")
+  ]);
+  assert.match(html, /data-open-tool="tab-resume"/);
+  assert.match(html, /id="resume-panel"/);
+  assert.match(html, /Print \/ save as PDF/);
+  assert.match(html, /Download Word \(\.docx\)/);
+  assert.match(assets, /"resume-builder\.js"/);
+  assert.match(script, /docx\.Packer\.toBlob/);
+  assert.match(script, /resumePreview\.cloneNode\(true\)/);
+});

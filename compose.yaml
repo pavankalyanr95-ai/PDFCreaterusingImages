@@ -65,6 +65,7 @@ services:
       SMTP_URL_FILE: /run/secrets/smtp_url
       SMTP_FROM: ${SMTP_FROM:-}
       MAX_STORAGE_MB: ${MAX_STORAGE_MB:-256}
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai:8001}
     secrets: [app_password, otp_secret, smtp_url, google_client_secret, apple_private_key]
     depends_on:
       migrate: {condition: service_completed_successfully}
@@ -105,6 +106,30 @@ services:
     mem_limit: 1g
     cpus: 2
     pids_limit: 96
+
+  ai:
+    build: {context: ., target: ai}
+    image: kai-studio-ai:local
+    restart: unless-stopped
+    environment:
+      AI_HOST: 0.0.0.0
+      AI_PORT: "8001"
+      HF_HOME: /models
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes: [ai-model-cache:/models]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    networks: [data, ai-egress]
+    read_only: true
+    tmpfs: ["/tmp:size=384m,mode=1777,noexec,nosuid,nodev"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 8g
+    cpus: 4
+    pids_limit: 128
 
   proxy:
     image: nginx:stable-alpine
@@ -153,9 +178,11 @@ services:
 volumes:
   pgdata:
   archives:
+  ai-model-cache:
 networks:
   front:
   data: {internal: true}
+  ai-egress:
 
 secrets:
   postgres_password:
