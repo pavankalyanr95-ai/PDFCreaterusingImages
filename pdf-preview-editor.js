@@ -126,6 +126,7 @@ async function renderPdfEditPage(session, pageNumber) {
     canvas.setAttribute("aria-hidden", "true");
     const overlay = document.createElement("div");
     overlay.className = "pdf-edit-overlay";
+    overlay.addEventListener("click", (event) => selectPdfPreviewTextAtPoint(session, preview, event));
     wrapper.append(canvas, overlay);
     const canvasContext = canvas.getContext("2d", { alpha: false });
     if (!canvasContext) throw new Error("Canvas is unavailable in this browser.");
@@ -155,11 +156,17 @@ async function renderPdfEditPage(session, pageNumber) {
       ? "Edit selectable text directly on this page. Choose another page to continue."
       : "Click text on the page to select it for replacement, or add a text box.";
     const warnings = [...(session.fontWarnings ?? [])];
-    setPdfPreviewStatus(warnings.length
-      ? `${instructions} Some embedded fonts could not be loaded; similar system fonts are being used for those lines.`
-      : fieldCount
-        ? "Click text to replace it, fill highlighted form fields, or add a text box."
-        : instructions, warnings.length ? "warning" : undefined);
+    const selectableCount = preview.textItems?.length ?? 0;
+    const noTextNotice = selectableCount === 0
+      ? "No editable text was detected on this page. It may use unsupported text positioning, or be image-only."
+      : "";
+    setPdfPreviewStatus([
+      noTextNotice,
+      session.inlineTextEditing
+        ? "Edit selectable text directly on this page. Choose another page to continue."
+        : "Click text on the page to select it for replacement, or add a text box.",
+      warnings.length ? "Some embedded fonts could not be loaded; similar system fonts are being used for those lines." : ""
+    ].filter(Boolean).join(" "), warnings.length || !selectableCount ? "warning" : undefined);
   } catch (error) {
     if (isCurrent()) {
       setPdfPreviewStatus(`Could not render page ${pageNumber}. ${pdfToolErrorMessage(error)}`, "warning");
@@ -172,6 +179,7 @@ async function renderPdfEditPage(session, pageNumber) {
 
 async function renderPdfPreviewTextTargets(session, preview, textContent) {
   const { viewport, overlay, pageNumber } = preview;
+  preview.textItems = [];
   if (viewport.rotation !== 0) return;
   const fontIds = [...new Set(textContent.items
     .filter((item) => typeof item.str === "string" && item.str.trim())
@@ -236,6 +244,7 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
       viewport,
       userUnit: preview.userUnit
     };
+    preview.textItems.push(textItem);
     if (session.inlineTextEditing) {
       renderPdfPreviewInlineText(session, preview, textItem);
       continue;
@@ -244,10 +253,14 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
     target.type = "button";
     target.className = "pdf-edit-text-target";
     target.dataset.textId = textId;
-    target.style.left = `${left / viewport.width * 100}%`;
-    target.style.top = `${targetTop / viewport.height * 100}%`;
-    target.style.width = `${(right - left) / viewport.width * 100}%`;
-    target.style.height = `${(targetBottom - targetTop) / viewport.height * 100}%`;
+    const hitLeft = Math.max(0, left - 3);
+    const hitTop = Math.max(0, targetTop - 4);
+    const hitRight = Math.min(viewport.width, right + 3);
+    const hitBottom = Math.min(viewport.height, targetBottom + 4);
+    target.style.left = `${hitLeft / viewport.width * 100}%`;
+    target.style.top = `${hitTop / viewport.height * 100}%`;
+    target.style.width = `${(hitRight - hitLeft) / viewport.width * 100}%`;
+    target.style.height = `${(hitBottom - hitTop) / viewport.height * 100}%`;
     target.setAttribute("aria-label", `Select PDF text: ${item.str.slice(0, 100)}`);
     target.title = "Select this text to replace it";
     const replacement = session.replacements.find((entry) => entry.id === textId);
@@ -258,6 +271,23 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
     }));
     overlay.append(target);
   }
+}
+
+function selectPdfPreviewTextAtPoint(session, preview, event) {
+  if (event.target.closest(".pdf-edit-text-target, .pdf-edit-inline-text, .pdf-edit-form-field, .pdf-edit-text-box")) return;
+  const bounds = preview.overlay.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const x = (event.clientX - bounds.left) / bounds.width * preview.viewport.width;
+  const y = (event.clientY - bounds.top) / bounds.height * preview.viewport.height;
+  const candidates = (preview.textItems ?? [])
+    .map((item) => ({
+      item,
+      dx: Math.max(item.x - x, 0, x - item.x - item.width),
+      dy: Math.max(item.y - y, 0, y - item.y - item.height)
+    }))
+    .filter(({ dx, dy }) => dx <= 5 && dy <= 6)
+    .sort((left, right) => left.dx ** 2 + left.dy ** 2 - right.dx ** 2 - right.dy ** 2);
+  if (candidates.length) selectPdfPreviewText(candidates[0].item);
 }
 
 function renderPdfPreviewInlineText(session, preview, textItem) {
