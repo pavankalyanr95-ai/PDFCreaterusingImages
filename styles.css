@@ -808,6 +808,7 @@ h1 span {
 .kai-font-manager-details { border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); }
 .kai-font-manager-details > summary { padding: 10px 12px; color: var(--accent-ink); cursor: pointer; font-size: 11px; font-weight: 700; }
 .kai-font-manager-body { display: grid; gap: 10px; padding: 0 12px 12px; }
+.kai-font-source { margin: 0; color: var(--accent-ink); font-size: 10px; font-weight: 650; }
 .kai-font-manager-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 9px; }
 .kai-font-manager-grid label, .kai-font-sample-label { display: grid; min-width: 0; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 650; }
 .kai-font-manager-grid input, .kai-font-manager-grid select, .kai-font-sample-label input {
