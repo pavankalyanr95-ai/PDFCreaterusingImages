@@ -6,6 +6,10 @@ const requestLimit = 8;
 const requestTimesByIp = new Map();
 const maxTrackedIps = 2_000;
 const maxBodyBytes = 512 * 1024;
+const summaryInputChunkCharacters = 900;
+const summaryMergeChunkCharacters = 1_800;
+const summaryBatchSize = 4;
+const summaryMaxPasses = 8;
 const summaryModel = "@cf/facebook/bart-large-cnn";
 const translationModel = "@cf/meta/m2m100-1.2b";
 const resumeModel = "@cf/meta/llama-3.1-8b-instruct";
@@ -83,18 +87,22 @@ async function readJsonBody(request) {
 }
 
 async function summarize(ai, text) {
-  let pending = splitText(text, 3_000);
+  let pending = splitText(text, summaryInputChunkCharacters);
   let summaries = [];
-  for (let pass = 0; pass < 4; pass += 1) {
+  for (let pass = 0; pass < summaryMaxPasses; pass += 1) {
     summaries = [];
-    for (const input_text of pending) {
-      const result = await ai.run(summaryModel, {input_text, max_length: 160});
-      const summary = typeof result?.summary === "string" ? result.summary.trim() : "";
-      if (!summary) throw new Error("The summary model returned no text.");
-      summaries.push(summary);
+    for (let offset = 0; offset < pending.length; offset += summaryBatchSize) {
+      const batch = pending.slice(offset, offset + summaryBatchSize);
+      const results = await Promise.all(batch.map(async (input_text) => {
+        const result = await ai.run(summaryModel, {input_text, max_length: 160});
+        const summary = typeof result?.summary === "string" ? result.summary.trim() : "";
+        if (!summary) throw new Error("The summary model returned no text.");
+        return summary;
+      }));
+      summaries.push(...results);
     }
     if (summaries.length === 1) return summaries[0];
-    pending = splitText(summaries.join("\n\n"), 3_000);
+    pending = splitText(summaries.join("\n\n"), summaryMergeChunkCharacters);
   }
   return summaries.join("\n\n");
 }
@@ -181,6 +189,6 @@ export async function handleAiRequest(request, env) {
         : await assistResume(env.AI, text, operation);
     return jsonResponse(200, {result});
   } catch {
-    return jsonResponse(503, {message: "Cloudflare AI could not process this request. Try again with less text."});
+    return jsonResponse(503, {message: "Cloudflare AI could not complete this request. Try again in a moment or reduce the text."});
   }
 }
