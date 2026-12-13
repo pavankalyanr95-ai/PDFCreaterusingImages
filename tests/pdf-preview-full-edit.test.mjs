@@ -16,6 +16,10 @@ test("PDF editor keeps single-line replacement and offers page-locked inline tex
   assert.match(script, /pdfPreviewEditAll\.addEventListener\("click", togglePdfPreviewInlineEditing\)/);
   assert.match(script, /if \(session\.inlineTextEditing\) \{\s*renderPdfPreviewInlineText/);
   assert.match(script, /editor\.contentEditable = "plaintext-only"/);
+  assert.match(script, /overlay\.addEventListener\("click", \(event\) => selectPdfPreviewTextAtPoint/);
+  assert.match(script, /function selectPdfPreviewTextAtPoint\(session, preview, event\)/);
+  assert.match(script, /preview\.textItems\.push\(textItem\)/);
+  assert.match(script, /No editable text was detected on this page/);
   assert.match(script, /const existing = session\.replacements\.findIndex\(\(item\) => item\.id === textItem\.id\)/);
   assert.match(script, /!session\.inlineTextEditing && replacement\.pageNumber === pageNumber/);
   assert.match(script, /new FontFace\(family, bytes/);
@@ -24,5 +28,5 @@ test("PDF editor keeps single-line replacement and offers page-locked inline tex
   assert.match(script, /KaiFontManager\.setSourceFont\(pdfPreviewFontManager, item\.sourceFontName, item\.catalogFontFamily\)/);
   assert.match(fontManager, /Selected PDF text font: \$\{sourceFont\}/);
   assert.match(fontManager, /setSourceFont,/);
-  assert.match(serviceWorker, /pdf-preview-editor\.js\?v=9/);
+  assert.match(serviceWorker, /pdf-preview-editor\.js\?v=10/);
 });
