@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   detectFontFormat,
   COMPLETE_FONT_CATALOG,
@@ -70,4 +71,16 @@ test('source font names with PDF subsets and style suffixes match Google familie
   assert.equal(findGoogleFont('"Noto Sans Telugu", sans-serif').family, 'Noto Sans Telugu');
   assert.equal(findGoogleFont('An Unknown Font'), undefined);
   assert.equal(nearestGoogleFontWeight(findGoogleFont('Roboto'), 650), 600);
+});
+
+test('PDF editor reads PDF.js font data and embeds it for text replacements', async () => {
+  const [editor, manager] = await Promise.all([
+    readFile(new URL('../pdf-preview-editor.js', import.meta.url), 'utf8'),
+    readFile(new URL('../font-manager.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(editor, /getPdfPreviewFontBytes\(font\?\.data\)/);
+  assert.match(editor, /new FontFace\(family, bytes/);
+  assert.match(editor, /preparePdfFontFromBytes\(output, replacement\.sourceFontBytes, replacement\.text\)/);
+  assert.match(manager, /async function preparePdfFontFromBytes\(pdf, bytes, text\)/);
+  assert.match(manager, /pdf\.registerFontkit\(fontkit\);\s*return pdf\.embedFont\(bytes, \{ subset: true \}\)/);
 });
