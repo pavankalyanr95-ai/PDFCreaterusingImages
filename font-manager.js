@@ -36,6 +36,8 @@ window.KaiFontManager = Object.freeze({
   loadFontForText,
   loadSourceFonts,
   preparePdfFont,
+  preparePdfFontFromBytes,
+  setSourceFont,
   restoreSelection,
   resolveFontFamily: (family) => findGoogleFont(family)?.family,
   fontCatalog: COMPLETE_FONT_CATALOG,
@@ -78,8 +80,9 @@ function renderFontManager(root) {
   root.classList.add("kai-font-manager");
   root.innerHTML = `
     <details class="kai-font-manager-details">
-      <summary>Font manager <span data-font-summary></span></summary>
+      <summary>Font manager <span data-font-summary></span><span data-font-source-summary></span></summary>
       <div class="kai-font-manager-body">
+        <p data-font-source class="kai-font-source" hidden></p>
         <div class="kai-font-manager-grid">
           <label>Search fonts
             <input type="search" data-font-search placeholder="Search families" autocomplete="off">
@@ -344,9 +347,16 @@ function getSettings(root) {
 
 function updateFontSummary(root) {
   const settings = getSettings(root);
+  const sourceFont = root.dataset.sourceFontName;
   const preview = root.querySelector("[data-font-preview]");
   const scriptScale = settings.superscript || settings.subscript ? 0.65 : 1;
   root.querySelector("[data-font-summary]").textContent = ` · ${settings.family}, ${settings.size} pt`;
+  root.querySelector("[data-font-source-summary]").textContent = sourceFont
+    ? ` · PDF text: ${sourceFont}`
+    : "";
+  const sourceLabel = root.querySelector("[data-font-source]");
+  sourceLabel.hidden = !sourceFont;
+  sourceLabel.textContent = sourceFont ? `Selected PDF text font: ${sourceFont}` : "";
   preview.textContent = settings.sample;
   preview.style.fontFamily = JSON.stringify(settings.family);
   preview.style.fontSize = `${settings.size * scriptScale * 4 / 3}px`;
@@ -374,6 +384,33 @@ function updateFontSummary(root) {
   root.__kaiFontLoadTimer = setTimeout(() => {
     void loadFontForText(settings, settings.sample).catch((error) => setNotice(root, error.message, "warning"));
   }, 180);
+}
+
+function setSourceFont(root, fontName, family, weight, italic) {
+  if (!root) return;
+  const cleanName = typeof fontName === "string" ? fontName.trim() : "";
+  const familySelect = root.querySelector("[data-font-family]");
+  const knownFamily = family && findGoogleFont(family);
+  const knownKey = knownFamily ? `google:${knownFamily.family}` : "";
+  const selectedKey = [knownKey, "system:Arial"]
+    .find((key) => key && [...familySelect.options].some((option) => option.value === key));
+  if (selectedKey) familySelect.value = selectedKey;
+  root.__kaiFontModified = new Set();
+  delete root.dataset.fontChanged;
+  const isBold = weight === "bold" || Number(weight) >= 600;
+  const isItalic = italic === true || italic === "italic";
+  root.querySelector("[data-font-bold]").checked = isBold;
+  root.querySelector("[data-font-italic]").checked = isItalic;
+  root.querySelector("[data-font-weight]").value = isBold ? "700" : "400";
+  updateWeightOptions(root, getCatalogEntry(familySelect.value));
+  if (cleanName) {
+    root.dataset.sourceFontName = family && family !== cleanName
+      ? `${cleanName} (${family})`
+      : cleanName;
+  } else {
+    delete root.dataset.sourceFontName;
+  }
+  updateFontSummary(root);
 }
 
 function announceSettings(root) {
@@ -682,6 +719,18 @@ async function preparePdfFont(pdf, settings, text) {
   const fontkit = await loadFontkit();
   pdf.registerFontkit(fontkit);
   return pdf.embedFont(font.bytes, { subset: true });
+}
+
+async function preparePdfFontFromBytes(pdf, bytes, text) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
+    throw new Error("The PDF's embedded font data is unavailable.");
+  }
+  if (requiresComplexShaping(text)) {
+    throw new Error("The embedded PDF font cannot shape this script. Choose a compatible font or use Word export.");
+  }
+  const fontkit = await loadFontkit();
+  pdf.registerFontkit(fontkit);
+  return pdf.embedFont(bytes, { subset: true });
 }
 
 function loadFontkit() {

@@ -18,6 +18,7 @@ const imageCount = document.querySelector("#image-count");
 const clearButton = document.querySelector("#clear-button");
 const createButton = document.querySelector("#create-button");
 const imageWordButton = document.querySelector("#image-word-button");
+const imageOcrWordButton = document.querySelector("#image-ocr-word-button");
 const statusMessage = document.querySelector("#status-message");
 const autoCrop = document.querySelector("#auto-crop");
 const optimizeSize = document.querySelector("#optimize-size");
@@ -111,6 +112,7 @@ allToolsCards.forEach((card) => {
 chooseButton.addEventListener("click", openImagePicker);
 addMoreButton.addEventListener("click", openImagePicker);
 imageWordButton.addEventListener("click", createWordFromImages);
+imageOcrWordButton.addEventListener("click", createOcrWordFromImages);
 cameraOpenButton.addEventListener("click", openCamera);
 cameraAddButton.addEventListener("click", openCamera);
 cameraCaptureButton.addEventListener("click", captureCameraImage);
@@ -1124,6 +1126,7 @@ function renderImages() {
     || images.some((entry) => !entry.cropReviewed);
   createButton.disabled = exportsDisabled;
   imageWordButton.disabled = exportsDisabled;
+  imageOcrWordButton.disabled = exportsDisabled;
   imageCount.textContent = hasImages
     ? `${images.length} ${images.length === 1 ? "image" : "images"} selected`
     : "No images added yet";
@@ -1205,6 +1208,7 @@ async function createPdf() {
   imageExportInProgress = true;
   createButton.disabled = true;
   imageWordButton.disabled = true;
+  imageOcrWordButton.disabled = true;
   createButton.textContent = "Creating…";
   statusMessage.textContent = "";
   statusMessage.classList.remove("is-success", "is-warning");
@@ -1265,6 +1269,7 @@ async function createWordFromImages() {
   imageExportInProgress = true;
   createButton.disabled = true;
   imageWordButton.disabled = true;
+  imageOcrWordButton.disabled = true;
   imageWordButton.textContent = "Creating…";
   statusMessage.textContent = "";
   statusMessage.classList.remove("is-success", "is-warning");
@@ -1351,6 +1356,92 @@ async function createWordFromImages() {
     imageWordButton.innerHTML = 'Create Word <span aria-hidden="true">→</span>';
     renderImages();
   }
+}
+
+async function createOcrWordFromImages() {
+  if (images.length === 0 || imageExportInProgress || imageOcrWordButton.disabled) return;
+  imageExportInProgress = true;
+  createButton.disabled = true;
+  imageWordButton.disabled = true;
+  imageOcrWordButton.disabled = true;
+  imageOcrWordButton.textContent = "Recognizing…";
+  statusMessage.textContent = "";
+  statusMessage.classList.remove("is-success", "is-warning");
+
+  try {
+    if (!window.KaiOcr) throw new Error("The OCR module could not load. Reload the page and try again.");
+    const { layoutRecognizedImageLines } = await import("./image-ocr-word-core.mjs");
+    const docx = await loadDocumentLibrary("docx");
+    const sections = [];
+    for (const [index, entry] of images.slice().entries()) {
+      statusMessage.textContent = `Recognizing text in image ${index + 1} of ${images.length}…`;
+      const image = entry.decodedImage ?? await loadImage(entry.file);
+      entry.decodedImage = image;
+      const crop = autoCrop.checked && entry.cropAccepted ? entry.detectedCrop : null;
+      const canvas = crop?.corners
+        ? rectifyPaperToCanvas(image, crop, 3000)
+        : createImageOcrCanvas(image, 3000);
+      const result = await window.KaiOcr.recognize(canvas, (progress) => {
+        if (progress.status === "recognizing text") {
+          statusMessage.textContent =
+            `Recognizing image ${index + 1} of ${images.length} (${Math.round(progress.progress * 100)}%)…`;
+        }
+      });
+      const landscape = canvas.width > canvas.height;
+      const pageWidth = landscape ? 16838 : 11906;
+      const pageHeight = landscape ? 11906 : 16838;
+      const recognizedLines = layoutRecognizedImageLines(result.data?.lines ?? [], {
+        imageWidth: canvas.width,
+        imageHeight: canvas.height,
+        pageWidthTwips: pageWidth,
+        pageHeightTwips: pageHeight
+      });
+      if (recognizedLines.length === 0) {
+        throw new Error(`No readable text was found in ${entry.file.name}. Try a sharper, well-lit image.`);
+      }
+
+      sections.push({
+        properties: { page: a4PageProperties(landscape, true) },
+        children: recognizedLines.map((line) => new window.docx.Paragraph({
+          children: [new window.docx.TextRun({
+            text: line.text,
+            size: line.fontSize
+          })],
+          indent: { left: line.leftIndent },
+          spacing: { before: line.spacingBefore, after: 0 }
+        }))
+      });
+    }
+
+    const documentFile = createDocxDocument(sections);
+    const blob = await docx.Packer.toBlob(documentFile);
+    const outputName = "kai-images-ocr.docx";
+    downloadBlob(blob, outputName);
+    statusMessage.classList.add("is-success");
+    statusMessage.textContent =
+      `Downloaded ${outputName} with editable OCR text from ${images.length} image${images.length === 1 ? "" : "s"}. Check the text and layout for recognition errors.`;
+  } catch (error) {
+    statusMessage.textContent = error instanceof Error
+      ? `Could not create the OCR Word document: ${error.message}`
+      : "Could not create the OCR Word document. Please try again.";
+  } finally {
+    imageExportInProgress = false;
+    imageOcrWordButton.innerHTML = 'Create Word (OCR) <span aria-hidden="true">→</span>';
+    renderImages();
+  }
+}
+
+function createImageOcrCanvas(image, maxDimension) {
+  const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("Your browser could not prepare the image for OCR.");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview, selectedCrop, decodedImage) {

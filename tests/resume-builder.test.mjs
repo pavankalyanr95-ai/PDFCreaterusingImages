@@ -49,6 +49,6 @@ test("resume builder is reachable from the homepage and offers PDF and Word expo
   assert.match(script, /docx\.Packer\.toBlob/);
   assert.match(script, /resumePreview\.cloneNode\(true\)/);
   assert.match(script, /Sending selected resume text to the configured AI service/);
-  assert.match(html, /excluding name, email, phone, and location/);
+  assert.match(html, /name, email, phone, and location fields are excluded/);
   assert.match(html, /Apply corrected text to selected section/);
 });

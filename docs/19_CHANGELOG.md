@@ -1,5 +1,54 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Simplify PDF text editing
+
+- Remove full-page inline text editing; keep page/list selection, single-line replacement, form editing, added text and export.
+- Update editor guidance, tests and cached asset version.
+
+## 2026-12-13 — Add PDF editor Playwright scenarios
+
+- Add generated-PDF browser tests covering selectable text, replacement, page changes, forms, added text, font changes, blank pages and exported PDF contents.
+- Add `npm run test:e2e`, Chromium setup in CI, and local browser-test instructions.
+
+## 2026-12-13 — Make PDF text selection available in the editor
+
+- Add a searchable page-text list that loads the chosen line into the replacement editor and focuses the replacement field.
+- Keep the selectable list expanded and visibly mark the current line.
+- Make selecting a line in in-place mode focus and select its inline text editor.
+- Clarify the replacement steps and refresh cached editor assets.
+
+## 2026-12-13 — Preserve embedded PDF fonts during text replacement
+
+- Enable PDF.js font metadata/data extraction so embedded font bytes are available to the editor and export.
+- Reset stale font overrides when selecting text, preserve detected source weight/style, and only load alternate fonts when an override was explicitly chosen.
+- Refresh the PDF editor's offline asset version.
+
+## 2026-12-13 — Improve PDF text hit testing
+
+- Add page-coordinate fallback hit testing and slightly larger text targets for PDF text selection.
+- Clearly report when the current PDF page has no detected editable text and refresh the editor cache.
+
+## 2026-12-13 — Show selected PDF font in font manager
+
+- Display the selected PDF text item's source font name in the font manager summary and details.
+- Document that the 1,961-family Google Fonts catalog is separate from fonts embedded or named by a user's document.
+
+## 2026-12-13 — Reuse document fonts during editing
+
+- Load embedded font data exposed by PDF.js for PDF text-edit previews and embed that source font in edited PDF output where supported.
+- Keep DOCX embedded-font preview/export behavior documented and disclose subset/missing-font limitations.
+
+## 2026-12-13 — In-place PDF text editing
+
+- Keep single-line replacement and add a page-by-page mode to edit all selectable horizontal PDF text items inline at their existing positions.
+- Document limits for scanned/rotated text, longer replacements, and visual overlays; refresh editor assets and offline cache.
+
+## 2026-12-13 — OCR image text to Word
+
+- Add an English OCR-to-editable-Word export for selected images while keeping the existing image-preserving Word export.
+- Estimate paragraph indentation, font size and vertical spacing from OCR line bounds; apply accepted page crops and require users to review OCR/layout accuracy.
+- Add focused layout tests and refresh browser asset caching.
+
 ## 2026-12-13 — GitHub Actions Node.js runtime
 
 - Upgrade checkout and setup-node actions to versions compatible with the Node.js 24 runner runtime, removing the deprecated Node.js 20 action-runtime warning.

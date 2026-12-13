@@ -12,9 +12,9 @@ The documentation distinguishes behavior verified from source/configuration from
 
 ## Features
 
-- **Image and PDF tools:** create PDFs or one-image-per-page Word documents from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
-- **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, extract PDF text, and create PDF/Word files from text.
-- **Font manager:** search a curated Google/system font catalog, filter by style/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
+- **Image and PDF tools:** create PDFs, image-preserving Word files, or editable English-OCR Word files from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; OCR approximates text indentation and spacing and requires review. Merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
+- **Word and text tools:** edit DOCX previews with embedded-font support, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, select and replace PDF text while preserving page positions and reusing embedded PDF fonts when available, extract PDF text, and create PDF/Word files from text.
+- **Font manager:** search a catalog of 1,961 Google font families plus system fonts, filter by style/language, see the source font when selecting PDF text, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
 - **Resume builder:** import text from an existing PDF or create a resume from scratch, preview three templates, export PDF/Word, and optionally request AI analysis, grammar correction, and suggestions. The assistant excludes the dedicated contact fields from AI requests.
 - In **PDF utilities**, **AI summarizer** accepts either pasted text or selectable text from a local PDF; **Translate PDF** accepts a local PDF. Both send text after consent. Translation supports 38 languages, including Telugu.
@@ -200,9 +200,9 @@ npm ci
 npm test
 ```
 
-Unit tests run without PostgreSQL. To enable PostgreSQL integration tests, create a disposable test database and set `TEST_DATABASE_URL` to it before running `npm test`. Tests create and remove a uniquely named schema inside that database; do not point this variable at a production database. OCR integration tests additionally require Python 3 with Pillow, Poppler, and Tesseract with English language data.
+Unit tests run without PostgreSQL. To run the PDF editor browser scenarios, install Playwright's Chromium once with `npx playwright install chromium` (macOS uses installed Google Chrome), then run `npm run test:e2e`. The browser tests create disposable PDFs, start the local static preview server, and exercise text selection/replacement, page changes, form fields, added text, font switching, blank pages, and export. The preview loads PDF.js/PDF-lib from the configured CDN, so browser tests need internet access. To enable PostgreSQL integration tests, create a disposable test database and set `TEST_DATABASE_URL` to it before running `npm test`. Tests create and remove a uniquely named schema inside that database; do not point this variable at a production database. OCR integration tests additionally require Python 3 with Pillow, Poppler, and Tesseract with English language data.
 
-The GitHub Actions workflow runs tests, starts the Compose services, checks health, and exercises backup/restore into a separate recovery database. It does not contain production OAuth, SMTP, or tunnel credentials. To run migrations manually against a configured local PostgreSQL instance, use `npm run migrate`; the API refuses to start until migrations are applied.
+The GitHub Actions workflow runs unit and Playwright browser tests, starts the Compose services, checks health, and exercises backup/restore into a separate recovery database. It does not contain production OAuth, SMTP, or tunnel credentials. To run migrations manually against a configured local PostgreSQL instance, use `npm run migrate`; the API refuses to start until migrations are applied.
 
 ## Optional Render configuration
 

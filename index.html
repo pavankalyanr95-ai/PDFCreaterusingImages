@@ -18,17 +18,17 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=45">
+    <link rel="stylesheet" href="styles.css?v=48">
     <link rel="stylesheet" href="styles.css?v=41">
     <script src="theme.js"></script>
     <script type="module" src="font-manager.js"></script>
     <script src="signature-config.js" defer></script>
-    <script src="app.js?v=34" defer></script>
+    <script src="app.js?v=35" defer></script>
     <script src="signature-account.js" defer></script>
-    <script src="pdf-tools.js?v=24" defer></script>
+    <script src="pdf-tools.js?v=25" defer></script>
     <script src="pdf-advanced-tools.js?v=6" defer></script>
     <script src="resume-builder.js?v=2" defer></script>
-    <script src="pdf-preview-editor.js?v=7" defer></script>
+    <script src="pdf-preview-editor.js?v=14" defer></script>
     <script src="text-converter.js?v=21" defer></script>
     <script src="text-to-word.js?v=21" defer></script>
     <script src="speech-transcriber.js" defer></script>
@@ -225,7 +225,10 @@
               Create PDF <span aria-hidden="true">→</span>
             </button>
             <button id="image-word-button" class="create-button" type="button" disabled>
-              Create Word <span aria-hidden="true">→</span>
+              Word image <span aria-hidden="true">→</span>
+            </button>
+            <button id="image-ocr-word-button" class="create-button" type="button" disabled>
+              Create Word (OCR) <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -546,7 +549,8 @@
             <button id="pdf-to-pdf-button" class="create-button conversion-button" type="button" disabled>Process PDFs <span aria-hidden="true">→</span></button>
             <p id="pdf-to-pdf-status" class="status-message" role="status" aria-live="polite"></p>
             <div id="pdf-preview-editor" hidden>
-              <p class="conversion-note">Click horizontal text on an unrotated page to replace it, fill highlighted form fields, or add and position new text. Replacement keeps the text baseline and approximates the original font; custom font/color may differ. The white overlay works best on plain backgrounds and does not erase original text or metadata.</p>
+              <p class="conversion-note">Select a line from the page or the text list below. The selected line appears in the editor fields; change “Replace with” and click “Replace selected text”. You can also add text or edit form fields. Replacements cover the original visually and do not erase original text or metadata.</p>
+              <p class="conversion-note">Embedded PDF fonts are reused where available; missing fonts fall back to a similar system font. Text replacements keep their original page position, and longer replacements may be reduced to fit. Scanned/image-only text, rotated text, and non-text objects cannot be selected for replacement.</p>
               <small id="pdf-preview-edit-info"></small>
               <div class="pdf-edit-toolbar">
                 <label class="pdf-output-name" for="pdf-preview-edit-page">
@@ -590,6 +594,14 @@
                 <button id="pdf-preview-edit-clear" class="signature-delete" type="button" disabled>Clear selection</button>
               </div>
               <p id="pdf-preview-edit-status" class="status-message" role="status" aria-live="polite"></p>
+              <details class="pdf-edit-text-list-details" open>
+                <summary id="pdf-preview-text-list-summary">Select text from this page</summary>
+                <label class="pdf-edit-text-list-filter" for="pdf-preview-text-list-search">
+                  <span>Find a line</span>
+                  <input id="pdf-preview-text-list-search" type="search" autocomplete="off" placeholder="Search page text">
+                </label>
+                <div id="pdf-preview-text-list" class="pdf-edit-text-list" aria-label="Selectable text from this page"></div>
+              </details>
               <div id="pdf-preview-edit-pages" class="pdf-edit-pages" aria-label="Editable PDF page preview"></div>
               <label class="pdf-output-name" for="pdf-preview-edit-name">
                 <span>Output filename</span>
