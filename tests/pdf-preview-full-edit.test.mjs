@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("PDF editor keeps single-line replacement and offers page-locked inline text editing", async () => {
-  const [html, script, serviceWorker] = await Promise.all([
+  const [html, script, serviceWorker, fontManager] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-preview-editor.js", import.meta.url), "utf8"),
-    readFile(new URL("../service-worker.js", import.meta.url), "utf8")
+    readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
+    readFile(new URL("../font-manager.js", import.meta.url), "utf8")
   ]);
 
   assert.match(html, /id="pdf-preview-edit-all"[^>]*>Edit all page text in place/);
@@ -20,5 +21,8 @@ test("PDF editor keeps single-line replacement and offers page-locked inline tex
   assert.match(script, /new FontFace\(family, bytes/);
   assert.match(script, /sourceFontBytes: sourceAppearance\?\.bytes/);
   assert.match(script, /preparePdfFontFromBytes\(output, replacement\.sourceFontBytes, replacement\.text\)/);
-  assert.match(serviceWorker, /pdf-preview-editor\.js\?v=8/);
+  assert.match(script, /KaiFontManager\.setSourceFont\(pdfPreviewFontManager, item\.sourceFontName, item\.catalogFontFamily\)/);
+  assert.match(fontManager, /Selected PDF text font: \$\{sourceFont\}/);
+  assert.match(fontManager, /setSourceFont,/);
+  assert.match(serviceWorker, /pdf-preview-editor\.js\?v=9/);
 });
