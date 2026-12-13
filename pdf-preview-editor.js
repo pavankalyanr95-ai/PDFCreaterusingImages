@@ -13,6 +13,7 @@ const pdfPreviewEditReplacement = document.querySelector("#pdf-preview-edit-repl
 const pdfPreviewEditReplace = document.querySelector("#pdf-preview-edit-replace");
 const pdfPreviewEditClear = document.querySelector("#pdf-preview-edit-clear");
 const pdfPreviewEditPages = document.querySelector("#pdf-preview-edit-pages");
+const pdfPreviewEditAll = document.querySelector("#pdf-preview-edit-all");
 const pdfPreviewEditName = document.querySelector("#pdf-preview-edit-name");
 const pdfPreviewEditExport = document.querySelector("#pdf-preview-edit-export");
 const pdfPreviewEditStatus = document.querySelector("#pdf-preview-edit-status");
@@ -25,6 +26,7 @@ pdfPreviewEditText.addEventListener("input", updatePdfPreviewEditControls);
 pdfPreviewEditReplacement.addEventListener("input", updatePdfPreviewEditControls);
 pdfPreviewEditReplace.addEventListener("click", applyPdfPreviewReplacement);
 pdfPreviewEditClear.addEventListener("click", clearPdfPreviewSelection);
+pdfPreviewEditAll.addEventListener("click", togglePdfPreviewInlineEditing);
 pdfPreviewEditPage.addEventListener("change", () => {
   if (pdfPreviewSession?.source) {
     clearPdfPreviewSelection();
@@ -42,7 +44,9 @@ function setPdfPreviewStatus(message, state) {
 async function loadPdfForPreviewEditing(file) {
   if (file && file === pdfPreviewSession?.file) return;
   const previous = pdfPreviewSession;
-  pdfPreviewSession = file ? { file, annotations: [], replacements: [], formEdits: new Map() } : undefined;
+  pdfPreviewSession = file
+    ? { file, annotations: [], replacements: [], formEdits: new Map(), inlineTextEditing: false }
+    : undefined;
   const session = pdfPreviewSession;
   previous?.preview?.renderTask?.cancel();
   previous?.loadingTask?.destroy().catch(() => {});
@@ -129,12 +133,16 @@ async function renderPdfEditPage(session, pageNumber) {
     const fieldCount = renderPdfPreviewFormFields(session, preview, fields);
     pdfPreviewEditPages.replaceChildren(wrapper);
     for (const replacement of session.replacements) {
-      if (replacement.pageNumber === pageNumber) renderPdfPreviewReplacement(preview, replacement);
+      if (!session.inlineTextEditing && replacement.pageNumber === pageNumber) {
+        renderPdfPreviewReplacement(preview, replacement);
+      }
     }
     for (const annotation of session.annotations) {
       if (annotation.pageNumber === pageNumber) renderPdfPreviewAnnotation(session, preview, annotation);
     }
-    setPdfPreviewStatus("Click text on the page to select it for replacement, or add a text box.");
+    setPdfPreviewStatus(session.inlineTextEditing
+      ? "Edit selectable text directly on this page. Choose another page to continue."
+      : "Click text on the page to select it for replacement, or add a text box.");
     if (fieldCount) setPdfPreviewStatus("Click text to replace it, fill highlighted form fields, or add a text box.");
   } catch (error) {
     if (isCurrent()) {
@@ -181,20 +189,7 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
     const targetBottom = Math.min(viewport.height, Math.max(top[1], bottom[1]));
     if (right <= left || targetBottom <= targetTop) continue;
     const textId = `${pageNumber}:${index}`;
-    const target = document.createElement("button");
-    target.type = "button";
-    target.className = "pdf-edit-text-target";
-    target.dataset.textId = textId;
-    target.style.left = `${left / viewport.width * 100}%`;
-    target.style.top = `${targetTop / viewport.height * 100}%`;
-    target.style.width = `${(right - left) / viewport.width * 100}%`;
-    target.style.height = `${(targetBottom - targetTop) / viewport.height * 100}%`;
-    target.setAttribute("aria-label", `Select PDF text: ${item.str.slice(0, 100)}`);
-    target.title = "Select this text to replace it";
-    const replacement = session.replacements.find((entry) => entry.id === textId);
-    if (replacement) target.classList.add("is-replaced");
-    if (session.selectedText?.id === textId) target.classList.add("is-selected");
-    target.addEventListener("click", () => selectPdfPreviewText({
+    const textItem = {
       id: textId,
       pageNumber,
       originalText: item.str,
@@ -218,9 +213,92 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
         : /italic|oblique/i.test(sourceFontStyle) ? "italic" : "normal",
       viewport,
       userUnit: preview.userUnit
+    };
+    if (session.inlineTextEditing) {
+      renderPdfPreviewInlineText(session, preview, textItem);
+      continue;
+    }
+    const target = document.createElement("button");
+    target.type = "button";
+    target.className = "pdf-edit-text-target";
+    target.dataset.textId = textId;
+    target.style.left = `${left / viewport.width * 100}%`;
+    target.style.top = `${targetTop / viewport.height * 100}%`;
+    target.style.width = `${(right - left) / viewport.width * 100}%`;
+    target.style.height = `${(targetBottom - targetTop) / viewport.height * 100}%`;
+    target.setAttribute("aria-label", `Select PDF text: ${item.str.slice(0, 100)}`);
+    target.title = "Select this text to replace it";
+    const replacement = session.replacements.find((entry) => entry.id === textId);
+    if (replacement) target.classList.add("is-replaced");
+    if (session.selectedText?.id === textId) target.classList.add("is-selected");
+    target.addEventListener("click", () => selectPdfPreviewText({
+      ...textItem
     }));
     overlay.append(target);
   }
+}
+
+function renderPdfPreviewInlineText(session, preview, textItem) {
+  const replacement = session.replacements.find((item) => item.id === textItem.id);
+  const editor = document.createElement("div");
+  editor.className = "pdf-edit-inline-text";
+  editor.contentEditable = "plaintext-only";
+  editor.setAttribute("role", "textbox");
+  editor.setAttribute("aria-label", `Edit page ${textItem.pageNumber} text: ${textItem.originalText.slice(0, 100)}`);
+  editor.setAttribute("aria-multiline", "false");
+  editor.spellcheck = false;
+  editor.dataset.textId = textItem.id;
+  editor.style.left = `${textItem.x / preview.viewport.width * 100}%`;
+  editor.style.top = `${textItem.y / preview.viewport.height * 100}%`;
+  editor.style.width = `${textItem.width / preview.viewport.width * 100}%`;
+  editor.style.height = `${textItem.height / preview.viewport.height * 100}%`;
+  editor.style.fontSize = `${textItem.pdfFontSize * textItem.userUnit / preview.viewport.width * 100}cqw`;
+  editor.style.fontFamily = textItem.fontFamily;
+  editor.style.fontWeight = textItem.fontWeight;
+  editor.style.fontStyle = textItem.fontStyle;
+  editor.textContent = replacement?.text ?? textItem.originalText;
+  editor.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") event.preventDefault();
+  });
+  editor.addEventListener("input", () => {
+    const text = editor.textContent.replace(/[\r\n]+/g, " ");
+    if (text !== editor.textContent) editor.textContent = text;
+    const existing = session.replacements.findIndex((item) => item.id === textItem.id);
+    if (text === textItem.originalText) {
+      if (existing >= 0) session.replacements.splice(existing, 1);
+    } else {
+      const replacement = {
+        ...textItem,
+        text,
+        size: Math.max(4, Math.min(72, Math.round(textItem.pdfFontSize / textItem.userUnit))),
+        color: "#202033",
+        align: "left"
+      };
+      if (existing < 0) session.replacements.push(replacement);
+      else session.replacements[existing] = replacement;
+    }
+    editor.classList.toggle("is-edited", text !== textItem.originalText);
+    updatePdfPreviewEditControls();
+  });
+  editor.addEventListener("focus", () => {
+    session.selectedText = undefined;
+    pdfPreviewEditOriginal.value = "";
+    pdfPreviewEditReplacement.value = "";
+    updatePdfPreviewEditControls();
+  });
+  editor.classList.toggle("is-edited", Boolean(replacement));
+  preview.overlay.append(editor);
+}
+
+function togglePdfPreviewInlineEditing() {
+  const session = pdfPreviewSession;
+  if (!session?.preview) return;
+  session.inlineTextEditing = !session.inlineTextEditing;
+  session.selectedText = undefined;
+  pdfPreviewEditOriginal.value = "";
+  pdfPreviewEditReplacement.value = "";
+  pdfPreviewEditAll.textContent = session.inlineTextEditing ? "Done editing text" : "Edit all page text in place";
+  renderPdfEditPage(session, session.preview.pageNumber);
 }
 
 function getPdfPreviewSourceFont(session, fontId) {
@@ -548,6 +626,10 @@ function startPdfAnnotationDrag(event, annotation, box, overlay) {
 
 function updatePdfPreviewEditControls() {
   const session = pdfPreviewSession;
+  pdfPreviewEditAll.disabled = !session?.source || session.exporting;
+  pdfPreviewEditAll.textContent = session?.inlineTextEditing
+    ? "Done editing text"
+    : "Edit all page text in place";
   pdfPreviewEditAdd.disabled = !session?.preview?.overlay || !pdfPreviewEditText.value.trim();
   pdfPreviewEditReplace.disabled = !session?.selectedText
     || pdfPreviewEditReplacement.value === session.selectedText.originalText;
