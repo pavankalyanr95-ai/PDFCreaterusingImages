@@ -1,5 +1,18 @@
 # 19 — Documentation changelog
 
+## 2026-12-13 — Text input for AI summarizer
+
+- Add a source selector for PDF extraction or entered/pasted text in the AI summarizer.
+- Show a live character counter beside the input, enforce the 30,000-character limit, and require explicit consent before sending either text source.
+- Update the summarizer feature description and focused behavior tests.
+
+## 2026-12-13 — Image-to-Word and appearance-preserving PDF-to-Word
+
+- Add an image-to-DOCX export that places each selected image on its own page and honors accepted paper crops.
+- Reuse decoded image data for crop preview refreshes and image-to-PDF conversion to avoid repeated decoding failures.
+- Make page-image PDF-to-Word conversion the default, retain blank pages, and fit rendered pages to Word pages without distortion; keep editable-text and OCR modes available with clear fidelity notes.
+- Add focused coverage for image fitting and export wiring, and refresh the browser asset cache/version.
+
 ## 2026-12-13 — PDF selection in AI tools and Resume builder
 
 - Add a local PDF picker to AI summarizer and Translate PDF so users can provide a document before running either tool.

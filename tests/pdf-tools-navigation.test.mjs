@@ -41,7 +41,11 @@ test("advanced PDF utilities disclose Cloudflare AI consent and PDF/A limitation
   ]);
   assert.match(html, /pdf-advanced-tools\.js/);
   assert.match(assets, /"pdf-advanced-tools\.js"/);
-  assert.match(script, /send only that text to the configured AI service after consent/);
+  assert.match(script, /Summarize selectable text from a PDF or enter\/paste text/);
+  assert.match(script, /Text to summarize \(30,000 character limit\)/);
+  assert.match(script, /0 \/ 30,000 characters/);
+  assert.match(script, /textarea\.maxLength = 30_000/);
+  assert.match(script, /I agree to send the text I entered to the AI service configured for this site/);
   assert.match(script, /send extracted PDF text to the AI service configured for this site/);
   assert.match(script, /fetch\(`\/api\/ai\/\$\{feature\}`/);
   assert.match(assets, /"pdf-ai-core\.mjs"/);
@@ -49,10 +53,19 @@ test("advanced PDF utilities disclose Cloudflare AI consent and PDF/A limitation
   assert.match(script, /getDocument\(\{ data: new Uint8Array\(await file\.arrayBuffer\(\)\), \.\.\.\(password \? \{ password \} : \{\}\) \}\)/);
 });
 
-test("PDF summarizer and translator require a PDF selection and consent", async () => {
+test("PDF AI tools require the selected input and explicit consent", async () => {
   const script = await readFile(new URL("../pdf-advanced-tools.js", import.meta.url), "utf8");
   const consent = { checked: false };
+  const source = { value: "pdf" };
+  const summaryText = { value: "" };
   const run = { addEventListener() {} };
+  const controls = {
+    addEventListener() {},
+    querySelector: (selector) => selector === "#pdf-advanced-summary-source" ? source : null
+  };
+  const files = {
+    querySelector: (selector) => selector === "#pdf-advanced-summary-text" ? summaryText : null
+  };
   const settings = {
     addEventListener() {},
     querySelector: (selector) => selector === "#pdf-advanced-ai-consent" ? consent : null
@@ -60,6 +73,8 @@ test("PDF summarizer and translator require a PDF selection and consent", async 
   const context = createContext({
     window: { addEventListener() {} },
     document: { querySelector: (selector) => ({
+      "#pdf-advanced-controls": controls,
+      "#pdf-advanced-files": files,
       "#pdf-advanced-run": run,
       "#pdf-advanced-settings": settings
     })[selector] }
@@ -80,4 +95,20 @@ test("PDF summarizer and translator require a PDF selection and consent", async 
     assert.equal(update([pdf], false), true, "choosing a PDF alone cannot run the tool");
     assert.equal(update([pdf], true), false, "the chosen PDF can be processed with consent");
   }
+  context.feature = "summarize";
+  context.files = [];
+  source.value = "text";
+  consent.checked = true;
+  runInContext("activeFeature = feature; selectedFiles = files; updateRunButton()", context);
+  assert.equal(run.disabled, true, "empty text cannot be summarized");
+  summaryText.value = "Text pasted by the user.";
+  consent.checked = false;
+  runInContext("updateRunButton()", context);
+  assert.equal(run.disabled, true, "entered text still requires consent");
+  consent.checked = true;
+  runInContext("updateRunButton()", context);
+  assert.equal(run.disabled, false, "entered text can be summarized without a PDF");
+  summaryText.value = "x".repeat(30_001);
+  runInContext("updateRunButton()", context);
+  assert.equal(run.disabled, true, "entered text over the service limit is rejected");
 });

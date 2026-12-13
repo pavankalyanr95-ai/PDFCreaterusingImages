@@ -219,6 +219,7 @@ h1 span {
 .export-select-control small { color: var(--muted); font-size: 9px; font-weight: 400; line-height: 1.4; }
 .create-button { min-width: 132px; padding: 0 15px; white-space: nowrap; }
 .workspace-footer > .create-button { justify-self: end; }
+.export-actions { display: flex; justify-self: end; gap: 8px; }
 .create-button span { font-size: 16px; }
 .create-button:disabled { background: #e7eeed; color: #97a8a8; box-shadow: none; cursor: not-allowed; }
 .status-message { display: none; margin: 0; padding: 0 24px 15px; color: #a7473c; font-size: 12px; }
@@ -336,6 +337,9 @@ h1 span {
 .pdf-ai-consent { display: flex; align-items: flex-start; gap: 9px; color: var(--ink); font-size: 11px; line-height: 1.5; }
 .pdf-ai-consent input { flex: 0 0 auto; margin: 2px 0 0; }
 .pdf-ai-output textarea { width: 100%; min-height: 180px; padding: 10px; border: 1px solid #ddd9eb; border-radius: 7px; color: var(--ink); background: var(--surface); font: inherit; font-size: 12px; }
+.pdf-ai-input { grid-column: 1 / -1; margin: 0; }
+.pdf-ai-input textarea { width: 100%; min-height: 180px; padding: 10px; border: 1px solid #ddd9eb; border-radius: 7px; color: var(--ink); background: var(--surface); font: inherit; font-size: 12px; line-height: 1.5; resize: vertical; }
+.pdf-ai-input small { color: var(--muted); font-size: 10px; font-weight: 400; }
 .pdf-advanced-settings > .pdf-workflow-step { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 11px; }
 .pdf-signature-canvas { display: block; width: min(100%, 560px); height: auto; border: 1px dashed var(--accent-border); border-radius: 8px; background: #fff; touch-action: none; }
 .pdf-signature-actions { display: flex; justify-content: flex-end; }
@@ -700,7 +704,8 @@ h1 span {
   .crop-option { padding: 11px 16px; }
   .workspace-footer { min-height: 72px; grid-template-columns: minmax(0, 1fr); padding: 12px 15px; }
   .workspace-footer > * { grid-column: 1; }
-  .workspace-footer > .create-button { justify-self: stretch; width: 100%; }
+  .workspace-footer > .create-button, .workspace-footer > .export-actions { justify-self: stretch; width: 100%; }
+  .export-actions > .create-button { flex: 1; min-width: 0; }
   .create-button { min-width: 122px; }
   .footer-note { padding-top: 17px; font-size: 10px; }
   .tool-tabs { grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 4px; }
@@ -733,7 +738,7 @@ h1 span {
   .workspace-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
   .page-setting { grid-column: 1; }
   .export-settings { grid-column: 2; }
-  .workspace-footer > .create-button { grid-column: 1 / -1; }
+  .workspace-footer > .create-button, .workspace-footer > .export-actions { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

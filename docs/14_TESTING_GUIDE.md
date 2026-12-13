@@ -8,7 +8,8 @@
 - `tests/identity.integration.test.mjs`: skipped unless `TEST_DATABASE_URL` is set; creates a unique test schema and tests registration/OTP, login, profile, CSRF/origin, OAuth state, admin, reset and deletion.
 - `tests/processing.test.mjs`: upload validation and real converter tests conditional on Pillow/OCR tools; PostgreSQL lifecycle test skipped unless `TEST_DATABASE_URL` exists.
 - `tests/adsense.test.mjs` builds into a temporary directory and checks public file selection, the exact seller record, inactive snippets, Express responses, the retained workspace CSP and the browser privacy preference.
-- `tests/pdf-tools-navigation.test.mjs` verifies every PDF utility has a separate route and checks the privacy/capability notices for AI, translation and PDF/A.
+- `tests/pdf-tools-navigation.test.mjs` verifies every PDF utility has a separate route and checks AI input selection/consent, privacy notices and PDF/A capability messaging.
+- `tests/image-word.test.mjs` checks image-to-DOCX UI/export wiring, decoded-image reuse for crop previews, and the default PDF appearance-preserving option; `tests/pdf-to-word.test.mjs` also checks page-image fitting.
 - `tests/cloudflare-ai.test.mjs` exercises the Cloudflare AI handler with mocked model bindings, including text bounds, same-origin checks, Telugu translation, resume operations, rate limits and safe errors. `tests/resume-builder.test.mjs` checks the resume UI, exports and consent-gated AI assistance.
 
 ## Run unit tests
