@@ -36,6 +36,7 @@ window.KaiFontManager = Object.freeze({
   loadFontForText,
   loadSourceFonts,
   preparePdfFont,
+  preparePdfFontFromBytes,
   restoreSelection,
   resolveFontFamily: (family) => findGoogleFont(family)?.family,
   fontCatalog: COMPLETE_FONT_CATALOG,
@@ -682,6 +683,18 @@ async function preparePdfFont(pdf, settings, text) {
   const fontkit = await loadFontkit();
   pdf.registerFontkit(fontkit);
   return pdf.embedFont(font.bytes, { subset: true });
+}
+
+async function preparePdfFontFromBytes(pdf, bytes, text) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
+    throw new Error("The PDF's embedded font data is unavailable.");
+  }
+  if (requiresComplexShaping(text)) {
+    throw new Error("The embedded PDF font cannot shape this script. Choose a compatible font or use Word export.");
+  }
+  const fontkit = await loadFontkit();
+  pdf.registerFontkit(fontkit);
+  return pdf.embedFont(bytes, { subset: true });
 }
 
 function loadFontkit() {
