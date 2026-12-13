@@ -17,5 +17,8 @@ test("PDF editor keeps single-line replacement and offers page-locked inline tex
   assert.match(script, /editor\.contentEditable = "plaintext-only"/);
   assert.match(script, /const existing = session\.replacements\.findIndex\(\(item\) => item\.id === textItem\.id\)/);
   assert.match(script, /!session\.inlineTextEditing && replacement\.pageNumber === pageNumber/);
+  assert.match(script, /new FontFace\(family, bytes/);
+  assert.match(script, /sourceFontBytes: sourceAppearance\?\.bytes/);
+  assert.match(script, /preparePdfFontFromBytes\(output, replacement\.sourceFontBytes, replacement\.text\)/);
   assert.match(serviceWorker, /pdf-preview-editor\.js\?v=8/);
 });
