@@ -12,6 +12,7 @@ Version ranges and Node engine requirement are from `package.json`; resolved ver
 | `jose` | `^5.9.6` (locked 5.10.0) | OIDC ID-token verification and Apple client JWT | MIT |
 | `nodemailer` | `^10.6.6` (locked 10.6.6) | SMTP verification/reset email | MIT-0 |
 | `pg` | `^8.23.1` (locked 8.23.1) | PostgreSQL client/pool | MIT |
+| `@pdf-lib/fontkit` | `^1.1.1` | Embed supported source/custom fonts during PDF editing | MIT |
 | `react` / `react-dom` | See `package.json` / lockfile | Typed component UI for the tool launcher | MIT |
 | `vite` / `@vitejs/plugin-react` | See `package.json` / lockfile | Bundle the browser React entrypoint into `react-shell.js` | MIT |
 | `typescript` / `@types/react` / `@types/react-dom` | See `package.json` / lockfile | Strict type checking for the migrated frontend components | Apache-2.0 / MIT |
@@ -22,7 +23,7 @@ The React migration is incremental: the homepage tool-card launcher is currently
 
 ## Browser dependencies
 
-Browser-facing conversion libraries are loaded lazily from jsDelivr in `app.js`/`ocr.js`: Mammoth 1.9.0, docx 8.5.0, JSZip 3.10.1, PDF.js 4.10.38, pdf-lib 1.17.1, fontkit 1.1.1, Tesseract.js 6.0.1, Tesseract core 6.0.0 and English trained data `@tesseract.js-data/eng@1.0.0/4.0.0_best_int`. They are not npm runtime dependencies; CDN access is required on first use and creates third-party network requests. `google-font-catalog.mjs` bundles the 1,961-family metadata snapshot for searchable, offline catalog access. Google Fonts CSS/font files are requested only for selected or automatically matched source families and needed Unicode subsets; document text is never included in requests. Run `npm run fonts:update` to refresh the snapshot from Google's public metadata before release.
+The PDF editor and shared PDF tools package PDF.js 4.10.38, pdf-lib 1.17.1 and fontkit 1.1.1 from npm development dependencies into `dist/pdf-runtime/`, together with the PDF.js worker, character maps and standard fonts. Editor PDF parsing, font embedding and exports are served same-origin; their PDF engine does not depend on third-party CDNs. Other browser-facing conversion libraries remain lazy-loaded from their existing jsDelivr URLs in `app.js`/`ocr.js`, including Mammoth 1.9.0, docx 8.5.0, JSZip 3.10.1, Tesseract.js 6.0.1, Tesseract core 6.0.0 and English trained data `@tesseract.js-data/eng@1.0.0/4.0.0_best_int`. `google-font-catalog.mjs` bundles the 1,961-family metadata snapshot for searchable, offline catalog access. Google Fonts CSS/font files are requested only for selected or automatically matched source families and needed Unicode subsets; document text is never included in requests. Run `npm run fonts:update` to refresh the snapshot from Google's public metadata before release.
 
 ## System software
 

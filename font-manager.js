@@ -17,7 +17,7 @@ const DATABASE_NAME = "kai-studio-fonts";
 const DATABASE_VERSION = 2;
 const FONT_STORE = "fonts";
 const GOOGLE_CSS = "https://fonts.googleapis.com/css2";
-const FONTKIT_URL = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js";
+const FONTKIT_URL = "/pdf-runtime/fontkit.umd.min.js";
 const GOOGLE_FONT_COUNT = COMPLETE_FONT_CATALOG.filter((font) => font.source === "google").length;
 const STANDARD_FONTS = new Map([
   ["Arial", "Helvetica"],
@@ -755,7 +755,7 @@ async function loadPdfLib() {
   if (pdfLibPromise.current) return pdfLibPromise.current;
   pdfLibPromise.current = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+    script.src = new URL("/pdf-runtime/pdf-lib.min.js", location.origin).href;
     script.onload = () => window.PDFLib
       ? resolve(window.PDFLib)
       : reject(new Error("The PDF library loaded without its API."));

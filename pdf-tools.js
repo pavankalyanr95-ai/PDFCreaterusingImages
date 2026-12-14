@@ -294,7 +294,7 @@ async function loadPdfLib() {
   if (!pdfLibPromise) {
     pdfLibPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+      script.src = new URL("/pdf-runtime/pdf-lib.min.js", location.origin).href;
       script.onload = () => {
         if (window.PDFLib) resolve(window.PDFLib);
         else reject(new Error("PDF processing library loaded without its API."));
@@ -654,16 +654,22 @@ async function watermarkPdf(bytes, watermark) {
 }
 
 async function loadPdfJsForTools() {
-  const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc =
-    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  const runtimeUrl = new URL("/pdf-runtime/", location.origin);
+  const pdfjs = await import(new URL("pdf.min.mjs", runtimeUrl).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", runtimeUrl).href;
   return pdfjs;
 }
 
 async function flattenPdf(bytes, quality) {
   const { PDFDocument } = await loadPdfLib();
   const pdfjs = await loadPdfJsForTools();
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+  const runtimeUrl = new URL("/pdf-runtime/", location.origin);
+  const loadingTask = pdfjs.getDocument({
+    data: new Uint8Array(bytes),
+    cMapUrl: new URL("cmaps/", runtimeUrl).href,
+    cMapPacked: true,
+    standardFontDataUrl: new URL("standard_fonts/", runtimeUrl).href
+  });
   const source = await loadingTask.promise;
   try {
     const output = await PDFDocument.create();

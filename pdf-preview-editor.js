@@ -90,6 +90,9 @@ async function loadPdfForPreviewEditing(file) {
     if (pdfPreviewSession !== session) return;
     session.loadingTask = pdfjs.getDocument({
       data: new Uint8Array(bytes),
+      cMapUrl: new URL("/pdf-runtime/cmaps/", location.origin).href,
+      cMapPacked: true,
+      standardFontDataUrl: new URL("/pdf-runtime/standard_fonts/", location.origin).href,
       fontExtraProperties: true
     });
     session.source = await session.loadingTask.promise;

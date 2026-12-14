@@ -19,7 +19,21 @@ test('Workers assets include the seller record and inert verification code on el
   await writePublicAssets(output);
   const entries = await readdir(output, { recursive: true, withFileTypes: true });
   const files = entries.filter(entry => entry.isFile()).map(entry => relative(output, join(entry.parentPath, entry.name)));
-  assert.deepEqual(files.sort(), [...publicAssets, '_headers'].sort());
+  const runtimeFiles = files.filter(file => file.startsWith('pdf-runtime/'));
+  for (const requiredAsset of [
+    'pdf-runtime/pdf.min.mjs',
+    'pdf-runtime/pdf.worker.min.mjs',
+    'pdf-runtime/pdf-lib.min.js',
+    'pdf-runtime/fontkit.umd.min.js',
+    'pdf-runtime/cmaps/Adobe-CNS1-0.bcmap',
+    'pdf-runtime/standard_fonts/LiberationSans-Regular.ttf'
+  ]) {
+    assert.ok(runtimeFiles.includes(requiredAsset), requiredAsset);
+  }
+  assert.deepEqual(
+    files.filter(file => !file.startsWith('pdf-runtime/')).sort(),
+    [...publicAssets, '_headers'].sort()
+  );
   for (const privatePath of ['_headers', 'server.mjs', 'public-assets.mjs', 'package.json', 'wrangler.jsonc', '.env', '.git/config', 'backend/db.mjs', 'ops/build-static.mjs']) {
     assert.ok(!publicAssets.includes(privatePath), privatePath);
   }
