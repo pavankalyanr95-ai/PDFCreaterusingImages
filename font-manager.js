@@ -27,7 +27,6 @@ const STANDARD_FONTS = new Map([
 const ROOTS = [...document.querySelectorAll("[data-font-manager]")];
 const databasePromise = openDatabase();
 const fontkitPromise = { current: undefined };
-const pdfLibPromise = { current: undefined };
 const googleRequests = new Map();
 
 for (const root of ROOTS) renderFontManager(root);
@@ -752,20 +751,7 @@ function loadFontkit() {
 
 async function loadPdfLib() {
   if (window.PDFLib) return window.PDFLib;
-  if (pdfLibPromise.current) return pdfLibPromise.current;
-  pdfLibPromise.current = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = new URL("/pdf-runtime/pdf-lib.min.js", location.origin).href;
-    script.onload = () => window.PDFLib
-      ? resolve(window.PDFLib)
-      : reject(new Error("The PDF library loaded without its API."));
-    script.onerror = () => reject(new Error("Could not load the PDF library. Check your connection and retry."));
-    document.head.append(script);
-  }).catch((error) => {
-    pdfLibPromise.current = undefined;
-    throw error;
-  });
-  return pdfLibPromise.current;
+  throw new Error("The local PDF engine did not load. Reload the page and try again.");
 }
 
 function setNotice(root, message, state = "") {

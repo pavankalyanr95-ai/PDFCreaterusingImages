@@ -51,7 +51,6 @@ let activePdfToolCard;
 
 /** @type {File[]} */
 let mergePdfFiles = [];
-let pdfLibPromise;
 let splitPdfFile;
 let managePdfFile;
 /** @type {File[]} */
@@ -291,22 +290,7 @@ function moveMergePdf(index, offset) {
 
 async function loadPdfLib() {
   if (window.PDFLib) return window.PDFLib;
-  if (!pdfLibPromise) {
-    pdfLibPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = new URL("/pdf-runtime/pdf-lib.min.js", location.origin).href;
-      script.onload = () => {
-        if (window.PDFLib) resolve(window.PDFLib);
-        else reject(new Error("PDF processing library loaded without its API."));
-      };
-      script.onerror = () => reject(new Error("Could not load the PDF processing library. Check your internet connection and reload."));
-      document.head.append(script);
-    }).catch((error) => {
-      pdfLibPromise = undefined;
-      throw error;
-    });
-  }
-  return pdfLibPromise;
+  throw new Error("The local PDF engine did not load. Reload the page and try again.");
 }
 
 async function mergePdfs() {
@@ -654,21 +638,17 @@ async function watermarkPdf(bytes, watermark) {
 }
 
 async function loadPdfJsForTools() {
-  const runtimeUrl = new URL("/pdf-runtime/", location.origin);
-  const pdfjs = await import(new URL("pdf.min.mjs", runtimeUrl).href);
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", runtimeUrl).href;
+  const pdfjs = window.KaiPdfRuntime?.pdfjs;
+  if (!pdfjs) throw new Error("The local PDF engine did not load. Reload the page and try again.");
   return pdfjs;
 }
 
 async function flattenPdf(bytes, quality) {
   const { PDFDocument } = await loadPdfLib();
   const pdfjs = await loadPdfJsForTools();
-  const runtimeUrl = new URL("/pdf-runtime/", location.origin);
   const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(bytes),
-    cMapUrl: new URL("cmaps/", runtimeUrl).href,
-    cMapPacked: true,
-    standardFontDataUrl: new URL("standard_fonts/", runtimeUrl).href
+    ...window.KaiPdfRuntime.documentOptions,
+    data: new Uint8Array(bytes)
   });
   const source = await loadingTask.promise;
   try {

@@ -1,10 +1,13 @@
 "use strict";
 
-const CACHE_NAME = "kai-app-shell-v78";
+const CACHE_NAME = "kai-app-shell-v79";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./react-shell.js?v=1",
+  "./pdf-runtime.js?v=1",
+  "./pdf-runtime/pdf.worker.min.mjs",
+  "./pdf-runtime/fontkit.umd.min.js",
   "./styles.css?v=50",
   "./font-manager.js",
   "./font-manager-core.mjs",
@@ -20,10 +23,6 @@ const APP_SHELL = [
   "./resume-builder.js?v=3",
   "./resume-builder-core.mjs?v=2",
   "./pdf-preview-editor.js?v=18",
-  "./pdf-runtime/pdf.min.mjs",
-  "./pdf-runtime/pdf.worker.min.mjs",
-  "./pdf-runtime/pdf-lib.min.js",
-  "./pdf-runtime/fontkit.umd.min.js",
   "./text-converter.js?v=21",
   "./text-to-word.js?v=21",
   "./speech-transcriber.js",

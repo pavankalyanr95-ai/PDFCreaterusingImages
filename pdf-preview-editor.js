@@ -89,10 +89,8 @@ async function loadPdfForPreviewEditing(file) {
     const [pdfjs, bytes] = await Promise.all([loadPdfJsForTools(), file.arrayBuffer()]);
     if (pdfPreviewSession !== session) return;
     session.loadingTask = pdfjs.getDocument({
+      ...window.KaiPdfRuntime.documentOptions,
       data: new Uint8Array(bytes),
-      cMapUrl: new URL("/pdf-runtime/cmaps/", location.origin).href,
-      cMapPacked: true,
-      standardFontDataUrl: new URL("/pdf-runtime/standard_fonts/", location.origin).href,
       fontExtraProperties: true
     });
     session.source = await session.loadingTask.promise;

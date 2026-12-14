@@ -78,26 +78,29 @@ test("React tool launcher opens the existing PDF utilities workspace", async ({ 
   await expect(page.locator("#pdf-tools-panel")).toBeVisible();
 });
 
-test("PDF editing works without PDF CDN access", async ({ page }) => {
-  const externalRequests = [];
+test("PDF editing loads its engine and replaces text without PDF CDN access", async ({ page }) => {
+  const externalPdfRequests = [];
   const workerRequests = [];
-  const fontkitRequests = [];
   page.on("request", (request) => {
-    if (request.url().includes("cdn.jsdelivr.net")) externalRequests.push(request.url());
-    if (request.url().includes("/pdf-runtime/pdf.worker.min.mjs")) workerRequests.push(request.url());
-    if (request.url().includes("/pdf-runtime/fontkit.umd.min.js")) fontkitRequests.push(request.url());
+    if (/cdn\.jsdelivr\.net\/npm\/(?:pdfjs-dist|pdf-lib|@pdf-lib\/fontkit)/.test(request.url())) {
+      externalPdfRequests.push(request.url());
+    }
+    if (request.url().includes("/pdf-runtime/pdf.worker.min.mjs")) {
+      workerRequests.push(request.url());
+    }
   });
   await page.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
   await openPdfEditor(page);
   await expect.poll(() => workerRequests.length).toBeGreaterThan(0);
   expect(new URL(workerRequests[0]).origin).toBe(new URL(page.url()).origin);
+  expect(await page.evaluate(() => window.KaiPdfRuntime.pdfjs.version)).toBe("4.10.38");
 
   await pdfTextTarget(page, "Regular source line").click();
   await page.locator("#pdf-preview-edit-replacement").fill("Local engine");
   await page.locator("#pdf-preview-edit-replace").click();
   await expect(page.locator(".pdf-edit-replacement")).toContainText("Local engine");
   await downloadEditedPdf(page);
-  const embeddedFontWorks = await page.evaluate(async () => {
+  const fontEmbeddingWorks = await page.evaluate(async () => {
     const bytes = new Uint8Array(await (await fetch(
       "/pdf-runtime/standard_fonts/LiberationSans-Regular.ttf"
     )).arrayBuffer());
@@ -105,10 +108,8 @@ test("PDF editing works without PDF CDN access", async ({ page }) => {
     const font = await window.KaiFontManager.preparePdfFontFromBytes(pdf, bytes, "font test");
     return font.widthOfTextAtSize("font test", 12) > 0;
   });
-  expect(embeddedFontWorks).toBe(true);
-  expect(fontkitRequests.length).toBeGreaterThan(0);
-  expect(new URL(fontkitRequests[0]).origin).toBe(new URL(page.url()).origin);
-  expect(externalRequests).toEqual([]);
+  expect(fontEmbeddingWorks).toBe(true);
+  expect(externalPdfRequests).toEqual([]);
 });
 
 test("page text selection loads, highlights, and clears the selected line without a text list", async ({ page }) => {

@@ -42,12 +42,13 @@ const server = createServer((request, response) => {
     return;
   }
 
-  const filePath = relativePath === "react-shell.js"
-    ? resolve(root, "dist/react-shell.js")
-    : isPdfRuntimeAsset
+  const filePath = ["react-shell.js", "pdf-runtime.js"].includes(relativePath)
+    ? resolve(root, "dist", relativePath)
+    : relativePath.startsWith("pdf-runtime/")
       ? resolve(root, "dist", relativePath)
       : resolve(root, relativePath);
-  if (isPdfRuntimeAsset && !filePath.startsWith(resolve(root, "dist/pdf-runtime") + "/")) {
+  if (relativePath.startsWith("pdf-runtime/")
+      && !filePath.startsWith(resolve(root, "dist/pdf-runtime") + "/")) {
     response.writeHead(404).end();
     return;
   }

@@ -1,10 +1,15 @@
 # 19 — Documentation changelog
 
-## 2026-12-14 — Bundle PDF editor engines for Cloudflare
+## 2026-12-14 — Configure Cloudflare preview AI binding
 
-- Package PDF.js, PDF-lib, fontkit, the PDF.js worker, character maps and standard fonts as same-origin assets for Cloudflare and the API container.
-- Route PDF editing, font embedding and shared PDF utilities through the bundled runtime rather than depending on PDF-engine CDN availability.
-- Add static asset checks and browser coverage that blocks jsDelivr during PDF editing.
+- Add the Workers AI `AI` binding to Wrangler's local preview configuration so `npx wrangler preview` can initialize.
+- Clarify that production releases use `npx wrangler deploy`, not the preview command.
+
+## 2026-12-14 — Bundle PDF editor processing engines for Cloudflare
+
+- Bundle PDF.js, PDF-lib and fontkit into same-origin static assets and ship the matching PDF.js worker, CMaps and standard fonts with Cloudflare builds.
+- Configure PDF.js to load worker/font resources from the deployed site and use the shared local runtime for PDF preview and export.
+- Remove PDF.js/PDF-lib CDN reliance from the editor and related PDF operations; update offline worker caching and verify editing with all jsDelivr requests blocked.
 
 ## 2026-12-14 — Begin React and TypeScript frontend migration
 
