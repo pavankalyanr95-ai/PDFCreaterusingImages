@@ -41,7 +41,7 @@ npm ci
 npm run preview
 ```
 
-Open `http://127.0.0.1:8001`. The allowlisted preview excludes repository metadata and account/API routes. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. Browser conversion libraries and OCR data are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. Camera and microphone access require browser permission and HTTPS or localhost.
+Open `http://127.0.0.1:8001`. The allowlisted preview excludes repository metadata and account/API routes. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. The PDF editor's PDF.js, PDF-lib, fontkit, worker and font resources are served locally; other browser conversion libraries and OCR data are downloaded from their configured CDNs on first use. Camera and microphone access require browser permission and HTTPS or localhost.
 
 ## Build for Cloudflare Workers
 

@@ -2,6 +2,7 @@
 export const publicAssets = [
   "index.html",
   "react-shell.js",
+  "pdf-runtime.js",
   "guide.html",
   "policies.html",
   "studio.html",

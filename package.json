@@ -10,6 +10,7 @@
     "start": "node server.mjs",
     "build": "npm run typecheck && node ops/build-static.mjs",
     "build:react": "vite build --config vite.config.mjs",
+    "build:pdf-runtime": "vite build --config vite.pdf-runtime.config.mjs",
     "deploy:cloudflare": "npx wrangler deploy",
     "preview": "npm run build && node ops/preview.mjs",
     "fonts:update": "node ops/update-google-font-catalog.mjs",
@@ -32,6 +33,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@playwright/test": "^1.66.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
