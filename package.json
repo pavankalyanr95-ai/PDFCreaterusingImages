@@ -8,15 +8,17 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "build": "node ops/build-static.mjs",
+    "build": "npm run typecheck && node ops/build-static.mjs",
+    "build:react": "vite build --config vite.config.mjs",
     "deploy:cloudflare": "npx wrangler deploy",
-    "preview": "node ops/preview.mjs",
+    "preview": "npm run build && node ops/preview.mjs",
     "fonts:update": "node ops/update-google-font-catalog.mjs",
     "migrate": "node backend/migrate.mjs",
     "worker": "node backend/worker.mjs",
     "import:sqlite": "node backend/import-sqlite.mjs",
     "admin": "node backend/set-admin.mjs",
     "test": "node --test",
+    "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -25,11 +27,18 @@
     "express": "^4.21.2",
     "jose": "^5.9.6",
     "nodemailer": "^10.6.6",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^4.10.38"
+    "pdfjs-dist": "^4.10.38",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
   }
 }

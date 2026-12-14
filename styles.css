@@ -391,14 +391,14 @@ h1 span {
 .pdf-edit-replace-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fbfaff; }
 .pdf-edit-replace-toolbar .pdf-output-name { min-width: 0; margin: 0; }
 .pdf-edit-replace-toolbar > button { min-height: 36px; }
-.pdf-edit-text-list-details { margin: 10px 0; border: 1px solid var(--line); border-radius: 9px; background: #fbfaff; }
-.pdf-edit-text-list-details summary { padding: 10px; cursor: pointer; font-weight: 650; }
-.pdf-edit-text-list-filter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 0 10px 9px; color: var(--muted); font-size: 12px; }
-.pdf-edit-text-list-filter input { min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: #fff; font: inherit; }
-.pdf-edit-text-list { display: grid; gap: 4px; max-height: 260px; overflow: auto; padding: 0 10px 10px; }
-.pdf-edit-text-list-item { overflow: hidden; min-height: 34px; padding: 6px 8px; border: 1px solid transparent; border-radius: 5px; background: #fff; color: var(--ink); cursor: pointer; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.pdf-edit-text-list-item:hover, .pdf-edit-text-list-item:focus-visible { border-color: #7866cf; outline: 1px solid #7866cf; }
-.pdf-edit-text-list-item.is-selected { border-color: #5343b8; background: #eeeaff; }
+.pdf-edit-original-formatting { margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); }
+.pdf-edit-original-formatting legend { padding: 0 5px; font-size: 13px; font-weight: 650; }
+.pdf-edit-original-formatting > label { display: flex; gap: 7px; align-items: center; font-size: 12px; }
+.pdf-edit-original-formatting dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 0; }
+.pdf-edit-original-formatting dl > div { min-width: 0; }
+.pdf-edit-original-formatting dt { color: var(--muted); font-size: 10px; }
+.pdf-edit-original-formatting dd { overflow-wrap: anywhere; margin: 2px 0 0; font-size: 12px; }
+.pdf-edit-history { display: flex; gap: 8px; margin: 8px 0; }
 .pdf-edit-replacement { position: absolute; z-index: 2; display: flex; align-items: center; overflow: hidden; padding: 0; background: #fff; line-height: 1; white-space: nowrap; cursor: text; }
 .pdf-edit-text-box { position: absolute; font-family: Arial, Helvetica, sans-serif; line-height: 1.25; }
 .pdf-edit-text-box:focus-within { z-index: 3; }

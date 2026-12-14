@@ -34,17 +34,18 @@ The workspace dashboard also reserves navigation for AI, Data, Developer, and Au
 
 ## Run the on-device tools only
 
-The document tools can run without the account backend:
+The document tools can run without the account backend. Install dependencies and start the allowlisted preview, which builds the React/TypeScript launcher and static assets first:
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci
+npm run preview
 ```
 
-Open `http://localhost:8000`. This is for local use only: Python's server exposes repository files. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. The allowlisted preview excludes repository metadata and account/API routes. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. Browser conversion libraries and OCR data are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. Camera and microphone access require browser permission and HTTPS or localhost.
+Open `http://127.0.0.1:8001`. The allowlisted preview excludes repository metadata and account/API routes. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. Browser conversion libraries and OCR data are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. Camera and microphone access require browser permission and HTTPS or localhost.
 
 ## Build for Cloudflare Workers
 
-Run `npm run deploy:cloudflare` to deploy the configured Workers Static Assets Worker. Wrangler first runs `npm run build` automatically using the `build.command` in `wrangler.jsonc`, which creates the `dist/` assets directory. The config targets the existing `kaistudio` Worker, routes `/api/ai/*` through `cloudflare-worker.mjs`, binds `dist/` as `ASSETS`, and enables the Workers AI binding as `AI`. The existing Cloudflare Workers Builds deploy command `npx wrangler deploy` can remain unchanged; Wrangler now builds `dist/` before deployment. Keep the existing custom domain attached to the `kaistudio` Worker. A static-only asset deployment without the Worker entrypoint returns 404 for AI routes. Accounts and server conversions still require a separately hosted API and worker.
+Run `npm run deploy:cloudflare` to deploy the configured Workers Static Assets Worker. Wrangler first runs `npm run build` automatically using the `build.command` in `wrangler.jsonc`, which type-checks the React source and creates the `dist/` assets directory, including the bundled launcher. The config targets the existing `kaistudio` Worker, routes `/api/ai/*` through `cloudflare-worker.mjs`, binds `dist/` as `ASSETS`, and enables the Workers AI binding as `AI`. The existing Cloudflare Workers Builds deploy command `npx wrangler deploy` can remain unchanged; Wrangler now builds `dist/` before deployment. Keep the existing custom domain attached to the `kaistudio` Worker. A static-only asset deployment without the Worker entrypoint returns 404 for AI routes. Accounts and server conversions still require a separately hosted API and worker.
 
 The homepage and tool guide carry the Google publisher meta tag. An inert HTML template holds the AdSense snippet pending site approval and consent setup. Verification uses the meta tag or seller file. The browser tools and exports have no active ad units. See the [Workers deployment and AdSense instructions](docs/18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
 

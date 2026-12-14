@@ -1,6 +1,7 @@
 // Files served by the local preview, the API's static routes and the Workers build.
 export const publicAssets = [
   "index.html",
+  "react-shell.js",
   "guide.html",
   "policies.html",
   "studio.html",

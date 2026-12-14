@@ -1,3 +1,11 @@
+FROM node:24-bookworm-slim AS frontend
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend ./frontend
+COPY vite.config.mjs tsconfig.json ./
+RUN npm run typecheck && npm run build:react
+
 FROM node:24-bookworm-slim AS api
 WORKDIR /app
 COPY package*.json ./
@@ -6,6 +14,7 @@ COPY backend ./backend
 COPY migrations ./migrations
 COPY icons ./icons
 COPY *.js *.mjs *.html *.css ads.txt ./
+COPY --from=frontend /app/dist/react-shell.js ./dist/react-shell.js
 USER node
 EXPOSE 8000
 CMD ["node", "server.mjs"]

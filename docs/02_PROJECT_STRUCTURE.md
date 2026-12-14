@@ -13,6 +13,8 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── compose.yaml
 ├── package.json
 ├── package-lock.json
+├── vite.config.mjs             # React/TypeScript shell bundle
+├── tsconfig.json               # Strict frontend type check
 ├── render.yaml
 ├── PDFCreaterUsingImages.iml
 ├── server.mjs                 # Express app/API route mounting
@@ -20,6 +22,10 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── studio.html                # Account workspace entry point
 ├── policies.html              # Privacy and terms
 ├── app.js                     # Browser tools orchestration
+├── frontend/
+│   ├── main.tsx                # React entrypoint for the tool launcher
+│   ├── ToolCards.tsx           # Typed tool-card component
+│   └── app-bridge.d.ts         # Legacy app navigation bridge types
 ├── font-manager.js            # Browser font catalog, local storage and export integration
 ├── font-manager-core.mjs      # Font metadata, signature and script-range helpers
 ├── google-font-catalog.mjs    # Bundled metadata for all 1,961 Google Font families
@@ -59,6 +65,7 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 │   ├── 001_identity.sql
 │   └── 002_processing.sql
 ├── ops/
+│   ├── build-static.mjs       # Allowlisted assets plus React bundle
 │   ├── local.sh               # Native PostgreSQL/API/worker operations
 │   ├── init-db.sh             # Fresh-cluster role setup
 │   ├── init-secrets.mjs       # Non-overwriting local secret initialization
@@ -76,6 +83,6 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 └── src/Main.java              # Separate Java image-folder-to-PDF CLI
 ```
 
-Documentation lives in `docs/`. There is no conventional `controllers/` or `services/` folder; route modules combine request handling and domain operations. No separate animation asset directory exists. The loader/chase requested in earlier product ideas is not implemented.
+Documentation lives in `docs/`. The React/TypeScript migration is incremental: the launcher is React-owned; existing document tools still use their browser JavaScript modules. There is no conventional `controllers/` or `services/` folder; route modules combine request handling and domain operations. No separate animation asset directory exists. The loader/chase requested in earlier product ideas is not implemented.
 
 Important boundaries: `server.mjs` controls static-file allowlisting and mounts backend modules; `backend/processing.mjs` enforces owner-scoped access; `backend/worker.mjs` runs untrusted document conversion out of process. `src/Main.java` is not wired into the Node/Compose application.

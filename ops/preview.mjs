@@ -5,7 +5,7 @@ import { extname, resolve } from "node:path";
 import { publicAssets } from "../public-assets.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const port = 8001;
+const port = Number(process.env.PORT ?? 8001);
 const publicFiles = new Set(publicAssets);
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],
@@ -38,7 +38,9 @@ const server = createServer((request, response) => {
     return;
   }
 
-  const filePath = resolve(root, relativePath);
+  const filePath = relativePath === "react-shell.js"
+    ? resolve(root, "dist/react-shell.js")
+    : resolve(root, relativePath);
   let size;
   try {
     const stats = statSync(filePath);

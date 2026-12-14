@@ -12,10 +12,15 @@ const pdfPreviewEditOriginal = document.querySelector("#pdf-preview-edit-origina
 const pdfPreviewEditReplacement = document.querySelector("#pdf-preview-edit-replacement");
 const pdfPreviewEditReplace = document.querySelector("#pdf-preview-edit-replace");
 const pdfPreviewEditClear = document.querySelector("#pdf-preview-edit-clear");
+const pdfPreviewPreserveFormatting = document.querySelector("#pdf-preview-preserve-formatting");
+const pdfPreviewOriginalFontFamily = document.querySelector("#pdf-preview-original-font-family");
+const pdfPreviewOriginalFontResource = document.querySelector("#pdf-preview-original-font-resource");
+const pdfPreviewOriginalFontSize = document.querySelector("#pdf-preview-original-font-size");
+const pdfPreviewOriginalFontStyle = document.querySelector("#pdf-preview-original-font-style");
+const pdfPreviewOriginalFontColor = document.querySelector("#pdf-preview-original-font-color");
+const pdfPreviewEditUndo = document.querySelector("#pdf-preview-edit-undo");
+const pdfPreviewEditRedo = document.querySelector("#pdf-preview-edit-redo");
 const pdfPreviewEditPages = document.querySelector("#pdf-preview-edit-pages");
-const pdfPreviewTextListSearch = document.querySelector("#pdf-preview-text-list-search");
-const pdfPreviewTextList = document.querySelector("#pdf-preview-text-list");
-const pdfPreviewTextListSummary = document.querySelector("#pdf-preview-text-list-summary");
 const pdfPreviewEditName = document.querySelector("#pdf-preview-edit-name");
 const pdfPreviewEditExport = document.querySelector("#pdf-preview-edit-export");
 const pdfPreviewEditStatus = document.querySelector("#pdf-preview-edit-status");
@@ -27,9 +32,10 @@ let pdfPreviewSession;
 pdfPreviewEditAdd.addEventListener("click", addPdfPreviewAnnotation);
 pdfPreviewEditText.addEventListener("input", updatePdfPreviewEditControls);
 pdfPreviewEditReplacement.addEventListener("input", updatePdfPreviewEditControls);
-pdfPreviewTextListSearch.addEventListener("input", filterPdfPreviewTextList);
 pdfPreviewEditReplace.addEventListener("click", applyPdfPreviewReplacement);
 pdfPreviewEditClear.addEventListener("click", clearPdfPreviewSelection);
+pdfPreviewEditUndo.addEventListener("click", () => restorePdfPreviewHistory(-1));
+pdfPreviewEditRedo.addEventListener("click", () => restorePdfPreviewHistory(1));
 pdfPreviewEditPage.addEventListener("change", () => {
   if (pdfPreviewSession?.source) {
     clearPdfPreviewSelection();
@@ -56,7 +62,9 @@ async function loadPdfForPreviewEditing(file) {
       formEdits: new Map(),
       sourceFonts: new Map(),
       sourceFontFaces: new Set(),
-      fontWarnings: new Set()
+      fontWarnings: new Set(),
+      history: [],
+      historyIndex: -1
     }
     : undefined;
   const session = pdfPreviewSession;
@@ -64,12 +72,13 @@ async function loadPdfForPreviewEditing(file) {
   releasePdfSourceFontFaces(previous);
   previous?.loadingTask?.destroy().catch(() => {});
   pdfPreviewEditPages.replaceChildren();
-  renderPdfPreviewTextList({ textItems: [] });
   pdfPreviewEditPage.replaceChildren(new Option(file ? "Loading pages…" : "Choose PDF first", ""));
   pdfPreviewEditPage.disabled = true;
   pdfPreviewEditText.value = "";
   pdfPreviewEditOriginal.value = "";
   pdfPreviewEditReplacement.value = "";
+  pdfPreviewEditReplacement.disabled = true;
+  resetPdfPreviewFontProperties();
   pdfPreviewEditName.value = file ? safePdfOutputName(file.name, "edited-document") : "edited-document";
   pdfPreviewEditInfo.textContent = file ? formatPdfToolBytes(file.size) : "";
   setPdfPreviewStatus(file ? "Opening your PDF…" : "");
@@ -93,6 +102,7 @@ async function loadPdfForPreviewEditing(file) {
     pdfPreviewEditPage.disabled = false;
     pdfPreviewEditInfo.textContent =
       `${pageCount} page${pageCount === 1 ? "" : "s"} · ${formatPdfToolBytes(file.size)}`;
+    recordPdfPreviewHistory(session, true);
     await renderPdfEditPage(session, 1);
   } catch (error) {
     if (pdfPreviewSession !== session) return;
@@ -111,7 +121,6 @@ async function renderPdfEditPage(session, pageNumber) {
   session.preview = preview;
   const isCurrent = () => pdfPreviewSession === session && session.preview === preview;
   pdfPreviewEditPages.replaceChildren();
-  renderPdfPreviewTextList(preview);
   setPdfPreviewStatus(`Rendering page ${pageNumber} of ${session.source.numPages}…`);
   updatePdfPreviewEditControls();
 
@@ -159,7 +168,6 @@ async function renderPdfEditPage(session, pageNumber) {
     for (const annotation of session.annotations) {
       if (annotation.pageNumber === pageNumber) renderPdfPreviewAnnotation(session, preview, annotation);
     }
-    renderPdfPreviewTextList(preview);
     const warnings = [...(session.fontWarnings ?? [])];
     const selectableCount = preview.textItems?.length ?? 0;
     const noTextNotice = selectableCount === 0
@@ -185,7 +193,6 @@ async function renderPdfEditPage(session, pageNumber) {
 async function renderPdfPreviewTextTargets(session, preview, textContent) {
   const { viewport, overlay, pageNumber } = preview;
   preview.textItems = [];
-  if (viewport.rotation !== 0) return;
   const fontIds = [...new Set(textContent.items
     .filter((item) => typeof item.str === "string" && item.str.trim())
     .map((item) => item.fontName))];
@@ -197,9 +204,9 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
   for (const [index, item] of textContent.items.entries()) {
     if (typeof item.str !== "string" || !item.str.trim() || !item.width || !item.height) continue;
     const [a, b, c, d, x, y] = item.transform;
-    if (Math.abs(Math.atan2(b, a)) > 0.02 || d <= 0 || textContent.styles[item.fontName]?.vertical) continue;
-    const origin = viewport.convertToViewportPoint(x, y);
-    const baselineEnd = viewport.convertToViewportPoint(x + item.width, y);
+    const baselineLength = Math.hypot(a, b);
+    const verticalLength = Math.hypot(c, d);
+    if (!baselineLength || !verticalLength || textContent.styles[item.fontName]?.vertical) continue;
     const fontSize = Math.hypot(c, d);
     const style = textContent.styles[item.fontName] ?? {};
     const sourceAppearance = sourceFonts.get(item.fontName);
@@ -208,16 +215,25 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
     const sourceFontStyle = `${sourceFontName} ${item.fontName} ${style.fontFamily ?? ""}`;
     const ascent = Number.isFinite(style.ascent) ? style.ascent : 0.8;
     const descent = Number.isFinite(style.descent) ? Math.abs(style.descent) : 0.2;
-    const top = viewport.convertToViewportPoint(x, y + fontSize * ascent);
-    const bottom = viewport.convertToViewportPoint(x, y - fontSize * descent);
-    const width = Math.hypot(baselineEnd[0] - origin[0], baselineEnd[1] - origin[1]);
-    const height = Math.hypot(bottom[0] - top[0], bottom[1] - top[1]);
-    if (width <= 0 || fontSize <= 0) continue;
-    const left = Math.max(0, Math.min(origin[0], baselineEnd[0]));
-    const targetTop = Math.max(0, Math.min(top[1], bottom[1]));
-    const right = Math.min(viewport.width, Math.max(origin[0], baselineEnd[0]));
-    const targetBottom = Math.min(viewport.height, Math.max(top[1], bottom[1]));
-    if (right <= left || targetBottom <= targetTop) continue;
+    const baselineX = a / baselineLength * item.width;
+    const baselineY = b / baselineLength * item.width;
+    const ascentX = c / verticalLength * fontSize * ascent;
+    const ascentY = d / verticalLength * fontSize * ascent;
+    const descentX = c / verticalLength * fontSize * descent;
+    const descentY = d / verticalLength * fontSize * descent;
+    const corners = [
+      viewport.convertToViewportPoint(x + ascentX, y + ascentY),
+      viewport.convertToViewportPoint(x + baselineX + ascentX, y + baselineY + ascentY),
+      viewport.convertToViewportPoint(x + baselineX - descentX, y + baselineY - descentY),
+      viewport.convertToViewportPoint(x - descentX, y - descentY)
+    ];
+    const left = Math.max(0, Math.min(...corners.map(([pointX]) => pointX)));
+    const targetTop = Math.max(0, Math.min(...corners.map(([, pointY]) => pointY)));
+    const right = Math.min(viewport.width, Math.max(...corners.map(([pointX]) => pointX)));
+    const targetBottom = Math.min(viewport.height, Math.max(...corners.map(([, pointY]) => pointY)));
+    const width = right - left;
+    const height = targetBottom - targetTop;
+    if (width <= 0 || height <= 0 || fontSize <= 0) continue;
     const textId = `${pageNumber}:${index}`;
     const textItem = {
       id: textId,
@@ -230,6 +246,9 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
       pdfX: x,
       pdfY: y,
       pdfWidth: item.width,
+      textTransform: [...item.transform],
+      fontResourceId: item.fontName,
+      postScriptFontName: sourceFontName,
       pdfFontSize: fontSize,
       ascent,
       descent,
@@ -252,14 +271,17 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
     target.type = "button";
     target.className = "pdf-edit-text-target";
     target.dataset.textId = textId;
-    const hitLeft = Math.max(0, left - 3);
-    const hitTop = Math.max(0, targetTop - 4);
-    const hitRight = Math.min(viewport.width, right + 3);
-    const hitBottom = Math.min(viewport.height, targetBottom + 4);
+    const hitLeft = Math.max(0, left - 2);
+    const hitTop = Math.max(0, targetTop - 2);
+    const hitRight = Math.min(viewport.width, right + 2);
+    const hitBottom = Math.min(viewport.height, targetBottom + 2);
     target.style.left = `${hitLeft / viewport.width * 100}%`;
     target.style.top = `${hitTop / viewport.height * 100}%`;
     target.style.width = `${(hitRight - hitLeft) / viewport.width * 100}%`;
     target.style.height = `${(hitBottom - hitTop) / viewport.height * 100}%`;
+    target.style.clipPath = `polygon(${corners.map(([pointX, pointY]) =>
+      `${(pointX - hitLeft) / (hitRight - hitLeft) * 100}% ${(pointY - hitTop) / (hitBottom - hitTop) * 100}%`
+    ).join(", ")})`;
     target.setAttribute("aria-label", `Select PDF text: ${item.str.slice(0, 100)}`);
     target.title = "Select this text to replace it";
     const replacement = session.replacements.find((entry) => entry.id === textId);
@@ -269,33 +291,6 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
       ...textItem
     }));
     overlay.append(target);
-  }
-}
-
-function renderPdfPreviewTextList(preview) {
-  const textItems = preview.textItems ?? [];
-  pdfPreviewTextList.closest("details").open = true;
-  pdfPreviewTextListSearch.value = "";
-  pdfPreviewTextList.replaceChildren();
-  pdfPreviewTextListSummary.textContent =
-    `Select text from this page (${textItems.length} item${textItems.length === 1 ? "" : "s"})`;
-  for (const item of textItems) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "pdf-edit-text-list-item";
-    button.dataset.textId = item.id;
-    button.textContent = item.originalText.replace(/\s+/g, " ").trim().slice(0, 180);
-    button.title = "Load this line into the editor";
-    if (pdfPreviewSession?.selectedText?.id === item.id) button.classList.add("is-selected");
-    button.addEventListener("click", () => selectPdfPreviewText({ ...item }));
-    pdfPreviewTextList.append(button);
-  }
-}
-
-function filterPdfPreviewTextList() {
-  const query = pdfPreviewTextListSearch.value.trim().toLocaleLowerCase();
-  for (const button of pdfPreviewTextList.querySelectorAll(".pdf-edit-text-list-item")) {
-    button.hidden = query && !button.textContent.toLocaleLowerCase().includes(query);
   }
 }
 
@@ -385,19 +380,24 @@ function selectPdfPreviewText(item) {
   if (!session) return;
   pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target.is-selected")
     .forEach((target) => target.classList.remove("is-selected"));
-  pdfPreviewTextList.querySelectorAll(".pdf-edit-text-list-item.is-selected")
-    .forEach((target) => target.classList.remove("is-selected"));
   session.selectedText = item;
   KaiFontManager.setSourceFont(
     pdfPreviewFontManager, item.sourceFontName, item.catalogFontFamily, item.fontWeight, item.fontStyle
   );
   Array.from(pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target"))
     .find((target) => target.dataset.textId === item.id)?.classList.add("is-selected");
-  Array.from(pdfPreviewTextList.querySelectorAll(".pdf-edit-text-list-item"))
-    .find((target) => target.dataset.textId === item.id)?.classList.add("is-selected");
   const replacement = session.replacements.find((entry) => entry.id === item.id);
   pdfPreviewEditOriginal.value = item.originalText;
   pdfPreviewEditReplacement.value = replacement?.text ?? item.originalText;
+  pdfPreviewEditReplacement.disabled = false;
+  pdfPreviewOriginalFontFamily.textContent = item.postScriptFontName || item.sourceFontName || "Unavailable";
+  pdfPreviewOriginalFontResource.textContent = item.fontResourceId || "Unavailable";
+  pdfPreviewOriginalFontSize.textContent = `${(item.pdfFontSize / item.userUnit).toFixed(2)} pt`;
+  pdfPreviewOriginalFontStyle.textContent = [
+    item.fontWeight === "bold" ? "Bold" : "Regular",
+    item.fontStyle === "italic" ? "Italic" : "Upright"
+  ].join(", ");
+  pdfPreviewOriginalFontColor.textContent = "Unavailable from PDF.js text extraction";
   pdfPreviewEditSize.value = String(replacement?.size
     ?? Math.max(4, Math.min(72, Math.round(item.pdfFontSize / item.userUnit))));
   if (replacement) {
@@ -425,12 +425,25 @@ async function applyPdfPreviewReplacement() {
     overlay.querySelector(`[data-replacement-id="${selected.id}"]`)?.remove();
     overlay.querySelector(`[data-text-id="${selected.id}"]`)?.classList.remove("is-replaced");
     updatePdfPreviewEditControls();
+    recordPdfPreviewHistory(session);
     setPdfPreviewStatus("Original text restored.");
     return;
   }
+  const [transformA, transformB] = selected.textTransform ?? [];
+  if (Number.isFinite(transformA) && Number.isFinite(transformB)
+      && Math.abs(Math.atan2(transformB, transformA)) > 0.02) {
+    setPdfPreviewStatus("This rotated text can be selected, but the current visual-overlay exporter cannot preserve its orientation. No edit was applied.", "warning");
+    return;
+  }
   const fontSettings = KaiFontManager.getSettings(pdfPreviewFontManager);
-  const familyChanged = fontSettings.modified.includes("family");
-  const styleChanged = fontSettings.modified.some((name) => ["weight", "bold", "italic"].includes(name));
+  const preserveFormatting = pdfPreviewPreserveFormatting.checked;
+  const familyChanged = !preserveFormatting && fontSettings.modified.includes("family");
+  const styleChanged = !preserveFormatting
+    && fontSettings.modified.some((name) => ["weight", "bold", "italic"].includes(name));
+  if (!preserveFormatting && !familyChanged && !styleChanged) {
+    setPdfPreviewStatus("Choose a font family in Font Manager, or enable Preserve Original Formatting.", "warning");
+    return;
+  }
   try {
     if (familyChanged || styleChanged) {
       await KaiFontManager.loadFontForText(fontSettings, text);
@@ -441,15 +454,18 @@ async function applyPdfPreviewReplacement() {
   }
   if (pdfPreviewSession !== session || session.selectedText !== selected || pdfPreviewEditReplacement.value !== text
       || session.replacements.find((entry) => entry.id === selected.id) !== previous) return;
-  const formattingChanged = fontSettings.modified.some((name) =>
+  const formattingChanged = !preserveFormatting && fontSettings.modified.some((name) =>
     ["underline", "strike", "superscript", "subscript"].includes(name));
   const replacement = {
     ...selected,
     ...previous,
     text,
-    size: fontSettings.modified.includes("size") ? fontSettings.size : Number(pdfPreviewEditSize.value),
-    color: fontSettings.modified.includes("color") ? fontSettings.color : pdfPreviewEditColor.value,
-    letterSpacing: fontSettings.modified.includes("letterSpacing") ? fontSettings.letterSpacing : previous?.letterSpacing ?? 0,
+    size: preserveFormatting ? pdfFontSize(selected)
+      : fontSettings.modified.includes("size") ? fontSettings.size : Number(pdfPreviewEditSize.value),
+    color: preserveFormatting ? pdfPreviewEditColor.value
+      : fontSettings.modified.includes("color") ? fontSettings.color : pdfPreviewEditColor.value,
+    letterSpacing: preserveFormatting ? 0
+      : fontSettings.modified.includes("letterSpacing") ? fontSettings.letterSpacing : previous?.letterSpacing ?? 0,
     align: pdfPreviewEditAlign.value,
     ...(familyChanged || styleChanged ? {
       fontSettings,
@@ -467,8 +483,27 @@ async function applyPdfPreviewReplacement() {
       subscript: fontSettings.subscript
     } : {})
   };
+  if (preserveFormatting) {
+    delete replacement.fontSettings;
+    Object.assign(replacement, {
+      fontName: selected.fontName,
+      fontFamily: selected.fontFamily,
+      fontWeight: selected.fontWeight,
+      fontStyle: selected.fontStyle,
+      underline: false,
+      strike: false,
+      superscript: false,
+      subscript: false,
+      align: "left"
+    });
+  }
+  if (!pdfPreviewReplacementFits(replacement)) {
+    setPdfPreviewStatus("Replacement text is wider than the selected line at its original font size. Shorten it or explicitly choose a smaller size/font before applying.", "warning");
+    return;
+  }
   if (existing < 0) session.replacements.push(replacement);
   else session.replacements[existing] = replacement;
+  recordPdfPreviewHistory(session);
   if (session.preview?.pageNumber === selected.pageNumber) {
     const old = Array.from(session.preview.overlay.querySelectorAll(".pdf-edit-replacement"))
       .find((element) => element.dataset.replacementId === selected.id);
@@ -479,7 +514,7 @@ async function applyPdfPreviewReplacement() {
     target?.classList.add("is-replaced", "is-selected");
   }
   updatePdfPreviewEditControls();
-  setPdfPreviewStatus("Text replaced in the preview. The original PDF content remains underneath.", "warning");
+  setPdfPreviewStatus("Preview updated. This is a visual overlay: original text remains underneath, and the original text colour is unavailable here; set Replacement text color if needed.", "warning");
 }
 
 function clearPdfPreviewSelection() {
@@ -488,10 +523,19 @@ function clearPdfPreviewSelection() {
   KaiFontManager.setSourceFont(pdfPreviewFontManager, "");
   pdfPreviewEditOriginal.value = "";
   pdfPreviewEditReplacement.value = "";
+  pdfPreviewEditReplacement.disabled = true;
+  resetPdfPreviewFontProperties();
   pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target").forEach((target) => target.classList.remove("is-selected"));
-  pdfPreviewTextList.querySelector(".is-selected")?.classList.remove("is-selected");
   updatePdfPreviewEditControls();
   setPdfPreviewStatus("Text selection cleared.");
+}
+
+function resetPdfPreviewFontProperties() {
+  pdfPreviewOriginalFontFamily.textContent = "Select text to inspect";
+  pdfPreviewOriginalFontResource.textContent = "—";
+  pdfPreviewOriginalFontSize.textContent = "—";
+  pdfPreviewOriginalFontStyle.textContent = "—";
+  pdfPreviewOriginalFontColor.textContent = "Unavailable";
 }
 
 function renderPdfPreviewReplacement(preview, replacement) {
@@ -529,10 +573,18 @@ function renderPdfPreviewReplacement(preview, replacement) {
   });
   patch.textContent = replacement.text;
   preview.overlay.append(patch);
-  const computedSize = Number.parseFloat(getComputedStyle(patch).fontSize);
-  if (patch.scrollWidth > patch.clientWidth && patch.clientWidth > 0) {
-    patch.style.fontSize = `${computedSize * patch.clientWidth / patch.scrollWidth}px`;
-  }
+}
+
+function pdfPreviewReplacementFits(replacement) {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) return false;
+  const size = Math.min(replacement.size, pdfFontSize(replacement)) * replacement.userUnit;
+  context.font = `${replacement.fontStyle} ${replacement.fontWeight} ${size}px ${replacement.fontFamily}`;
+  const glyphWidth = context.measureText(replacement.text).width;
+  const spacingWidth = Math.max(0, [...replacement.text].length - 1) * (replacement.letterSpacing ?? 0);
+  const padding = Math.min(1, replacement.height * 0.04);
+  return glyphWidth + spacingWidth <= Math.max(1, replacement.width - padding * 2);
 }
 
 function renderPdfPreviewFormFields(session, preview, fields) {
@@ -567,6 +619,7 @@ function renderPdfPreviewFormFields(session, preview, fields) {
       for (const other of matchingInputs) {
         if (other !== input) other.value = input.value;
       }
+      recordPdfPreviewHistory(session);
       updatePdfPreviewEditControls();
     });
     overlay.append(input);
@@ -613,6 +666,7 @@ async function addPdfPreviewAnnotation() {
     y: 0.1 + (samePageCount % 9) * 0.07
   };
   session.annotations.push(annotation);
+  recordPdfPreviewHistory(session);
   const editor = renderPdfPreviewAnnotation(session, preview, annotation);
   pdfPreviewEditText.value = "";
   setPdfPreviewStatus("Text added. Edit it on the page or drag its Move button.");
@@ -664,11 +718,13 @@ function renderPdfPreviewAnnotation(session, preview, annotation) {
     }
     annotation.text = editor.innerText;
     movePdfPreviewAnnotation(box, annotation, annotation.x, annotation.y);
+    recordPdfPreviewHistory(session);
     updatePdfPreviewEditControls();
   });
   remove.addEventListener("click", () => {
     session.annotations = session.annotations.filter((item) => item !== annotation);
     box.remove();
+    recordPdfPreviewHistory(session);
     pdfPreviewEditText.focus();
     updatePdfPreviewEditControls();
     setPdfPreviewStatus("Text removed from the preview.");
@@ -681,6 +737,7 @@ function renderPdfPreviewAnnotation(session, preview, annotation) {
     event.preventDefault();
     const step = event.shiftKey ? 0.03 : 0.005;
     movePdfPreviewAnnotation(box, annotation, annotation.x + direction[0] * step, annotation.y + direction[1] * step);
+    recordPdfPreviewHistory(session);
   });
   controls.append(handle, remove);
   box.append(editor, controls);
@@ -714,8 +771,21 @@ function startPdfAnnotationDrag(event, annotation, box, overlay) {
         y + (moveEvent.clientY - clientY) / height);
     }
   };
-  handle.addEventListener("pointermove", move);
-  handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
+  let moved = false;
+  let finished = false;
+  const trackMove = (moveEvent) => {
+    if (moveEvent.pointerId === pointerId) moved = true;
+    move(moveEvent);
+  };
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    handle.removeEventListener("pointermove", trackMove);
+    if (moved) recordPdfPreviewHistory(pdfPreviewSession);
+  };
+  handle.addEventListener("pointermove", trackMove);
+  handle.addEventListener("pointerup", finish, { once: true });
+  handle.addEventListener("lostpointercapture", finish, { once: true });
 }
 
 function updatePdfPreviewEditControls() {
@@ -728,6 +798,47 @@ function updatePdfPreviewEditControls() {
   pdfPreviewEditExport.disabled = !session?.source || session.exporting
     || !(session.formEdits.size || session.annotations.some(({ text }) => text.trim())
       || session.replacements.some(({ text, originalText }) => text !== originalText));
+  pdfPreviewEditUndo.disabled = !session || session.historyIndex <= 0;
+  pdfPreviewEditRedo.disabled = !session || session.historyIndex >= session.history.length - 1;
+}
+
+function recordPdfPreviewHistory(session, baseline = false) {
+  if (!session) return;
+  const snapshot = {
+    annotations: session.annotations.map((annotation) => ({ ...annotation })),
+    replacements: session.replacements.map((replacement) => ({ ...replacement })),
+    formEdits: new Map(session.formEdits)
+  };
+  if (baseline || session.historyIndex < 0) {
+    session.history = [snapshot];
+    session.historyIndex = 0;
+  } else {
+    session.history.splice(session.historyIndex + 1);
+    session.history.push(snapshot);
+    if (session.history.length > 100) session.history.shift();
+    session.historyIndex = session.history.length - 1;
+  }
+  updatePdfPreviewEditControls();
+}
+
+async function restorePdfPreviewHistory(direction) {
+  const session = pdfPreviewSession;
+  const nextIndex = (session?.historyIndex ?? -1) + direction;
+  if (!session || nextIndex < 0 || nextIndex >= session.history.length) return;
+  const pageNumber = session.preview?.pageNumber;
+  const selectedId = session.selectedText?.id;
+  const snapshot = session.history[nextIndex];
+  session.historyIndex = nextIndex;
+  session.annotations = snapshot.annotations.map((annotation) => ({ ...annotation }));
+  session.replacements = snapshot.replacements.map((replacement) => ({ ...replacement }));
+  session.formEdits = new Map(snapshot.formEdits);
+  if (pageNumber) {
+    await renderPdfEditPage(session, pageNumber);
+    const selected = session.preview?.textItems?.find((item) => item.id === selectedId);
+    if (selected) selectPdfPreviewText({ ...selected });
+  }
+  updatePdfPreviewEditControls();
+  setPdfPreviewStatus(direction < 0 ? "Undid the last PDF edit." : "Redid the PDF edit.");
 }
 
 async function exportEditedPdfPreview() {
@@ -739,7 +850,6 @@ async function exportEditedPdfPreview() {
   const formEdits = new Map(session.formEdits);
   const filename = `${safePdfOutputName(pdfPreviewEditName.value, "edited-document")}.pdf`;
   session.exporting = true;
-  let usedFallbackFont = false;
   updatePdfPreviewEditControls();
   setPdfPreviewStatus("Saving preview edits…");
   try {
@@ -753,19 +863,20 @@ async function exportEditedPdfPreview() {
     if (annotations.length || replacements.length) {
       const pages = output.getPages();
       for (const replacement of replacements) {
-        let font = replacement.fontSettings
-          ? await KaiFontManager.preparePdfFont(output, replacement.fontSettings, replacement.text)
-          : replacement.sourceFontBytes
-            ? await KaiFontManager.preparePdfFontFromBytes(output, replacement.sourceFontBytes, replacement.text)
-            : await output.embedFont(getPdfReplacementFont(StandardFonts, replacement));
+        let font;
+        if (replacement.fontSettings) {
+          font = await KaiFontManager.preparePdfFont(output, replacement.fontSettings, replacement.text);
+        } else if (replacement.sourceFontBytes) {
+          font = await KaiFontManager.preparePdfFontFromBytes(output, replacement.sourceFontBytes, replacement.text);
+        } else {
+          const exactStandardFont = getPdfOriginalStandardFont(StandardFonts, replacement);
+          if (!exactStandardFont) {
+            throw new Error(`The original font "${replacement.postScriptFontName || replacement.sourceFontName}" is not available for embedding. Choose an authorized matching font in Font Manager and apply the edit again.`);
+          }
+          font = await output.embedFont(exactStandardFont);
+        }
         if (!pdfFontCoversText(font, replacement.text)) {
-          if (replacement.sourceFontBytes && !replacement.fontSettings) {
-            font = await output.embedFont(getPdfReplacementFont(StandardFonts, replacement));
-            usedFallbackFont = true;
-          }
-          if (!pdfFontCoversText(font, replacement.text)) {
-            throw new Error(`Choose a font containing all replacement characters on page ${replacement.pageNumber}, then apply the edit again.`);
-          }
+          throw new Error(`The original embedded font does not contain every replacement character on page ${replacement.pageNumber}. Choose a matching full font or an alternative in Font Manager, then apply the edit again.`);
         }
         drawPdfPreviewReplacement(replacement, pages[replacement.pageNumber - 1], font, rgb);
       }
@@ -780,8 +891,7 @@ async function exportEditedPdfPreview() {
     const blob = new Blob([await output.save({ updateFieldAppearances: false })], { type: "application/pdf" });
     if (pdfPreviewSession !== session) return;
     downloadPdfToolBlob(blob, filename);
-    const fontNotice = usedFallbackFont ? " A standard PDF font supplied missing characters." : "";
-    setPdfPreviewStatus(`Downloaded ${filename}.${fontNotice}`, "success");
+    setPdfPreviewStatus(`Downloaded ${filename}. Replaced text is a visual overlay; the original PDF text remains underneath.`, "success");
   } catch (error) {
     if (pdfPreviewSession === session) {
       setPdfPreviewStatus(`Could not export the edited PDF. ${pdfToolErrorMessage(error)}`, "warning");
@@ -797,20 +907,27 @@ function pdfFontCoversText(font, text) {
   return Array.from(text).every((letter) => characters.has(letter.codePointAt(0)));
 }
 
-function getPdfReplacementFont(standardFonts, replacement) {
-  const family = /times|cambria|georgia|palatino/i.test(replacement.fontName)
-    ? "TimesRoman"
-    : /courier|consolas|mono/i.test(`${replacement.fontName} ${replacement.fontFamily}`)
-      ? "Courier"
-      : "Helvetica";
-  const style = `${replacement.fontName} ${replacement.fontFamily}`;
-  const weight = replacement.fontWeight === true || replacement.fontWeight === "bold"
-    || /bold|black|demi|semibold/i.test(style) ? "Bold" : "";
-  const slant = replacement.fontStyle === true || replacement.fontStyle === "italic"
-    || /italic|oblique/i.test(style) ? family === "TimesRoman" ? "Italic" : "Oblique" : "";
-  const suffix = weight && slant ? `${weight}${slant}` : weight || slant;
-  const fontName = `${family}${suffix}`;
-  return standardFonts[fontName] ?? standardFonts.Helvetica;
+function getPdfOriginalStandardFont(standardFonts, replacement) {
+  const postScriptName = String(replacement.postScriptFontName ?? "")
+    .replace(/^[A-Z]{6}\+/, "");
+  const standardFontNames = {
+    Courier: "Courier",
+    "Courier-Bold": "CourierBold",
+    "Courier-Oblique": "CourierOblique",
+    "Courier-BoldOblique": "CourierBoldOblique",
+    Helvetica: "Helvetica",
+    "Helvetica-Bold": "HelveticaBold",
+    "Helvetica-Oblique": "HelveticaOblique",
+    "Helvetica-BoldOblique": "HelveticaBoldOblique",
+    "Times-Roman": "TimesRoman",
+    "Times-Bold": "TimesRomanBold",
+    "Times-Italic": "TimesRomanItalic",
+    "Times-BoldItalic": "TimesRomanBoldItalic",
+    Symbol: "Symbol",
+    ZapfDingbats: "ZapfDingbats"
+  };
+  const key = standardFontNames[postScriptName];
+  return key ? standardFonts[key] : undefined;
 }
 
 function drawPdfPreviewReplacement(replacement, page, font, rgb) {
@@ -830,26 +947,23 @@ function drawPdfPreviewReplacement(replacement, page, font, rgb) {
     color: rgb(1, 1, 1)
   });
   if (!text) return;
-  let fontSize = Math.min(size, pdfFontSize(replacement));
+  const fontSize = Math.min(size, pdfFontSize(replacement));
   const scriptScale = replacement.superscript || replacement.subscript ? 0.65 : 1;
-  fontSize *= scriptScale;
+  const renderedSize = fontSize * scriptScale;
   const maxWidth = Math.max(1, width - padding * 2);
   const spacingWidth = Math.max(0, [...text].length - 1) * characterSpacing;
-  const glyphWidth = font.widthOfTextAtSize(text, fontSize);
-  if (glyphWidth + spacingWidth > maxWidth && glyphWidth > 0) {
-    fontSize *= (maxWidth - spacingWidth) / glyphWidth;
-  }
-  if (fontSize < 4 || spacingWidth > maxWidth) {
-    throw new Error("Replacement text is too long for the selected space. Use shorter text or add a separate text box.");
+  const glyphWidth = font.widthOfTextAtSize(text, renderedSize);
+  if (glyphWidth + spacingWidth > maxWidth) {
+    throw new Error("Replacement text does not fit at the selected font size. Use shorter text, explicitly reduce the font size, or cancel the replacement.");
   }
   const channels = color.slice(1).match(/../g).map((hex) => Number.parseInt(hex, 16) / 255);
-  const textWidth = font.widthOfTextAtSize(text, fontSize) + spacingWidth;
+  const textWidth = glyphWidth + spacingWidth;
   const offset = align === "center" ? (width - textWidth) / 2 : align === "right" ? width - textWidth : 0;
-  const baseline = pdfY + (replacement.superscript ? fontSize * 0.38 : replacement.subscript ? -fontSize * 0.2 : 0);
+  const baseline = pdfY + (replacement.superscript ? renderedSize * 0.38 : replacement.subscript ? -renderedSize * 0.2 : 0);
   page.drawText(text, {
     x: x + Math.max(0, offset),
     y: baseline,
-    size: fontSize,
+    size: renderedSize,
     font,
     characterSpacing,
     color: rgb(...channels)
@@ -857,9 +971,9 @@ function drawPdfPreviewReplacement(replacement, page, font, rgb) {
   if (replacement.underline || replacement.strike) {
     page.drawRectangle({
       x: x + Math.max(0, offset),
-      y: baseline + (replacement.underline ? -fontSize * 0.1 : fontSize * 0.3),
+      y: baseline + (replacement.underline ? -renderedSize * 0.1 : renderedSize * 0.3),
       width: textWidth,
-      height: Math.max(0.35, fontSize / 20),
+      height: Math.max(0.35, renderedSize / 20),
       color: rgb(...channels)
     });
   }

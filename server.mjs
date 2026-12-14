@@ -87,6 +87,9 @@ export function createApp({ deliverCode } = {}) {
       memoryUsedBytes:os.totalmem()-os.freemem(),memoryTotalBytes:os.totalmem(),healthy:await ready()});
   }));
   app.use('/api', (_req,res) => res.status(404).json({message:'API route was not found.'}));
+  app.get('/react-shell.js', (_req,res,next) => {
+    res.sendFile(path.join(root,'dist','react-shell.js'), error => { if (error) next(error); });
+  });
   app.use((req,res,next) => browserFiles.has(req.path) ? next() : res.status(404).end());
   app.use(express.static(root,{dotfiles:'deny',index:'index.html',extensions:false,redirect:false}));
   app.use((_req,res) => res.status(404).end());

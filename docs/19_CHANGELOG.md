@@ -1,5 +1,21 @@
 # 19 — Documentation changelog
 
+## 2026-12-14 — Begin React and TypeScript frontend migration
+
+- Replace the static homepage tool cards with a typed React component bundled by Vite.
+- Keep existing tool workflows, Express API, Python worker and their current navigation behavior through a small app bridge; the remaining browser modules are not yet migrated.
+- Include the bundle in the allowlisted preview, static Cloudflare build, API static route, Docker image and offline shell.
+- Add strict type-checking and a browser test for React-to-existing-workspace navigation.
+
+## 2026-12-14 — Improve PDF text selection and editing safeguards
+
+- Remove detected-text item counts and calculate clipped hit regions from PDF text transforms, including rotated text and rotated pages.
+- Show detected source font metadata, default to preserving detected font/size/style, and add undo/redo history for annotations, form edits and text replacements.
+- Stop silently substituting fonts or shrinking long replacements. Require a matching embedded/source font or explicit font choice, and report missing glyphs and unavailable font data.
+- Clarify that current PDF-lib replacement remains a visual overlay and cannot erase arbitrary source text; refresh editor, stylesheet and offline cache versions.
+- Remove the separate page text list and expose the searchable 1,961-family Google Fonts catalog directly in the PDF editor's open Font Manager.
+- Add browser coverage for hover/click selection, rotation, missing glyphs, rejected long replacements, undo/redo and multi-page edits.
+
 ## 2026-12-14 — Fix PDF replacement exports and resume import caching
 
 - Check that the export font contains the replacement characters. Use a compatible standard PDF font when an embedded font subset lacks a character, or identify the page that needs a different font.

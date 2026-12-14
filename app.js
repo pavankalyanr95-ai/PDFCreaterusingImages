@@ -37,7 +37,6 @@ const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
 const toolHome = document.querySelector("#tool-home");
 const toolTabsNav = document.querySelector(".tool-tabs");
 const allToolsOpenButton = document.querySelector("#all-tools-open");
-const allToolsCards = Array.from(document.querySelectorAll("[data-open-tool]"));
 const wordInput = document.querySelector("#word-input");
 const wordFileName = document.querySelector("#word-file-name");
 const wordConvertButton = document.querySelector("#word-convert-button");
@@ -101,14 +100,6 @@ toolTabs.forEach((tab, index) => {
   });
 });
 allToolsOpenButton.addEventListener("click", showToolHome);
-allToolsCards.forEach((card) => {
-  card.addEventListener("click", () => {
-    const tab = toolTabs.find((item) => item.id === card.dataset.openTool);
-    if (!tab) throw new Error(`Unknown tool selection: ${card.dataset.openTool}`);
-    selectTool(tab);
-    tab.focus();
-  });
-});
 chooseButton.addEventListener("click", openImagePicker);
 addMoreButton.addEventListener("click", openImagePicker);
 imageWordButton.addEventListener("click", createWordFromImages);
@@ -735,6 +726,15 @@ function showToolHome() {
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+window.KaiApp = Object.freeze({
+  openTool(tabId) {
+    const tab = toolTabs.find((item) => item.id === tabId);
+    if (!tab) throw new Error(`Unknown tool selection: ${tabId}`);
+    selectTool(tab);
+    tab.focus();
+  }
+});
 
 async function loadDocumentLibrary(globalName) {
   if (window[globalName]) return window[globalName];

@@ -18,7 +18,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
     <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=48">
+    <link rel="stylesheet" href="styles.css?v=50">
     <link rel="stylesheet" href="styles.css?v=41">
     <script src="theme.js"></script>
     <script type="module" src="font-manager.js"></script>
@@ -28,7 +28,7 @@
     <script src="pdf-tools.js?v=25" defer></script>
     <script src="pdf-advanced-tools.js?v=6" defer></script>
     <script src="resume-builder.js?v=3" defer></script>
-    <script src="pdf-preview-editor.js?v=15" defer></script>
+    <script src="pdf-preview-editor.js?v=17" defer></script>
     <script src="text-converter.js?v=21" defer></script>
     <script src="text-to-word.js?v=21" defer></script>
     <script src="speech-transcriber.js" defer></script>
@@ -37,6 +37,7 @@
     <script type="module" src="code-tools.js"></script>
     <script src="ocr.js?v=19" defer></script>
     <script src="pwa.js" defer></script>
+    <script type="module" src="react-shell.js?v=1"></script>
   </head>
   <body>
     <main class="app-shell">
@@ -66,56 +67,7 @@
           <h2 id="tool-home-title">Choose a tool</h2>
           <p>Pick a task to open its workspace. Your files stay on this device.</p>
         </div>
-        <div class="all-tools-grid">
-          <button class="all-tools-card" type="button" data-open-tool="tab-images">
-            <span class="all-tools-icon all-tools-icon-image" aria-hidden="true">▧</span>
-            <strong>Images to PDF</strong>
-            <span>Arrange, crop and combine images into a PDF or Word document.</span>
-            <small>CREATE</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-word">
-            <span class="all-tools-icon all-tools-icon-word" aria-hidden="true">W</span>
-            <strong>Word to PDF</strong>
-            <span>Review a Word document, then print it to PDF.</span>
-            <small>CONVERT</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-pdf">
-            <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
-            <strong>PDF to Word</strong>
-            <span>Extract editable text or keep each page's appearance.</span>
-            <small>CONVERT</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-word-word">
-            <span class="all-tools-icon all-tools-icon-edit" aria-hidden="true">✎</span>
-            <strong>Edit Word</strong>
-            <span>Make changes to a .docx and download an edited copy.</span>
-            <small>EDIT</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-pdf-tools">
-            <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
-            <strong>PDF utilities</strong>
-            <span>Merge, split, reorder, rotate, resize and more.</span>
-            <small>ORGANIZE</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-text-tools">
-            <span class="all-tools-icon all-tools-icon-text" aria-hidden="true">T</span>
-            <strong>Text &amp; voice</strong>
-            <span>Write, dictate or transcribe, then export your text.</span>
-            <small>CREATE</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-json-compare">
-            <span class="all-tools-icon all-tools-icon-data" aria-hidden="true">{ }</span>
-            <strong>Compare JSON</strong>
-            <span>Inspect and compare two JSON documents side by side.</span>
-            <small>DEVELOPER</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-resume">
-            <span class="all-tools-icon all-tools-icon-edit" aria-hidden="true">CV</span>
-            <strong>Resume builder</strong>
-            <span>Create a resume, export PDF or Word, and get optional AI feedback.</span>
-            <small>CREATE</small>
-          </button>
-        </div>
+        <div id="react-tool-cards-root" class="all-tools-grid"></div>
       </section>
 
       <nav class="tool-tabs" aria-label="Choose a conversion" role="tablist" hidden>
@@ -549,8 +501,8 @@
             <button id="pdf-to-pdf-button" class="create-button conversion-button" type="button" disabled>Process PDFs <span aria-hidden="true">→</span></button>
             <p id="pdf-to-pdf-status" class="status-message" role="status" aria-live="polite"></p>
             <div id="pdf-preview-editor" hidden>
-              <p class="conversion-note">Select a line from the page or the text list below. The selected line appears in the editor fields; change “Replace with” and click “Replace selected text”. You can also add text or edit form fields. Replacements cover the original visually and do not erase original text or metadata.</p>
-              <p class="conversion-note">Embedded PDF fonts are reused where available; missing fonts fall back to a similar system font. Text replacements keep their original page position, and longer replacements may be reduced to fit. Scanned/image-only text, rotated text, and non-text objects cannot be selected for replacement.</p>
+              <p class="conversion-note">Click text directly on the page to select it, then edit the selected line below. Search all 1,961 Google Fonts or choose a system/uploaded font in Font Manager. The editor also supports form fields and added text. PDF text replacement uses a visual overlay; it does not remove the original text from the PDF.</p>
+              <p class="conversion-note">The original embedded font is reused when available and contains the replacement characters. Missing fonts or subset glyphs require an explicit font choice; longer replacements are rejected rather than silently shrunk. Text colour is not exposed by the current PDF text extractor. Scanned pages have no selectable text, and individual rotated text can be selected but cannot be safely replaced by this overlay exporter.</p>
               <small id="pdf-preview-edit-info"></small>
               <div class="pdf-edit-toolbar">
                 <label class="pdf-output-name" for="pdf-preview-edit-page">
@@ -571,7 +523,7 @@
                   </select>
                 </label>
                 <label class="pdf-output-name" for="pdf-preview-edit-color">
-                  <span>Text color</span>
+                  <span>Replacement text color</span>
                   <input id="pdf-preview-edit-color" type="color" value="#202033">
                 </label>
                 <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
@@ -583,25 +535,32 @@
               </div>
               <div class="pdf-edit-replace-toolbar">
                 <label class="pdf-output-name" for="pdf-preview-edit-original">
-                  <span>Selected PDF text</span>
+                  <span>Selected Text</span>
                   <input id="pdf-preview-edit-original" type="text" readonly placeholder="Click text on the page preview">
                 </label>
                 <label class="pdf-output-name" for="pdf-preview-edit-replacement">
-                  <span>Replace with</span>
-                  <input id="pdf-preview-edit-replacement" type="text" maxlength="300" autocomplete="off">
+                  <span>Replace With</span>
+                  <input id="pdf-preview-edit-replacement" type="text" maxlength="300" autocomplete="off" disabled>
                 </label>
                 <button id="pdf-preview-edit-replace" class="signature-button" type="button" disabled>Replace selected text</button>
                 <button id="pdf-preview-edit-clear" class="signature-delete" type="button" disabled>Clear selection</button>
               </div>
+              <fieldset class="pdf-edit-original-formatting">
+                <legend>Original formatting</legend>
+                <label><input id="pdf-preview-preserve-formatting" type="checkbox" checked> Preserve Original Formatting</label>
+                <dl>
+                  <div><dt>Font family</dt><dd id="pdf-preview-original-font-family">Select text to inspect</dd></div>
+                  <div><dt>Font resource</dt><dd id="pdf-preview-original-font-resource">—</dd></div>
+                  <div><dt>Font size</dt><dd id="pdf-preview-original-font-size">—</dd></div>
+                  <div><dt>Font style</dt><dd id="pdf-preview-original-font-style">—</dd></div>
+                  <div><dt>Font colour</dt><dd id="pdf-preview-original-font-color">Unavailable</dd></div>
+                </dl>
+              </fieldset>
+              <div class="pdf-edit-history">
+                <button id="pdf-preview-edit-undo" class="signature-button" type="button" disabled>Undo</button>
+                <button id="pdf-preview-edit-redo" class="signature-button" type="button" disabled>Redo</button>
+              </div>
               <p id="pdf-preview-edit-status" class="status-message" role="status" aria-live="polite"></p>
-              <details class="pdf-edit-text-list-details" open>
-                <summary id="pdf-preview-text-list-summary">Select text from this page</summary>
-                <label class="pdf-edit-text-list-filter" for="pdf-preview-text-list-search">
-                  <span>Find a line</span>
-                  <input id="pdf-preview-text-list-search" type="search" autocomplete="off" placeholder="Search page text">
-                </label>
-                <div id="pdf-preview-text-list" class="pdf-edit-text-list" aria-label="Selectable text from this page"></div>
-              </details>
               <div id="pdf-preview-edit-pages" class="pdf-edit-pages" aria-label="Editable PDF page preview"></div>
               <label class="pdf-output-name" for="pdf-preview-edit-name">
                 <span>Output filename</span>

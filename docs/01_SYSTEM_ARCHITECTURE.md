@@ -34,7 +34,8 @@ In Compose, Nginx is the host-facing service; its published port binds to `127.0
 
 ```mermaid
 flowchart TD
-  Index[index.html] --> App[app.js]
+  Index[index.html] --> React[React + TypeScript tool launcher]
+  React -->|openTool(tabId)| App[app.js navigation and legacy tool controllers]
   Index --> Fonts[font-manager.js + font-manager-core.mjs]
   Fonts -->|locally cached fonts| IDB[(Browser IndexedDB)]
   Fonts -->|family/subset requests; no document text| GoogleFonts[Google Fonts]
@@ -52,6 +53,8 @@ flowchart TD
   Studio[studio.html] --> StudioJS[studio.js]
   StudioJS -->|same-origin /api| API
 ```
+
+The landing-page tool cards are the first React/TypeScript surface, bundled by Vite as `react-shell.js`. They call a small `window.KaiApp` bridge to open existing tool tabs. Document conversion/editor modules remain in their current browser JavaScript modules during this incremental migration; React does not own those editors yet. The Express API and Python worker are unchanged.
 
 Browser-selected files remain local unless the user chooses an account upload or explicitly consents to send extracted text to the configured AI service. The public Cloudflare deployment uses the Workers AI binding; self-hosted deployments can use the private Python service for PDF summary/translation. Resume fields stay in browser memory; its AI tools send only non-contact sections after consent. The resume builder exports DOCX or a browser print-to-PDF preview. Frontend conversion dependencies such as PDF.js, Mammoth, docx, JSZip, Tesseract.js, Tesseract core and English trained data are loaded from configured CDN URLs in source.
 

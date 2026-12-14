@@ -41,12 +41,13 @@ test("resume templates parse contact details, sections, and list-form skills", (
 });
 
 test("resume builder is reachable from the homepage and offers PDF and Word exports", async () => {
-  const [html, assets, script] = await Promise.all([
+  const [html, assets, script, cards] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../public-assets.mjs", import.meta.url), "utf8"),
-    readFile(new URL("../resume-builder.js", import.meta.url), "utf8")
+    readFile(new URL("../resume-builder.js", import.meta.url), "utf8"),
+    readFile(new URL("../frontend/ToolCards.tsx", import.meta.url), "utf8")
   ]);
-  assert.match(html, /data-open-tool="tab-resume"/);
+  assert.match(cards, /tabId: "tab-resume"/);
   assert.match(html, /id="resume-panel"/);
   assert.match(html, /Print \/ save as PDF/);
   assert.match(html, /Download Word \(\.docx\)/);

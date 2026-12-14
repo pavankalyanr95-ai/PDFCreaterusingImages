@@ -18,6 +18,7 @@ const DATABASE_VERSION = 2;
 const FONT_STORE = "fonts";
 const GOOGLE_CSS = "https://fonts.googleapis.com/css2";
 const FONTKIT_URL = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js";
+const GOOGLE_FONT_COUNT = COMPLETE_FONT_CATALOG.filter((font) => font.source === "google").length;
 const STANDARD_FONTS = new Map([
   ["Arial", "Helvetica"],
   ["Times New Roman", "TimesRoman"],
@@ -79,13 +80,13 @@ function listStoredFonts() {
 function renderFontManager(root) {
   root.classList.add("kai-font-manager");
   root.innerHTML = `
-    <details class="kai-font-manager-details">
-      <summary>Font manager <span data-font-summary></span><span data-font-source-summary></span></summary>
+    <details class="kai-font-manager-details"${root.dataset.fontTarget === "pdf-preview-edit-pages" ? " open" : ""}>
+      <summary>Font manager · ${GOOGLE_FONT_COUNT.toLocaleString()} Google Fonts <span data-font-summary></span><span data-font-source-summary></span></summary>
       <div class="kai-font-manager-body">
         <p data-font-source class="kai-font-source" hidden></p>
         <div class="kai-font-manager-grid">
           <label>Search fonts
-            <input type="search" data-font-search placeholder="Search families" autocomplete="off">
+            <input type="search" data-font-search placeholder="Search Google, system or uploaded fonts" autocomplete="off">
           </label>
           <label>Category
             <select data-font-category><option value="">All categories</option></select>
