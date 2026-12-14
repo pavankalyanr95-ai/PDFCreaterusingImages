@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("PDF editor provides single-line replacement without full-page inline editing", async () => {
-  const [html, script, serviceWorker, fontManager, pdfTools, runtime] = await Promise.all([
+  const [html, script, serviceWorker, fontManager, pdfTools, runtime, dockerfile] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-preview-editor.js", import.meta.url), "utf8"),
     readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
     readFile(new URL("../font-manager.js", import.meta.url), "utf8"),
     readFile(new URL("../pdf-tools.js", import.meta.url), "utf8"),
-    readFile(new URL("../frontend/pdf-runtime.ts", import.meta.url), "utf8")
+    readFile(new URL("../frontend/pdf-runtime.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Dockerfile", import.meta.url), "utf8")
   ]);
 
   assert.doesNotMatch(html, /pdf-preview-edit-all|Edit all page text in place/);
@@ -41,6 +42,8 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(serviceWorker, /"\.\/pdf-runtime\/pdf\.worker\.min\.mjs"/);
   assert.match(runtime, /pdfjs\.GlobalWorkerOptions\.workerSrc/);
   assert.match(runtime, /standardFontDataUrl/);
+  assert.match(dockerfile, /COPY vite\.config\.mjs vite\.pdf-runtime\.config\.mjs tsconfig\.json \.\//);
+  assert.match(dockerfile, /npm run build:pdf-runtime/);
   assert.match(pdfTools, /window\.KaiPdfRuntime\?\.pdfjs/);
   assert.doesNotMatch(pdfTools, /pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
   assert.doesNotMatch(fontManager, /pdf-lib@1\.17\.1\/dist\/pdf-lib\.min\.js/);
