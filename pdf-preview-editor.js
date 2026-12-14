@@ -89,6 +89,7 @@ async function loadPdfForPreviewEditing(file) {
     const [pdfjs, bytes] = await Promise.all([loadPdfJsForTools(), file.arrayBuffer()]);
     if (pdfPreviewSession !== session) return;
     session.loadingTask = pdfjs.getDocument({
+      ...window.KaiPdfRuntime.documentOptions,
       data: new Uint8Array(bytes),
       fontExtraProperties: true
     });

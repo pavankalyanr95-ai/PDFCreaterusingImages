@@ -51,7 +51,6 @@ let activePdfToolCard;
 
 /** @type {File[]} */
 let mergePdfFiles = [];
-let pdfLibPromise;
 let splitPdfFile;
 let managePdfFile;
 /** @type {File[]} */
@@ -291,22 +290,7 @@ function moveMergePdf(index, offset) {
 
 async function loadPdfLib() {
   if (window.PDFLib) return window.PDFLib;
-  if (!pdfLibPromise) {
-    pdfLibPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
-      script.onload = () => {
-        if (window.PDFLib) resolve(window.PDFLib);
-        else reject(new Error("PDF processing library loaded without its API."));
-      };
-      script.onerror = () => reject(new Error("Could not load the PDF processing library. Check your internet connection and reload."));
-      document.head.append(script);
-    }).catch((error) => {
-      pdfLibPromise = undefined;
-      throw error;
-    });
-  }
-  return pdfLibPromise;
+  throw new Error("The local PDF engine did not load. Reload the page and try again.");
 }
 
 async function mergePdfs() {
@@ -654,16 +638,18 @@ async function watermarkPdf(bytes, watermark) {
 }
 
 async function loadPdfJsForTools() {
-  const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc =
-    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  const pdfjs = window.KaiPdfRuntime?.pdfjs;
+  if (!pdfjs) throw new Error("The local PDF engine did not load. Reload the page and try again.");
   return pdfjs;
 }
 
 async function flattenPdf(bytes, quality) {
   const { PDFDocument } = await loadPdfLib();
   const pdfjs = await loadPdfJsForTools();
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+  const loadingTask = pdfjs.getDocument({
+    ...window.KaiPdfRuntime.documentOptions,
+    data: new Uint8Array(bytes)
+  });
   const source = await loadingTask.promise;
   try {
     const output = await PDFDocument.create();

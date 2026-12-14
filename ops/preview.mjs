@@ -12,6 +12,7 @@ const contentTypes = new Map([
   [".html", "text/html; charset=utf-8"],
   [".js", "text/javascript; charset=utf-8"],
   [".mjs", "text/javascript; charset=utf-8"],
+  [".bcmap", "application/octet-stream"],
   [".xml", "application/xml; charset=utf-8"],
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
@@ -33,14 +34,24 @@ const server = createServer((request, response) => {
     return;
   }
   if (!relativePath) relativePath = "index.html";
-  if (relativePath.includes("\\") || relativePath.split("/").some((part) => part.startsWith(".")) || !publicFiles.has(relativePath)) {
+  const isPdfRuntimeAsset = relativePath.startsWith("pdf-runtime/");
+  if (relativePath.includes("\\")
+      || relativePath.split("/").some((part) => part.startsWith("."))
+      || (!publicFiles.has(relativePath) && !isPdfRuntimeAsset)) {
     response.writeHead(404).end();
     return;
   }
 
-  const filePath = relativePath === "react-shell.js"
-    ? resolve(root, "dist/react-shell.js")
-    : resolve(root, relativePath);
+  const filePath = ["react-shell.js", "pdf-runtime.js"].includes(relativePath)
+    ? resolve(root, "dist", relativePath)
+    : relativePath.startsWith("pdf-runtime/")
+      ? resolve(root, "dist", relativePath)
+      : resolve(root, relativePath);
+  if (relativePath.startsWith("pdf-runtime/")
+      && !filePath.startsWith(resolve(root, "dist/pdf-runtime") + "/")) {
+    response.writeHead(404).end();
+    return;
+  }
   let size;
   try {
     const stats = statSync(filePath);

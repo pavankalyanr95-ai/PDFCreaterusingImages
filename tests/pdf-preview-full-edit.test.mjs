@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("PDF editor provides single-line replacement without full-page inline editing", async () => {
-  const [html, script, serviceWorker, fontManager] = await Promise.all([
+  const [html, script, serviceWorker, fontManager, pdfTools, runtime] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-preview-editor.js", import.meta.url), "utf8"),
     readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
-    readFile(new URL("../font-manager.js", import.meta.url), "utf8")
+    readFile(new URL("../font-manager.js", import.meta.url), "utf8"),
+    readFile(new URL("../pdf-tools.js", import.meta.url), "utf8"),
+    readFile(new URL("../frontend/pdf-runtime.ts", import.meta.url), "utf8")
   ]);
 
   assert.doesNotMatch(html, /pdf-preview-edit-all|Edit all page text in place/);
@@ -33,6 +35,15 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /replacement\.pageNumber === pageNumber/);
   assert.match(script, /new FontFace\(family, bytes/);
   assert.match(script, /fontExtraProperties: true/);
+  assert.match(script, /window\.KaiPdfRuntime\.documentOptions/);
+  assert.match(html, /type="module" src="pdf-runtime\.js\?v=1"/);
+  assert.match(serviceWorker, /"\.\/pdf-runtime\.js\?v=1"/);
+  assert.match(serviceWorker, /"\.\/pdf-runtime\/pdf\.worker\.min\.mjs"/);
+  assert.match(runtime, /pdfjs\.GlobalWorkerOptions\.workerSrc/);
+  assert.match(runtime, /standardFontDataUrl/);
+  assert.match(pdfTools, /window\.KaiPdfRuntime\?\.pdfjs/);
+  assert.doesNotMatch(pdfTools, /pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
+  assert.doesNotMatch(fontManager, /pdf-lib@1\.17\.1\/dist\/pdf-lib\.min\.js/);
   assert.match(script, /sourceFontBytes: sourceAppearance\?\.bytes/);
   assert.match(script, /preparePdfFontFromBytes\(output, replacement\.sourceFontBytes, replacement\.text\)/);
   assert.match(script, /getPdfOriginalStandardFont\(StandardFonts, replacement\)/);

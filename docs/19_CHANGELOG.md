@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-14 — Bundle PDF editor processing engines for Cloudflare
+
+- Bundle PDF.js, PDF-lib and fontkit into same-origin static assets and ship the matching PDF.js worker, CMaps and standard fonts with Cloudflare builds.
+- Configure PDF.js to load worker/font resources from the deployed site and use the shared local runtime for PDF preview and export.
+- Remove PDF.js/PDF-lib CDN reliance from the editor and related PDF operations; update offline worker caching and verify editing with all jsDelivr requests blocked.
+
 ## 2026-12-14 — Begin React and TypeScript frontend migration
 
 - Replace the static homepage tool cards with a typed React component bundled by Vite.
