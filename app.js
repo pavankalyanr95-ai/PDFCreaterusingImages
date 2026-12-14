@@ -32,11 +32,6 @@ const imageCropEdgeOverlay = document.querySelector("#image-crop-edge-overlay");
 const imageCropEdgeStatus = document.querySelector("#image-crop-edge-status");
 const imageCropResetEdges = document.querySelector("#image-crop-reset-edges");
 const imageCropApply = document.querySelector("#image-crop-apply");
-const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
-const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
-const toolHome = document.querySelector("#tool-home");
-const toolTabsNav = document.querySelector(".tool-tabs");
-const allToolsOpenButton = document.querySelector("#all-tools-open");
 const wordInput = document.querySelector("#word-input");
 const wordFileName = document.querySelector("#word-file-name");
 const wordConvertButton = document.querySelector("#word-convert-button");
@@ -88,18 +83,6 @@ let cropAnalysisPending = 0;
 let documentCropCore = null;
 let activeCropPointer = null;
 
-toolTabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => selectTool(tab));
-  tab.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const next = toolTabs[(index + direction + toolTabs.length) % toolTabs.length];
-    selectTool(next);
-    next.focus();
-  });
-});
-allToolsOpenButton.addEventListener("click", showToolHome);
 chooseButton.addEventListener("click", openImagePicker);
 addMoreButton.addEventListener("click", openImagePicker);
 imageWordButton.addEventListener("click", createWordFromImages);
@@ -693,48 +676,6 @@ window.addEventListener("kai:insert-signature", (event) => {
   selectSignature(editor, image);
 });
 window.addEventListener("afterprint", cleanupPrintDocument);
-
-function selectTool(selectedTab) {
-  if (selectedTab.dataset.panel !== "image-panel" && cameraStream) closeCamera();
-  toolHome.hidden = true;
-  toolTabsNav.hidden = false;
-  toolTabs.forEach((tab) => {
-    const active = tab === selectedTab;
-    tab.classList.toggle("is-active", active);
-    tab.setAttribute("aria-selected", String(active));
-    tab.tabIndex = active ? 0 : -1;
-  });
-  toolPanels.forEach((panel) => {
-    panel.hidden = panel.id !== selectedTab.dataset.panel;
-  });
-}
-
-function showToolHome() {
-  if (cameraStream) closeCamera();
-  if (toolTabs.some((tab) => `#${tab.id}` === window.location.hash)) {
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-  }
-  toolHome.hidden = false;
-  toolTabsNav.hidden = true;
-  toolTabs.forEach((tab) => {
-    tab.classList.remove("is-active");
-    tab.setAttribute("aria-selected", "false");
-    tab.tabIndex = -1;
-  });
-  toolPanels.forEach((panel) => {
-    panel.hidden = true;
-  });
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-window.KaiApp = Object.freeze({
-  openTool(tabId) {
-    const tab = toolTabs.find((item) => item.id === tabId);
-    if (!tab) throw new Error(`Unknown tool selection: ${tabId}`);
-    selectTool(tab);
-    tab.focus();
-  }
-});
 
 async function loadDocumentLibrary(globalName) {
   if (window[globalName]) return window[globalName];
@@ -3233,11 +3174,3 @@ function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-// Studio navigation opens the matching local tool directly.
-function openLinkedTool() {
-  const tab = toolTabs.find((item) => "#" + item.id === window.location.hash);
-  if (tab) selectTool(tab);
-}
-window.addEventListener("hashchange", openLinkedTool);
-openLinkedTool();

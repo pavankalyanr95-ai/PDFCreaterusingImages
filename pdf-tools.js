@@ -40,14 +40,11 @@ const pdfToPdfName = document.querySelector("#pdf-to-pdf-name");
 const pdfToPdfStatus = document.querySelector("#pdf-to-pdf-status");
 const pdfToolsHome = document.querySelector("#pdf-tools-home");
 const pdfToolDetail = document.querySelector("#pdf-tool-detail");
-const pdfToolCards = Array.from(document.querySelectorAll("[data-pdf-tool]"));
 const pdfToolWorkspaces = Array.from(document.querySelectorAll("[data-pdf-workspace]"));
 const pdfFeatureTitle = document.querySelector("#pdf-feature-title");
 const pdfFeatureDescription = document.querySelector("#pdf-feature-description");
 const pdfToPdfDescription = document.querySelector("#pdf-to-pdf-description");
 const manageFeatureControls = Array.from(document.querySelectorAll("[data-manage-feature]"));
-const pdfToolBackButton = document.querySelector("#pdf-tools-back");
-let activePdfToolCard;
 
 /** @type {File[]} */
 let mergePdfFiles = [];
@@ -96,14 +93,6 @@ const pdfToolFeatures = {
   workflow: { title: "Create a workflow", description: "Choose a sequence of local PDF operations to apply to one file.", workspace: "extended" }
 };
 
-pdfToolCards.forEach((card) => {
-  card.addEventListener("click", () => {
-    activePdfToolCard = card;
-    selectPdfTool(card.dataset.pdfTool);
-  });
-});
-pdfToolBackButton.addEventListener("click", showPdfToolHome);
-
 function selectPdfTool(feature) {
   const details = pdfToolFeatures[feature];
   if (!details) throw new Error(`Unknown PDF utility: ${feature}`);
@@ -129,13 +118,11 @@ function selectPdfTool(feature) {
     updatePdfToPdfMode();
   }
   window.dispatchEvent(new CustomEvent("kai:pdf-tool-selected", { detail: { feature } }));
-  pdfFeatureTitle.focus();
 }
 
 function showPdfToolHome() {
   pdfToolDetail.hidden = true;
   pdfToolsHome.hidden = false;
-  activePdfToolCard?.focus();
 }
 
 mergePdfInput.addEventListener("change", () => {

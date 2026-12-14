@@ -5,19 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f5fa">
   <meta name="robots" content="noindex, nofollow">
-  <link rel="canonical" href="https://kalstudio.win/studio.html">
+  <link rel="canonical" href="https://kalstudio.win/workspace">
   <title>Workspace · KAI Studio</title>
-  <link rel="icon" href="icons/kai-mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="studio.css">
-  <script src="theme.js"></script>
-  <script src="signature-config.js" defer></script>
-  <script src="studio.js" defer></script>
+  <link rel="icon" href="/icons/kai-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/theme.js"></script>
+  <script src="/signature-config.js" defer></script>
+  <script src="/studio.js" defer></script>
+  <script type="module" src="/react-shell.js?v=2"></script>
 </head>
 <body>
+  <div id="workspace-router-root"></div>
   <header class="masthead">
-    <a class="wordmark" href="studio.html"><img src="icons/kai-mark.svg" alt="" width="36" height="36">KAI <span>Studio</span></a>
+    <a class="wordmark" href="/workspace"><img src="/icons/kai-mark.svg" alt="" width="36" height="36">KAI <span>Studio</span></a>
     <div class="toolbar">
-      <a class="quiet" href="index.html">Local tools</a>
+      <a class="quiet" href="/">Local tools</a>
       <button type="button" class="quiet" data-theme-toggle>Theme</button>
       <button type="button" class="quiet" id="logout" hidden>Sign out</button>
     </div>
@@ -30,7 +32,7 @@
         <div><p class="cover-label">KAI Studio</p><h2>Your document<br>workspace.</h2>
           <p>Convert files, extract text and keep your finished documents together on your own server.</p></div>
         <div class="paper-art" aria-hidden="true"><i></i><i></i><i></i></div>
-        <a href="index.html">Open on-device tools <span aria-hidden="true">↗</span></a>
+        <a href="/">Open on-device tools <span aria-hidden="true">↗</span></a>
       </aside>
       <div class="auth-card">
         <h1 id="auth-title">Sign in</h1>
@@ -48,20 +50,20 @@
     </section>
     <section id="workspace" class="workspace" hidden>
       <nav class="sidebar" aria-label="Workspace navigation">
-        <a href="#dashboard" data-view="dashboard">Overview</a>
-        <a href="#conversions" data-view="conversions">New conversion</a>
-        <a href="#history" data-view="history">Conversion history</a>
-        <a href="#files" data-view="files">My files</a>
-        <a href="#profile" data-view="profile">Profile settings</a>
-        <a href="#admin" data-view="admin" id="admin-link" hidden>Administration</a>
+        <a href="/workspace/dashboard" data-view="dashboard">Overview</a>
+        <a href="/workspace/conversions" data-view="conversions">New conversion</a>
+        <a href="/workspace/history" data-view="history">Conversion history</a>
+        <a href="/workspace/files" data-view="files">My files</a>
+        <a href="/workspace/profile" data-view="profile">Profile settings</a>
+        <a href="/workspace/admin" data-view="admin" id="admin-link" hidden>Administration</a>
       </nav>
       <div class="view">
         <section id="dashboard" data-page>
           <h1 id="welcome">Your workspace</h1>
           <div id="summary" class="metrics"></div>
-          <div class="section-heading"><h2>Studios</h2><a href="#conversions">New conversion →</a></div>
+          <div class="section-heading"><h2>Studios</h2><a href="/workspace/conversions">New conversion →</a></div>
           <div id="studios" class="studio-grid"></div>
-          <div class="section-heading"><h2>Recent conversions</h2><a href="#history">View history →</a></div>
+          <div class="section-heading"><h2>Recent conversions</h2><a href="/workspace/history">View history →</a></div>
           <div id="recent-jobs" class="collection"></div>
         </section>
         <section id="conversions" data-page hidden>
@@ -71,7 +73,7 @@
             <form id="job-form" class="stack">
               <label>Conversion<select name="kind" required></select></label>
               <label>Source file<select name="fileId" required></select></label>
-              <a href="#files">Upload a source file →</a>
+              <a href="/workspace/files">Upload a source file →</a>
               <button class="primary fit" id="queue-job">Start conversion</button>
             </form>
           </div>
@@ -118,12 +120,12 @@
   <footer>
     <span>KAI Studio</span>
     <nav aria-label="Help and policies">
-      <a href="guide.html">Tool guide</a>
-      <a href="policies.html#about">About</a>
-      <a href="policies.html#contact">Contact</a>
-      <a href="policies.html#privacy">Privacy</a>
-      <a href="policies.html#advertising">Privacy choices</a>
-      <a href="policies.html#terms">Terms</a>
+      <a href="/guide">Tool guide</a>
+      <a href="/policies#about">About</a>
+      <a href="/policies#contact">Contact</a>
+      <a href="/policies#privacy">Privacy</a>
+      <a href="/policies#advertising">Privacy choices</a>
+      <a href="/policies#terms">Terms</a>
     </nav>
   </footer>
 </body>

@@ -25,6 +25,18 @@ The documentation distinguishes behavior verified from source/configuration from
 
 The workspace dashboard also reserves navigation for AI, Data, Developer, and Automation studios; those tiles are placeholders, not implemented services. Subscriptions are currently a basic per-user plan record and do not provide billing.
 
+## Page URLs
+
+| Destination | Path |
+| --- | --- |
+| Tool chooser | `/` |
+| Browser tools | `/tools/images-to-pdf`, `/tools/word-to-pdf`, `/tools/pdf-to-word`, `/tools/edit-word`, `/tools/text`, `/tools/json-compare`, `/tools/resume` |
+| PDF utilities | `/tools/pdf` lists the utilities. Each has a link such as `/tools/pdf/merge` or `/tools/pdf/edit`. |
+| Account workspace | `/workspace` opens the workspace. Individual pages include `/workspace/files`, `/workspace/history` and `/workspace/conversions/ocr-text`. |
+| Guide and policies | `/guide`, `/policies`, and section links such as `/policies#privacy` |
+
+Bookmark or share a page URL to reopen that view. Refreshing a local tool opens it with a fresh editor. Existing bookmarks such as `/index.html#tab-pdf-tools` and `/studio.html#history` still work.
+
 ## Requirements
 
 - Node.js **22.13 or later** for local development and the native install.
@@ -34,18 +46,18 @@ The workspace dashboard also reserves navigation for AI, Data, Developer, and Au
 
 ## Run the on-device tools only
 
-The document tools can run without the account backend. Install dependencies and start the allowlisted preview, which builds the React/TypeScript launcher and static assets first:
+The document tools can run without the account backend. Install dependencies and start the allowlisted preview, which builds the React navigation and static assets.
 
 ```sh
 npm ci
 npm run preview
 ```
 
-Open `http://127.0.0.1:8001`. The allowlisted preview excludes repository metadata and account/API routes. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. The PDF editor's PDF.js, PDF-lib, fontkit, worker and font resources are served locally; other browser conversion libraries and OCR data are downloaded from their configured CDNs on first use. Camera and microphone access require browser permission and HTTPS or localhost.
+Open `http://127.0.0.1:8001`. The preview serves the page routes and browser assets. Account operations require the self-hosted API. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. The PDF editor's PDF.js, PDF-lib, fontkit, worker and font resources are served locally; other browser conversion libraries and OCR data are downloaded from their configured CDNs on first use. Camera and microphone access require browser permission and HTTPS or localhost.
 
 ## Build for Cloudflare Workers
 
-Run `npm run deploy:cloudflare` to deploy the configured Workers Static Assets Worker. Wrangler first runs `npm run build` automatically using the `build.command` in `wrangler.jsonc`, which type-checks the React source and creates the `dist/` assets directory, including the bundled launcher. The config targets the existing `kaistudio` Worker, routes `/api/ai/*` through `cloudflare-worker.mjs`, binds `dist/` as `ASSETS`, and enables the Workers AI binding as `AI`. The existing Cloudflare Workers Builds deploy command `npx wrangler deploy` can remain unchanged; Wrangler now builds `dist/` before deployment. Keep the existing custom domain attached to the `kaistudio` Worker. A static-only asset deployment without the Worker entrypoint returns 404 for AI routes. Accounts and server conversions still require a separately hosted API and worker.
+Run `npm run deploy:cloudflare` to deploy the configured Workers Static Assets Worker. Wrangler first runs `npm run build` automatically using the `build.command` in `wrangler.jsonc`, which type-checks the React source and creates the `dist/` assets directory, including the React navigation bundle. The config targets the existing `kaistudio` Worker, routes `/api/ai/*` through `cloudflare-worker.mjs`, binds `dist/` as `ASSETS`, and enables the Workers AI binding as `AI`. The existing Cloudflare Workers Builds deploy command `npx wrangler deploy` can remain unchanged; Wrangler now builds `dist/` before deployment. Keep the existing custom domain attached to the `kaistudio` Worker. A static-only asset deployment without the Worker entrypoint returns 404 for AI routes. Accounts and server conversions still require a separately hosted API and worker.
 
 The homepage and tool guide carry the Google publisher meta tag. An inert HTML template holds the AdSense snippet pending site approval and consent setup. Verification uses the meta tag or seller file. The browser tools and exports have no active ad units. See the [Workers deployment and AdSense instructions](docs/18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
 
@@ -77,7 +89,7 @@ Compose stores PostgreSQL data and backup archives in persistent Docker volumes 
    docker compose --env-file "$HOME/.config/kai-studio/compose.env" up -d --build
    ```
 
-   Visit `http://localhost:8080` for on-device tools and `http://localhost:8080/studio.html` for the account workspace. The first run creates a new `kai_studio` database in the persistent `pgdata` volume and applies SQL migrations. Later restarts reuse that volume.
+   Visit `http://localhost:8080` for on-device tools and `http://localhost:8080/workspace` for the account workspace. The first run creates a new `kai_studio` database in the persistent `pgdata` volume and applies SQL migrations. Later restarts reuse that volume.
 
 3. Configure email and Google sign-in when ready. Put SMTP connection details in the `smtp_url` secret file and its sender address in `SMTP_FROM`. Set `GOOGLE_CLIENT_ID` in `compose.env` and put the client secret in `google_client_secret`. Never put credentials in the repository or browser code. Email registration/reset returns a configuration error until OTP and SMTP are configured. Google sign-in is hidden until both Google values are configured.
 
@@ -96,7 +108,7 @@ Do not use `docker compose down -v` unless you intentionally want to permanently
 
 The native scripts place PostgreSQL data outside the repository: on macOS, `~/Library/Application Support/KAI Studio/postgres`; on Linux, `${XDG_DATA_HOME:-~/.local/share}/kai-studio/postgres`. You can choose a different absolute path with `KAI_STATE_DIR`.
 
-Install PostgreSQL 17 tools and the server conversion dependencies, then initialize only if the selected data directory does not already exist:
+Install PostgreSQL 17 tools and the server conversion dependencies, then run `npm ci` and `npm run build` to prepare the browser assets. Initialize the native database only if the selected data directory does not already exist.
 
 ```sh
 ops/local.sh init
@@ -104,7 +116,7 @@ ops/local.sh init
 
 The script refuses to initialize an existing cluster. It creates `kai_studio`, applies migrations, and keeps secrets and backups outside the project. Configure optional values in `~/.config/kai-studio/native.env`; secret values should be referenced through the supported `*_FILE` settings, not pasted into source files.
 
-Run the API and worker in separate terminals:
+Run the API and worker in separate terminals.
 
 ```sh
 ops/local.sh api

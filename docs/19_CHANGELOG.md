@@ -1,5 +1,15 @@
 # 19 — Documentation changelog
 
+## 2026-12-14 — Make PDF text selection immediate
+
+- Select a text target on primary pointer-down so the selected text and replacement field update without relying on click synthesis; retain keyboard activation.
+- Add browser coverage for selection before releasing the pointer and refresh the offline editor asset version.
+
+## 2026-12-14 — Add React page routing
+
+- Give each local tool, PDF utility, workspace view and account form a bookmarkable URL. Browser Back and Forward follow navigation between views.
+- Serve direct page requests through the local preview, Express and the Cloudflare static build. Preserve existing HTML links, tool bookmarks and policy section links.
+
 ## 2026-12-14 — Respect Docker CPU capacity in CI
 
 - Make the self-hosted AI container CPU limit configurable and cap it to two CPUs in the Compose smoke test, avoiding startup failures on two-CPU runners.

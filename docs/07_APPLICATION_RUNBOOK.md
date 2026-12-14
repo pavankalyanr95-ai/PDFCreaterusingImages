@@ -10,7 +10,7 @@ docker compose --env-file "$HOME/.config/kai-studio/compose.env" ps
 curl --fail http://localhost:8080/api/health
 ```
 
-Use `/` for local tools and `/studio.html` for the account workspace. Worker conversions require healthy `worker` service. These commands reflect Compose defaults but have not been executed in this environment.
+Use `/` for local tools and `/workspace` for the account workspace. Worker conversions require healthy `worker` service. These commands reflect Compose defaults but have not been executed in this environment.
 
 For native setup, use separate terminals: `ops/local.sh start-db`, `ops/local.sh api`, `ops/local.sh worker`, and (when using AI) `ops/local.sh ai` from its activated Python virtualenv. First-time setup requires `ops/local.sh init`.
 

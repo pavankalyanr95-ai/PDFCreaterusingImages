@@ -16,7 +16,7 @@
 
 ## 1. Overview and status
 
-KAI Studio (`kai-studio` 1.0.0) is a local-first browser document toolkit plus optional self-hosted user workspace. Frontend: plain HTML/CSS/JavaScript. Backend: Node.js >=22.13 and Express 4. Database: PostgreSQL 17 in Compose. Server processing: Node worker + Python/Pillow/Poppler/Tesseract. Reverse proxy: Nginx. Optional public access: token-based Cloudflare named Tunnel.
+KAI Studio (`kai-studio` 1.0.0) is a local-first browser document toolkit plus optional self-hosted user workspace. React handles page navigation, while HTML, CSS and browser JavaScript implement the document tools. Backend: Node.js >=22.13 and Express 4. Database: PostgreSQL 17 in Compose. Server processing: Node worker + Python/Pillow/Poppler/Tesseract. Reverse proxy: Nginx. Optional public access: token-based Cloudflare named Tunnel.
 
 The account system supports email/password + emailed OTP/reset, Google OIDC and optional Apple OIDC, role-based admin access, profiles, private files and signatures, and queued PDF/image/OCR conversions. Browser tools include image/PDF/Word workflows, on-device OCR and speech/dictation where supported. See [feature inventory](04_IMPLEMENTED_FEATURES.md) for precise implementation boundaries.
 
@@ -64,9 +64,9 @@ docker compose --env-file "$HOME/.config/kai-studio/compose.env" up -d --build
 curl --fail http://localhost:8080/api/health
 ```
 
-Open `http://localhost:8080/` for browser tools; `http://localhost:8080/studio.html` for the workspace. The secret initializer does not replace existing secret files. Configure Google and SMTP only when needed. Safe stop: `docker compose --env-file "$HOME/.config/kai-studio/compose.env" down` (retains volumes). Avoid `down -v`.
+Open `http://localhost:8080/` for browser tools; `http://localhost:8080/workspace` for the workspace. The secret initializer does not replace existing secret files. Configure Google and SMTP only when needed. Safe stop: `docker compose --env-file "$HOME/.config/kai-studio/compose.env" down` (retains volumes). Avoid `down -v`.
 
-Native macOS/Linux: `ops/local.sh init`, then separate terminals `ops/local.sh api` and `ops/local.sh worker`; PostgreSQL state is outside repo. Browser-only local: `python3 -m http.server 8000 --bind 127.0.0.1`. For a public temporary browser preview, use `npm run preview` and a Quick Tunnel to `127.0.0.1:8001`; the allowlisted server excludes repository files and API routes. Commands, prerequisites and destructive warnings: [command reference](06_COMMAND_REFERENCE.md), [setup](05_INSTALLATION_SETUP.md), [runbook](07_APPLICATION_RUNBOOK.md).
+Native macOS/Linux: `ops/local.sh init`, then separate terminals `ops/local.sh api` and `ops/local.sh worker`; PostgreSQL state is outside repo. For local browser tools, run `npm ci` and `npm run preview`. For a public temporary browser preview, use `npm run preview` and a Quick Tunnel to `127.0.0.1:8001`; the allowlisted server excludes repository files and API routes. Commands, prerequisites and destructive warnings: [command reference](06_COMMAND_REFERENCE.md), [setup](05_INSTALLATION_SETUP.md), [runbook](07_APPLICATION_RUNBOOK.md).
 
 ## 6. Security and maintenance
 

@@ -40,7 +40,7 @@ Recommended extra validation (not a project-defined script and not run here): `d
 
 ## Static site verification
 
-Run `node --test tests/adsense.test.mjs` and `npm run build`. The build type-checks React/TypeScript and emits the launcher bundle into the allowlisted static output. Playwright also verifies that the React launcher opens the existing PDF utility workspace. In the Workers local runtime, fetch `/ads.txt` and compare its plain-text body with the root seller record. Check that redirects from `/studio.html`, `/policies.html` and `/guide.html` end on the intended CSP. In a fresh browser profile, inspect requests on the public pages before and after changing the privacy preference. The verification build should make zero advertising requests. Inspect a mobile viewport and print preview for ad rails. See the [deployment guide](18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
+Run `node --test tests/adsense.test.mjs` and `npm run build`. The build type-checks React/TypeScript and emits the React navigation bundle and page rewrites into the static output. Check that opening and refreshing `/tools/pdf/edit` reaches the PDF editor and that Back and Forward follow tool selections. In the Workers local runtime, fetch `/ads.txt` and compare its plain-text body with the root seller record. Check that redirects from `/studio.html`, `/policies.html` and `/guide.html` end on the intended CSP. In a fresh browser profile, inspect requests on the public pages before and after changing the privacy preference. The verification build should make zero advertising requests. Inspect a mobile viewport and print preview for ad rails. See the [deployment guide](18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
 
 ## Verification results
 

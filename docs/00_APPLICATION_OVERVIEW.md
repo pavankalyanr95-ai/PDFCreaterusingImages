@@ -17,7 +17,7 @@ See [implemented feature inventory](04_IMPLEMENTED_FEATURES.md) for per-module s
 
 ## Technology and supported environment
 
-The application uses plain HTML/CSS/JavaScript, Node.js 22.13+, Express 4, PostgreSQL 17 in Compose, and Python 3 plus Pillow/Poppler/Tesseract for server conversions. Docker Compose is the documented complete deployment. Native setup scripts target macOS and Linux. Browser tools run in modern browsers; camera/microphone and service workers need secure context (HTTPS or localhost). Windows-native scripts are not provided; Windows users can use Docker Desktop/WSL2 subject to their own configuration.
+The application uses React page navigation, HTML/CSS and browser JavaScript for document tools, Node.js 22.13+, Express 4, PostgreSQL 17 in Compose, and Python 3 plus Pillow/Poppler/Tesseract for server conversions. Docker Compose is the documented complete deployment. Native setup scripts target macOS and Linux. Browser tools run in modern browsers; camera/microphone and service workers need secure context (HTTPS or localhost). Windows-native scripts are not provided; Windows users can use Docker Desktop/WSL2 subject to their own configuration.
 
 ## Integrations and limitations
 

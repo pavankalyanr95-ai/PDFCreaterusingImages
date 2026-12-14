@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend ./frontend
-COPY vite.config.mjs vite.pdf-runtime.config.mjs tsconfig.json ./
+COPY vite.config.mjs vite.pdf-runtime.config.mjs tsconfig.json page-routes.mjs ./
 RUN npm run typecheck && npm run build:react && npm run build:pdf-runtime \
     && mkdir -p dist/pdf-runtime/cmaps dist/pdf-runtime/standard_fonts \
     && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs dist/pdf-runtime/ \

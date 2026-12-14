@@ -1,8 +1,9 @@
-import type { MouseEvent } from "react";
+import { toolPaths } from "../page-routes.mjs";
 
-const tools = [
+export const tools = [
   {
     tabId: "tab-images",
+    panel: "image-panel",
     icon: "▧",
     iconClass: "all-tools-icon-image",
     title: "Images to PDF",
@@ -11,6 +12,7 @@ const tools = [
   },
   {
     tabId: "tab-word",
+    panel: "word-panel",
     icon: "W",
     iconClass: "all-tools-icon-word",
     title: "Word to PDF",
@@ -19,6 +21,7 @@ const tools = [
   },
   {
     tabId: "tab-pdf",
+    panel: "pdf-panel",
     icon: "PDF",
     iconClass: "all-tools-icon-pdf",
     title: "PDF to Word",
@@ -27,6 +30,8 @@ const tools = [
   },
   {
     tabId: "tab-word-word",
+    panel: "word-word-panel",
+    tabLabel: "Word to Word",
     icon: "✎",
     iconClass: "all-tools-icon-edit",
     title: "Edit Word",
@@ -35,6 +40,8 @@ const tools = [
   },
   {
     tabId: "tab-pdf-tools",
+    panel: "pdf-tools-panel",
+    tabLabel: "PDF Tools",
     icon: "PDF",
     iconClass: "all-tools-icon-pdf",
     title: "PDF utilities",
@@ -43,6 +50,8 @@ const tools = [
   },
   {
     tabId: "tab-text-tools",
+    panel: "text-tools-panel",
+    tabLabel: "Text tools",
     icon: "T",
     iconClass: "all-tools-icon-text",
     title: "Text & voice",
@@ -51,6 +60,8 @@ const tools = [
   },
   {
     tabId: "tab-json-compare",
+    panel: "json-compare-panel",
+    tabLabel: "JSON Compare",
     icon: "{ }",
     iconClass: "all-tools-icon-data",
     title: "Compare JSON",
@@ -59,6 +70,7 @@ const tools = [
   },
   {
     tabId: "tab-resume",
+    panel: "resume-panel",
     icon: "CV",
     iconClass: "all-tools-icon-edit",
     title: "Resume builder",
@@ -67,24 +79,18 @@ const tools = [
   }
 ] as const;
 
-function openTool(event: MouseEvent<HTMLButtonElement>, tabId: string) {
-  event.preventDefault();
-  window.KaiApp.openTool(tabId);
-}
-
 export function ToolCards() {
   return tools.map((tool) => (
-    <button
+    <a
       className="all-tools-card"
-      type="button"
+      href={toolPaths[tool.tabId]}
       data-open-tool={tool.tabId}
       key={tool.tabId}
-      onClick={(event) => openTool(event, tool.tabId)}
     >
       <span className={`all-tools-icon ${tool.iconClass}`} aria-hidden="true">{tool.icon}</span>
       <strong>{tool.title}</strong>
       <span>{tool.description}</span>
       <small>{tool.category}</small>
-    </button>
+    </a>
   ));
 }

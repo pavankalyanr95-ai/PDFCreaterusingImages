@@ -23,7 +23,7 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── policies.html              # Privacy and terms
 ├── app.js                     # Browser tools orchestration
 ├── frontend/
-│   ├── main.tsx                # React entrypoint for the tool launcher
+│   ├── main.tsx                # React entrypoint for navigation and tool cards
 │   ├── ToolCards.tsx           # Typed tool-card component
 │   └── app-bridge.d.ts         # Legacy app navigation bridge types
 ├── font-manager.js            # Browser font catalog, local storage and export integration
@@ -83,6 +83,6 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 └── src/Main.java              # Separate Java image-folder-to-PDF CLI
 ```
 
-Documentation lives in `docs/`. The React/TypeScript migration is incremental: the launcher is React-owned; existing document tools still use their browser JavaScript modules. There is no conventional `controllers/` or `services/` folder; route modules combine request handling and domain operations. No separate animation asset directory exists. The loader/chase requested in earlier product ideas is not implemented.
+Documentation lives in `docs/`. React handles page navigation and the tool chooser. The document tools use browser JavaScript modules. There is no conventional `controllers/` or `services/` folder; route modules combine request handling and domain operations. No separate animation asset directory exists. The loader/chase requested in earlier product ideas is not implemented.
 
 Important boundaries: `server.mjs` controls static-file allowlisting and mounts backend modules; `backend/processing.mjs` enforces owner-scoped access; `backend/worker.mjs` runs untrusted document conversion out of process. `src/Main.java` is not wired into the Node/Compose application.

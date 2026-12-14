@@ -15,30 +15,29 @@
       <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7244618034069074" crossorigin="anonymous"></script>
     </template>
     <title>KAI Studio — Document Tools</title>
-    <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
-    <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=50">
-    <link rel="stylesheet" href="styles.css?v=41">
-    <script src="theme.js"></script>
-    <script type="module" src="pdf-runtime.js?v=1"></script>
-    <script type="module" src="font-manager.js"></script>
-    <script src="signature-config.js" defer></script>
-    <script src="app.js?v=35" defer></script>
-    <script src="signature-account.js" defer></script>
-    <script src="pdf-tools.js?v=26" defer></script>
-    <script src="pdf-advanced-tools.js?v=6" defer></script>
-    <script src="resume-builder.js?v=3" defer></script>
-    <script src="pdf-preview-editor.js?v=18" defer></script>
-    <script src="text-converter.js?v=21" defer></script>
-    <script src="text-to-word.js?v=21" defer></script>
-    <script src="speech-transcriber.js" defer></script>
-    <script src="audio-transcript.js?v=19" defer></script>
-    <script src="text-dictation.js" defer></script>
-    <script type="module" src="code-tools.js"></script>
-    <script src="ocr.js?v=19" defer></script>
-    <script src="pwa.js" defer></script>
-    <script type="module" src="react-shell.js?v=1"></script>
+    <link rel="icon" type="image/svg+xml" href="/icons/kai-mark.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/kai-192.png">
+    <link rel="apple-touch-icon" href="/icons/kai-180.png">
+    <link rel="stylesheet" href="/styles.css?v=51">
+    <script src="/theme.js"></script>
+    <script type="module" src="/pdf-runtime.js?v=1"></script>
+    <script type="module" src="/font-manager.js"></script>
+    <script src="/signature-config.js" defer></script>
+    <script src="/app.js?v=36" defer></script>
+    <script src="/signature-account.js" defer></script>
+    <script src="/pdf-tools.js?v=27" defer></script>
+    <script src="/pdf-advanced-tools.js?v=6" defer></script>
+    <script src="/resume-builder.js?v=3" defer></script>
+    <script src="/pdf-preview-editor.js?v=19" defer></script>
+    <script src="/text-converter.js?v=21" defer></script>
+    <script src="/text-to-word.js?v=21" defer></script>
+    <script src="/speech-transcriber.js" defer></script>
+    <script src="/audio-transcript.js?v=19" defer></script>
+    <script src="/text-dictation.js" defer></script>
+    <script type="module" src="/code-tools.js"></script>
+    <script src="/ocr.js?v=19" defer></script>
+    <script src="/pwa.js?v=2" defer></script>
+    <script type="module" src="/react-shell.js?v=2"></script>
   </head>
   <body>
     <main class="app-shell">
@@ -49,12 +48,12 @@
         <header class="topbar">
           <div class="brand-stack">
             <button id="signature-logo-open" class="brand" type="button" aria-label="Open sign-in and saved signature features" aria-haspopup="dialog" aria-controls="signature-account-dialog">
-              <img class="brand-mark" src="icons/kai-mark.svg" alt="" width="38" height="38">
+              <img class="brand-mark" src="/icons/kai-mark.svg" alt="" width="38" height="38">
               <span class="brand-name"><span>KAI</span><small>STUDIO</small></span>
             </button>
             <span class="brand-account-hint">Sign in · Saved signatures</span>
           </div>
-          <nav class="workspace-links" aria-label="Workspace"><button id="all-tools-open" class="topbar-action" type="button" aria-controls="tool-home">All tools</button><a class="topbar-action" href="studio.html">My workspace</a><button type="button" data-theme-toggle class="topbar-action">Theme</button></nav>
+          <nav class="workspace-links" aria-label="Workspace"><a id="all-tools-open" class="topbar-action" href="/" aria-controls="tool-home">All tools</a><a class="topbar-action" href="/workspace">My workspace</a><button type="button" data-theme-toggle class="topbar-action">Theme</button></nav>
         </header>
 
         <section class="hero" aria-labelledby="page-title">
@@ -65,21 +64,13 @@
 
       <section id="tool-home" class="tool-home" aria-labelledby="tool-home-title">
         <div class="tool-home-heading">
-          <h2 id="tool-home-title">Choose a tool</h2>
+          <h2 id="tool-home-title" tabindex="-1">Choose a tool</h2>
           <p>Pick a task to open its workspace. Your files stay on this device.</p>
         </div>
         <div id="react-tool-cards-root" class="all-tools-grid"></div>
       </section>
 
       <nav class="tool-tabs" aria-label="Choose a conversion" role="tablist" hidden>
-        <button id="tab-images" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="image-panel" data-panel="image-panel" tabindex="-1">Images to PDF</button>
-        <button id="tab-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-panel" data-panel="word-panel">Word to PDF</button>
-        <button id="tab-pdf" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-panel" data-panel="pdf-panel">PDF to Word</button>
-        <button id="tab-word-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-word-panel" data-panel="word-word-panel">Word to Word</button>
-        <button id="tab-pdf-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-tools-panel" data-panel="pdf-tools-panel">PDF Tools</button>
-        <button id="tab-text-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="text-tools-panel" data-panel="text-tools-panel">Text tools</button>
-        <button id="tab-json-compare" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="json-compare-panel" data-panel="json-compare-panel">JSON Compare</button>
-        <button id="tab-resume" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="resume-panel" data-panel="resume-panel">Resume builder</button>
       </nav>
 
       <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images" hidden>
@@ -344,40 +335,40 @@
           <div><h2>PDF utilities</h2><p class="image-count">Choose one PDF task to open its own workspace. Files stay on this device.</p></div>
         </div>
         <div id="pdf-tools-home" class="pdf-feature-grid" aria-label="PDF utilities">
-          <button class="pdf-feature-card" type="button" data-pdf-tool="merge"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">＋</span><strong>Merge PDFs</strong><span>Join files and choose their order.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="split"><span class="pdf-feature-icon pdf-feature-icon-split" aria-hidden="true">↗</span><strong>Split PDF</strong><span>Export selected pages as separate files.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="reorder"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">↕</span><strong>Reorder pages</strong><span>Set a new page sequence.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="rotate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⟳</span><strong>Rotate pages</strong><span>Turn selected pages by 90°, 180° or 270°.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="remove"><span class="pdf-feature-icon pdf-feature-icon-remove" aria-hidden="true">−</span><strong>Remove pages</strong><span>Delete unwanted pages from a copy.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="extract"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⤓</span><strong>Extract pages</strong><span>Save selected pages into a new PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="edit"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">✎</span><strong>Edit PDF</strong><span>Annotate, fill and replace visible text.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="compress"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">⇲</span><strong>Compress PDF</strong><span>Reduce file size with best-effort compression.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="resize"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">□</span><strong>Resize pages</strong><span>Fit pages to A4, Letter or Legal paper.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="watermark"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">W</span><strong>Add watermark</strong><span>Stamp text across PDF pages.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="flatten"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">▧</span><strong>Flatten PDF</strong><span>Convert pages to images with a quality choice.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdf-to-pptx"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">P</span><strong>PDF to PowerPoint</strong><span>Make one image slide for each PDF page.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdf-to-excel"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">X</span><strong>PDF to Excel</strong><span>Collect selectable PDF text into workbook sheets.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pptx-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-word" aria-hidden="true">P</span><strong>PowerPoint to PDF</strong><span>Export readable slide text to a PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="xlsx-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">X</span><strong>Excel to PDF</strong><span>Export worksheet cell contents to a PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdf-to-jpg"><span class="pdf-feature-icon pdf-feature-icon-split" aria-hidden="true">JPG</span><strong>PDF to JPG</strong><span>Save each page as an image.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="sign"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">✎</span><strong>Sign PDF</strong><span>Draw and place a signature on a selected page.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="html-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">&lt;/&gt;</span><strong>HTML to PDF</strong><span>Preview a local HTML file and print it to PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="unlock"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">🔓</span><strong>Unlock PDF</strong><span>Use the document password to make an unprotected visual copy.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdfa"><span class="pdf-feature-icon pdf-feature-icon-pdf" aria-hidden="true">A</span><strong>PDF to PDF/A</strong><span>Learn about archival requirements and current support.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="repair"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">⌁</span><strong>Repair PDF</strong><span>Rebuild readable pages as a fresh visual PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="page-numbers"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">#</span><strong>Add page numbers</strong><span>Number pages in a new PDF copy.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="ocr"><span class="pdf-feature-icon pdf-feature-icon-word" aria-hidden="true">OCR</span><strong>OCR PDF</strong><span>Recognize scanned pages and download extracted text.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="compare"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⇄</span><strong>Compare PDFs</strong><span>Compare selectable text page by page.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="crop"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">▣</span><strong>Crop PDF</strong><span>Trim equal margins from page edges.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="forms"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">▤</span><strong>PDF forms</strong><span>Fill supported interactive fields in the editor.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="summarize"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">AI</span><strong>AI summarizer</strong><span>Summarize text you enter or selectable text from a PDF, with consent.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="translate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">文</span><strong>Translate PDF</strong><span>Translate selectable text with optional Cloudflare AI consent.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="markdown"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">MD</span><strong>PDF to Markdown</strong><span>Export selectable page text as Markdown.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="workflow"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">↗</span><strong>Create a workflow</strong><span>Choose local PDF steps and run them in sequence.</span></button>
+          <a class="pdf-feature-card" href="/tools/pdf/merge" data-pdf-tool="merge"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">＋</span><strong>Merge PDFs</strong><span>Join files and choose their order.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/split" data-pdf-tool="split"><span class="pdf-feature-icon pdf-feature-icon-split" aria-hidden="true">↗</span><strong>Split PDF</strong><span>Export selected pages as separate files.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/reorder" data-pdf-tool="reorder"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">↕</span><strong>Reorder pages</strong><span>Set a new page sequence.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/rotate" data-pdf-tool="rotate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⟳</span><strong>Rotate pages</strong><span>Turn selected pages by 90°, 180° or 270°.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/remove" data-pdf-tool="remove"><span class="pdf-feature-icon pdf-feature-icon-remove" aria-hidden="true">−</span><strong>Remove pages</strong><span>Delete unwanted pages from a copy.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/extract" data-pdf-tool="extract"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⤓</span><strong>Extract pages</strong><span>Save selected pages into a new PDF.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/edit" data-pdf-tool="edit"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">✎</span><strong>Edit PDF</strong><span>Annotate, fill and replace visible text.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/compress" data-pdf-tool="compress"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">⇲</span><strong>Compress PDF</strong><span>Reduce file size with best-effort compression.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/resize" data-pdf-tool="resize"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">□</span><strong>Resize pages</strong><span>Fit pages to A4, Letter or Legal paper.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/watermark" data-pdf-tool="watermark"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">W</span><strong>Add watermark</strong><span>Stamp text across PDF pages.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/flatten" data-pdf-tool="flatten"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">▧</span><strong>Flatten PDF</strong><span>Convert pages to images with a quality choice.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/pdf-to-pptx" data-pdf-tool="pdf-to-pptx"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">P</span><strong>PDF to PowerPoint</strong><span>Make one image slide for each PDF page.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/pdf-to-excel" data-pdf-tool="pdf-to-excel"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">X</span><strong>PDF to Excel</strong><span>Collect selectable PDF text into workbook sheets.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/pptx-to-pdf" data-pdf-tool="pptx-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-word" aria-hidden="true">P</span><strong>PowerPoint to PDF</strong><span>Export readable slide text to a PDF.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/xlsx-to-pdf" data-pdf-tool="xlsx-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">X</span><strong>Excel to PDF</strong><span>Export worksheet cell contents to a PDF.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/pdf-to-jpg" data-pdf-tool="pdf-to-jpg"><span class="pdf-feature-icon pdf-feature-icon-split" aria-hidden="true">JPG</span><strong>PDF to JPG</strong><span>Save each page as an image.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/sign" data-pdf-tool="sign"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">✎</span><strong>Sign PDF</strong><span>Draw and place a signature on a selected page.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/html-to-pdf" data-pdf-tool="html-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">&lt;/&gt;</span><strong>HTML to PDF</strong><span>Preview a local HTML file and print it to PDF.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/unlock" data-pdf-tool="unlock"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">🔓</span><strong>Unlock PDF</strong><span>Use the document password to make an unprotected visual copy.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/pdfa" data-pdf-tool="pdfa"><span class="pdf-feature-icon pdf-feature-icon-pdf" aria-hidden="true">A</span><strong>PDF to PDF/A</strong><span>Learn about archival requirements and current support.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/repair" data-pdf-tool="repair"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">⌁</span><strong>Repair PDF</strong><span>Rebuild readable pages as a fresh visual PDF.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/page-numbers" data-pdf-tool="page-numbers"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">#</span><strong>Add page numbers</strong><span>Number pages in a new PDF copy.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/ocr" data-pdf-tool="ocr"><span class="pdf-feature-icon pdf-feature-icon-word" aria-hidden="true">OCR</span><strong>OCR PDF</strong><span>Recognize scanned pages and download extracted text.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/compare" data-pdf-tool="compare"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⇄</span><strong>Compare PDFs</strong><span>Compare selectable text page by page.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/crop" data-pdf-tool="crop"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">▣</span><strong>Crop PDF</strong><span>Trim equal margins from page edges.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/forms" data-pdf-tool="forms"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">▤</span><strong>PDF forms</strong><span>Fill supported interactive fields in the editor.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/summarize" data-pdf-tool="summarize"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">AI</span><strong>AI summarizer</strong><span>Summarize text you enter or selectable text from a PDF, with consent.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/translate" data-pdf-tool="translate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">文</span><strong>Translate PDF</strong><span>Translate selectable text with optional Cloudflare AI consent.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/markdown" data-pdf-tool="markdown"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">MD</span><strong>PDF to Markdown</strong><span>Export selectable page text as Markdown.</span></a>
+          <a class="pdf-feature-card" href="/tools/pdf/workflow" data-pdf-tool="workflow"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">↗</span><strong>Create a workflow</strong><span>Choose local PDF steps and run them in sequence.</span></a>
         </div>
         <div id="pdf-tool-detail" class="pdf-tool-detail" hidden>
           <div class="pdf-tool-detail-heading">
-            <button id="pdf-tools-back" class="signature-button" type="button">← All PDF utilities</button>
+            <a id="pdf-tools-back" class="signature-button" href="/tools/pdf">← All PDF utilities</a>
             <div><h3 id="pdf-feature-title" tabindex="-1">PDF tool</h3><p id="pdf-feature-description"></p></div>
           </div>
           <div class="conversion-content pdf-tools-content">
@@ -840,12 +831,12 @@
         <span class="lock-icon" aria-hidden="true">◈</span>
         <span>On-device tools</span>
         <nav aria-label="Help and policies">
-          <a href="guide.html">Tool guide</a>
-          <a href="policies.html#about">About</a>
-          <a href="policies.html#contact">Contact</a>
-          <a href="policies.html#privacy">Privacy</a>
-          <a href="policies.html#advertising">Privacy choices</a>
-          <a href="policies.html#terms">Terms</a>
+          <a href="/guide">Tool guide</a>
+          <a href="/policies#about">About</a>
+          <a href="/policies#contact">Contact</a>
+          <a href="/policies#privacy">Privacy</a>
+          <a href="/policies#advertising">Privacy choices</a>
+          <a href="/policies#terms">Terms</a>
         </nav>
       </footer>
       </div>
@@ -889,7 +880,7 @@
       </div>
       <p class="signature-account-description">Sign in to save signatures and reuse them across devices.</p>
       <div id="signature-account-status" class="signature-account-status" role="status" aria-live="polite">Account sync is not configured. Local signatures continue to work.</div>
-      <a id="signature-workspace-login" href="studio.html" hidden>Sign in with email</a>
+      <a id="signature-workspace-login" href="/workspace" hidden>Sign in with email</a>
       <div class="signature-account-auth">
         <button id="signature-google-button" class="signature-provider-button" type="button" disabled>Continue with Google</button>
         <button id="signature-apple-button" class="signature-provider-button" type="button" disabled>Continue with Apple</button>

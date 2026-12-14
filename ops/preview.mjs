@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { extname, resolve } from "node:path";
 import { publicAssets } from "../public-assets.mjs";
+import { pageRoutes } from "../page-routes.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const port = Number(process.env.PORT ?? 8001);
@@ -28,12 +29,12 @@ const server = createServer((request, response) => {
 
   let relativePath;
   try {
-    relativePath = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname).replace(/^\/+/, "");
+    const pathname = new URL(request.url, "http://127.0.0.1").pathname;
+    relativePath = pageRoutes.get(pathname) ?? decodeURIComponent(pathname).slice(1);
   } catch {
     response.writeHead(400).end();
     return;
   }
-  if (!relativePath) relativePath = "index.html";
   const isPdfRuntimeAsset = relativePath.startsWith("pdf-runtime/");
   if (relativePath.includes("\\")
       || relativePath.split("/").some((part) => part.startsWith("."))

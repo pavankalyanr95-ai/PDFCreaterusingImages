@@ -6,8 +6,8 @@ Commands below are confirmed by repository scripts/configuration unless marked *
 |---|---|---|
 | `npm ci` | Install exact lockfile dependencies; Node/npm | Creates ignored `node_modules`; network required |
 | `npm run typecheck` | Type-check the React frontend | Runs strict TypeScript checking with `tsconfig.json` |
-| `npm run build:react` | Bundle the React launcher with Vite | Writes `dist/react-shell.js` |
-| `npm run build` | Type-check and build the static site for Cloudflare Workers | Replaces generated `dist/` with allowlisted assets, the React bundle and `_headers` |
+| `npm run build:react` | Bundle React navigation and tool cards with Vite | Writes `dist/react-shell.js` |
+| `npm run build` | Type-check and build the static site for Cloudflare Workers | Replaces generated `dist/` with allowlisted assets, the React bundle, `_headers` and generated route rules in `_redirects` |
 | `npm start` | Start Express API; configured DB and migrations | API listens at `HOST`/`PORT`; native defaults are set by `ops/local.sh` |
 | `npm run migrate` | Apply pending checksummed SQL; DB owner credentials | Logs applied migrations; do not edit an applied migration |
 | `npm run worker` | Start asynchronous worker; DB and Python converter tools | Polls/claims jobs until signal |
@@ -15,8 +15,7 @@ Commands below are confirmed by repository scripts/configuration unless marked *
 | `npm run admin -- <user-uuid>` | Promote existing user; DB owner/app permissions | Revokes sessions; operator-only |
 | `npm run import:sqlite -- <path>` | Import legacy SQLite users/signatures | Requires compatible source DB; transaction fails on conflicts; inspect source first |
 | `npm test` | Run Node test runner suite | PG integration tests skip without `TEST_DATABASE_URL`; OCR cases skip if binaries missing |
-| `python3 -m http.server 8000 --bind 127.0.0.1` | Serve repository for local browser-only use | Local use only; exposes repository files and must not be tunneled |
-| `npm run preview` | Build and start allowlisted browser-only preview on `127.0.0.1:8001` | Use for a temporary Quick Tunnel; no API/account routes |
+| `npm run preview` | Build and start allowlisted browser-only preview on `127.0.0.1:8001` | Serves direct links to tool pages. Account operations require the self-hosted API. |
 | `cloudflared --version` | Verify Cloudflare CLI installation | Requires Cloudflare `cloudflared` CLI |
 | `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate` | Start temporary public Quick Tunnel to the safe preview | Keep foreground process running; stop with Ctrl-C; not production |
 | `ops/local.sh init` | Initialize a new native database and secrets | Refuses existing cluster; macOS/Linux only |

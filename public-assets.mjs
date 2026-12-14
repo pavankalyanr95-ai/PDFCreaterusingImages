@@ -1,6 +1,7 @@
 // Files served by the local preview, the API's static routes and the Workers build.
 export const publicAssets = [
   "index.html",
+  "page-routes.mjs",
   "react-shell.js",
   "pdf-runtime.js",
   "guide.html",
@@ -34,6 +35,7 @@ export const publicAssets = [
   "code-tools.js",
   "code-tools-core.mjs",
   "document-crop-core.mjs",
+  "image-ocr-word-core.mjs",
   "pdf-to-word-core.mjs",
   "ocr.js",
   "pwa.js",

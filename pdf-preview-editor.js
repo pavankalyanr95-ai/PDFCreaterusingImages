@@ -288,9 +288,11 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
     const replacement = session.replacements.find((entry) => entry.id === textId);
     if (replacement) target.classList.add("is-replaced");
     if (session.selectedText?.id === textId) target.classList.add("is-selected");
-    target.addEventListener("click", () => selectPdfPreviewText({
-      ...textItem
-    }));
+    const selectTarget = (focusReplacement = true) => selectPdfPreviewText({ ...textItem }, { focusReplacement });
+    target.addEventListener("pointerdown", (event) => {
+      if (event.button === 0) selectTarget(false);
+    });
+    target.addEventListener("click", selectTarget);
     overlay.append(target);
   }
 }
@@ -376,7 +378,7 @@ function getPdfPreviewFontFamily(fontName, fallback) {
   return fallback || 'Arial, Helvetica, sans-serif';
 }
 
-function selectPdfPreviewText(item) {
+function selectPdfPreviewText(item, { focusReplacement = true } = {}) {
   const session = pdfPreviewSession;
   if (!session) return;
   pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target.is-selected")
@@ -408,8 +410,10 @@ function selectPdfPreviewText(item) {
   pdfPreviewEditPage.value = String(item.pageNumber);
   updatePdfPreviewEditControls();
   setPdfPreviewStatus("Edit the selected text below, then apply the visual replacement.");
-  pdfPreviewEditReplacement.focus();
-  pdfPreviewEditReplacement.select();
+  if (focusReplacement) {
+    pdfPreviewEditReplacement.focus();
+    pdfPreviewEditReplacement.select();
+  }
 }
 
 async function applyPdfPreviewReplacement() {

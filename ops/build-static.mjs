@@ -1,8 +1,9 @@
-import { cp, copyFile, mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
+import { cp, copyFile, mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { publicAssets } from "../public-assets.mjs";
+import { pageRoutes } from "../page-routes.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export async function writePublicAssets(directory) {
@@ -12,6 +13,13 @@ export async function writePublicAssets(directory) {
     await mkdir(dirname(destination), { recursive: true });
     await copyFile(join(root, file), destination);
   }
+  // Cloudflare serves index.html at / and other HTML files without the extension.
+  const rewrites = [];
+  for (const [path, page] of pageRoutes) {
+    const target = page === "index.html" ? "/" : "/" + page.slice(0, -".html".length);
+    if (path !== target) rewrites.push(`${path} ${target} 200`);
+  }
+  await writeFile(join(directory, "_redirects"), rewrites.join("\n") + "\n");
   await build({
     configFile: join(root, "vite.config.mjs"),
     root,

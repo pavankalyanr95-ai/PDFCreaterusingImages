@@ -12,13 +12,13 @@ docker compose --env-file "$HOME/.config/kai-studio/compose.env" up -d --build
 docker compose --env-file "$HOME/.config/kai-studio/compose.env" ps
 ```
 
-The secret initializer creates missing secrets but does not replace existing ones. Configure non-secret settings in `compose.env`; set `NODE_ENV=development`, `APP_ORIGIN=http://localhost:8080`, and `HTTP_PORT=8080` for local use. Browse `http://localhost:8080/` for local tools and `/studio.html` for the workspace. Initial migration initializes the Compose database only when the PostgreSQL data volume is fresh. The private AI container downloads pinned models from Hugging Face only when first used and keeps them in the persistent `ai-model-cache` volume. It uses CPU, is capped at 8 GiB RAM and requires outbound network access for model retrieval; allocate about 8 GiB host RAM and several GiB of disk. Never run `docker compose down -v` unless you intend to delete database, archive and model-cache volumes.
+The secret initializer creates missing secrets but does not replace existing ones. Configure non-secret settings in `compose.env`; set `NODE_ENV=development`, `APP_ORIGIN=http://localhost:8080`, and `HTTP_PORT=8080` for local use. Browse `http://localhost:8080/` for local tools and `/workspace` for the workspace. Initial migration initializes the Compose database only when the PostgreSQL data volume is fresh. The private AI container downloads pinned models from Hugging Face only when first used and keeps them in the persistent `ai-model-cache` volume. It uses CPU, is capped at 8 GiB RAM and requires outbound network access for model retrieval; allocate about 8 GiB host RAM and several GiB of disk. Never run `docker compose down -v` unless you intend to delete database, archive and model-cache volumes.
 
 To configure email, set `SMTP_FROM` and fill the private `smtp_url` secret. For Google, configure `GOOGLE_CLIENT_ID` in the env file, fill `google_client_secret`, and register the exact redirect URI `https://your-domain/api/auth/google/callback` (or actual local origin) with Google. The API's `APP_ORIGIN` must match the browser origin.
 
 ## Native macOS/Linux
 
-Install Node.js >=22.13, PostgreSQL 17 tools/server, Python 3, Pillow, Poppler and Tesseract English data. Then inspect and run:
+Install Node.js >=22.13, PostgreSQL 17 tools/server, Python 3, Pillow, Poppler and Tesseract English data. Run `npm ci` and `npm run build` to install dependencies and build the React and PDF runtime bundles. For a new native installation, initialize the database.
 
 ```sh
 ops/local.sh init
@@ -42,15 +42,16 @@ In another terminal, run `ops/local.sh api` with the default native `AI_SERVICE_
 
 ## Browser-only local tools
 
-Without accounts/backend, serve the repository through a local static server:
+Build the app and serve its page routes with the local preview.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci
+npm run preview
 ```
 
-Open `http://localhost:8000`. This is for local use only: the Python server exposes repository files, so do not point a public tunnel at it. The resume builder works locally; AI tools need the self-hosted API and Python service and prompt for consent before sending extracted PDF text. Browser libraries/OCR data require network access. Camera, microphone and service-worker features need localhost or HTTPS.
+Open `http://127.0.0.1:8001` for the tool chooser or a route such as `http://127.0.0.1:8001/tools/pdf/edit` for a specific tool. The resume builder works locally; AI tools need the self-hosted API and Python service and prompt for consent before sending extracted PDF text. Browser libraries/OCR data require network access. Camera, microphone and service-worker features need localhost or HTTPS.
 
-For a temporary public browser-only preview, use the allowlisted server and Quick Tunnel commands in the [Cloudflare setup guide](08_CLOUDFLARE_SETUP.md). Account/API routes are not available through that preview.
+For a temporary public browser-only preview, use the allowlisted server and Quick Tunnel commands in the [Cloudflare setup guide](08_CLOUDFLARE_SETUP.md). Account operations require the self-hosted API.
 
 ## Environment and secret references
 

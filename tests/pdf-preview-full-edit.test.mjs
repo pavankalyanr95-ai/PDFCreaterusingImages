@@ -26,7 +26,10 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /pdfPreviewEditReplace\.addEventListener\("click", applyPdfPreviewReplacement\)/);
   assert.doesNotMatch(script, /inlineTextEditing|renderPdfPreviewInlineText|togglePdfPreviewInlineEditing/);
   assert.match(script, /overlay\.addEventListener\("click", \(event\) => selectPdfPreviewTextAtPoint/);
+  assert.match(script, /target\.addEventListener\("pointerdown", \(event\) => \{\s*if \(event\.button === 0\) selectTarget\(false\)/);
+  assert.match(script, /target\.addEventListener\("click", selectTarget\)/);
   assert.match(script, /function selectPdfPreviewTextAtPoint\(session, preview, event\)/);
+  assert.match(script, /function selectPdfPreviewText\(item, \{ focusReplacement = true \} = \{\}\)/);
   assert.match(script, /pdfPreviewEditReplacement\.focus\(\);\s*pdfPreviewEditReplacement\.select\(\)/);
   assert.doesNotMatch(script, /pdfPreviewTextList|renderPdfPreviewTextList|filterPdfPreviewTextList/);
   assert.doesNotMatch(script, /function addPdfPreviewShape|function addPdfPreviewImage|function createPdfPreviewObjectControls/);
@@ -37,12 +40,12 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /new FontFace\(family, bytes/);
   assert.match(script, /fontExtraProperties: true/);
   assert.match(script, /window\.KaiPdfRuntime\.documentOptions/);
-  assert.match(html, /type="module" src="pdf-runtime\.js\?v=1"/);
+  assert.match(html, /type="module" src="\/pdf-runtime\.js\?v=1"/);
   assert.match(serviceWorker, /"\.\/pdf-runtime\.js\?v=1"/);
   assert.match(serviceWorker, /"\.\/pdf-runtime\/pdf\.worker\.min\.mjs"/);
   assert.match(runtime, /pdfjs\.GlobalWorkerOptions\.workerSrc/);
   assert.match(runtime, /standardFontDataUrl/);
-  assert.match(dockerfile, /COPY vite\.config\.mjs vite\.pdf-runtime\.config\.mjs tsconfig\.json \.\//);
+  assert.match(dockerfile, /COPY vite\.config\.mjs vite\.pdf-runtime\.config\.mjs tsconfig\.json page-routes\.mjs \.\//);
   assert.match(dockerfile, /npm run build:pdf-runtime/);
   assert.match(pdfTools, /window\.KaiPdfRuntime\?\.pdfjs/);
   assert.doesNotMatch(pdfTools, /pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
@@ -63,7 +66,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(fontManager, /setSourceFont,/);
   assert.match(fontManager, /GOOGLE_FONT_COUNT\.toLocaleString\(\)\} Google Fonts/);
   assert.match(fontManager, /root\.dataset\.fontTarget === "pdf-preview-edit-pages" \? " open" : ""/);
-  const editorScript = html.match(/src="(pdf-preview-editor\.js\?v=\d+)"/);
+  const editorScript = html.match(/src="\/(pdf-preview-editor\.js\?v=\d+)"/);
   assert.ok(editorScript, "the page loads the versioned PDF editor");
   assert.ok(serviceWorker.includes(`"./${editorScript[1]}"`), "the offline shell caches the same editor");
 });

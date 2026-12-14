@@ -12,13 +12,13 @@ Version ranges and Node engine requirement are from `package.json`; resolved ver
 | `jose` | `^5.9.6` (locked 5.10.0) | OIDC ID-token verification and Apple client JWT | MIT |
 | `nodemailer` | `^10.6.6` (locked 10.6.6) | SMTP verification/reset email | MIT-0 |
 | `pg` | `^8.23.1` (locked 8.23.1) | PostgreSQL client/pool | MIT |
-| `react` / `react-dom` | See `package.json` / lockfile | Typed component UI for the tool launcher | MIT |
+| `react` / `react-dom` | See `package.json` / lockfile | Page routing and tool launcher components | MIT |
 | `vite` / `@vitejs/plugin-react` | See `package.json` / lockfile | Bundle the browser React entrypoint into `react-shell.js` | MIT |
 | `typescript` / `@types/react` / `@types/react-dom` | See `package.json` / lockfile | Strict type checking for the migrated frontend components | Apache-2.0 / MIT |
 
 Use the package lock as the authoritative source for resolved package metadata and licenses. No separate license audit was run.
 
-The React migration is incremental: the homepage tool-card launcher is currently React + TypeScript, built with Vite. Existing conversion modules, PDF editors, and account UI remain JavaScript; Express remains the API and Python remains the conversion/AI worker language.
+Vite builds the React and TypeScript navigation for the tool and account pages. Browser JavaScript modules handle document conversions, PDF editing and account operations. Express serves the API and Python runs the conversion and AI workers.
 
 ## Browser dependencies
 

@@ -3,6 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import os from 'node:os';
 import express from 'express';
 import { publicAssets } from './public-assets.mjs';
+import { pageRoutes } from './page-routes.mjs';
 import { pool, transaction, audit } from './backend/db.mjs';
 import { migrationFiles } from './backend/migrate.mjs';
 import { mountEmailAuth, nameInput } from './backend/email-auth.mjs';
@@ -30,7 +31,8 @@ export function createApp({ deliverCode } = {}) {
       'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       'Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(self), microphone=(self), geolocation=()'
     });
-    if (['/studio.html','/policies.html','/guide.html'].includes(req.path)) {
+    const page = pageRoutes.get(req.path) || req.path.slice(1);
+    if (['studio.html','policies.html','guide.html'].includes(page)) {
       res.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     }
     next();
@@ -96,6 +98,11 @@ export function createApp({ deliverCode } = {}) {
   app.use('/pdf-runtime', express.static(path.join(root,'dist','pdf-runtime'), {
     dotfiles: 'deny', fallthrough: false, index: false, redirect: false
   }));
+  app.use((req,res,next) => {
+    const page = pageRoutes.get(req.path);
+    if (!page || !['GET','HEAD'].includes(req.method)) return next();
+    res.sendFile(path.join(root,page));
+  });
   app.use((req,res,next) => browserFiles.has(req.path) ? next() : res.status(404).end());
   app.use(express.static(root,{dotfiles:'deny',index:'index.html',extensions:false,redirect:false}));
   app.use((_req,res) => res.status(404).end());

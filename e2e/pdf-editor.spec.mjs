@@ -120,10 +120,13 @@ test("page text selection loads, highlights, and clears the selected line withou
   const regularTarget = pdfTextTarget(page, "Regular source line");
   await regularTarget.hover();
   await expect(regularTarget).toHaveCSS("background-color", "rgba(120, 102, 207, 0.14)");
-  await regularTarget.click();
+  const targetBounds = await regularTarget.boundingBox();
+  await page.mouse.move(targetBounds.x + targetBounds.width / 2, targetBounds.y + targetBounds.height / 2);
+  await page.mouse.down();
   await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("Regular source line");
-  await expect(page.locator("#pdf-preview-edit-replacement")).toBeFocused();
   await expect(page.locator("#pdf-preview-edit-replacement")).toBeEnabled();
+  await page.mouse.up();
+  await expect(page.locator("#pdf-preview-edit-replacement")).toBeFocused();
   await expect(page.locator("#pdf-preview-original-font-size")).toHaveText("14.00 pt");
   await expect(page.locator("#pdf-preview-original-font-family")).not.toHaveText("Select text to inspect");
   await expect(page.locator("#pdf-preview-original-font-resource")).not.toHaveText("—");
@@ -136,9 +139,9 @@ test("page text selection loads, highlights, and clears the selected line withou
   await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("");
   await expect(page.locator("#pdf-preview-edit-clear")).toBeDisabled();
   await expect(regularTarget).not.toHaveClass(/is-selected/);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await pdfTextTarget(page, "Bold source line").click();
-  await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("Bold source line");
+  await regularTarget.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("Regular source line");
 });
 
 test("clicking a page line applies a replacement and preserves its bold source font", async ({ page }) => {

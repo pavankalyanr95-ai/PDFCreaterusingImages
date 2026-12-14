@@ -1,6 +1,6 @@
 # 17 — Future feature roadmap (proposals only)
 
-Entries below are proposals unless a row explicitly identifies a related capability that already exists; such notes describe the baseline, not a claim that the enhancement is complete. Priorities are suggested planning labels, not commitments. Complexity: S/M/L/XL relative to the existing framework-free app/Node worker. Dependencies are indicative; select and license-review packages only when implementation is approved. Every feature must preserve local-first behavior where possible, enforce owner scope, test failures/limits and update docs.
+Entries below are proposals unless a row explicitly identifies a related capability that already exists; such notes describe the baseline, not a claim that the enhancement is complete. Priorities are suggested planning labels, not commitments. Complexity: S/M/L/XL relative to the existing browser app and Node worker. Dependencies are indicative; select and license-review packages only when implementation is approved. Every feature must preserve local-first behavior where possible, enforce owner scope, test failures/limits and update docs.
 
 | Proposed feature(s) | Priority / complexity | Dependencies and infrastructure | Approach, compatibility impact and tests |
 |---|---|---|---|
