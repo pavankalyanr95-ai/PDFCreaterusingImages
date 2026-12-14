@@ -132,6 +132,7 @@ Compose reads the non-secret values from the file passed with `--env-file`; the 
 | `SMTP_FROM` | Verified sender address for OTP and password-reset email. SMTP credentials belong in the `smtp_url` secret. |
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_FILE` | Optional Sign in with Apple OIDC configuration. |
 | `MAX_STORAGE_MB` | Per-user stored-file quota; defaults to 256 MiB. |
+| `AI_CPUS` | CPU limit for the self-hosted AI container; defaults to 4. Set it within the CPU capacity available to Docker. |
 | `WORKER_TEMP_DIR` | Worker scratch root; defaults to an OS temporary directory, or the configured Compose `/tmp` location. |
 | `TEMP_TTL_HOURS` | Minimum retention before stale worker scratch directories are deleted. |
 | `JOB_TIMEOUT_SECONDS` | Maximum time for one server conversion. |

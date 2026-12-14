@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-14 — Respect Docker CPU capacity in CI
+
+- Make the self-hosted AI container CPU limit configurable and cap it to two CPUs in the Compose smoke test, avoiding startup failures on two-CPU runners.
+- Document `AI_CPUS` and its default for self-hosted deployments.
+
 ## 2026-12-14 — Configure Cloudflare preview AI binding
 
 - Add the Workers AI `AI` binding to Wrangler's local preview configuration so `npx wrangler preview` can initialize.
