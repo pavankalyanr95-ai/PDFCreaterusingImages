@@ -169,6 +169,21 @@ test("clicking a page line applies a replacement and preserves its bold source f
   expect(boldFontCount).toBeGreaterThanOrEqual(2);
 });
 
+test("replacement trims accidental edge spaces and explains that surrounding text does not reflow", async ({ page }) => {
+  await openPdfEditor(page);
+  await pdfTextTarget(page, "Regular source line").click();
+  const replacement = page.locator("#pdf-preview-edit-replacement");
+  await replacement.fill("  Tidy line  ");
+  await page.locator("#pdf-preview-edit-replace").click();
+
+  await expect(replacement).toHaveValue("Tidy line");
+  await expect(page.locator(".pdf-edit-replacement")).toHaveText("Tidy line");
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("Leading and trailing whitespace was removed");
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("shorter replacements can leave a gap");
+  const pages = await readPdfText(await downloadEditedPdf(page));
+  expect(pages[0]).toContain("Tidy line");
+});
+
 test("short text replacements persist when navigating between pages", async ({ page }) => {
   await openPdfEditor(page);
   await pdfTextTarget(page, "Regular source line").click();

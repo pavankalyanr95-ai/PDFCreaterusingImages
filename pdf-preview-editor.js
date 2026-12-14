@@ -422,7 +422,10 @@ async function applyPdfPreviewReplacement() {
   if (!selected) return;
   const existing = session.replacements.findIndex((entry) => entry.id === selected.id);
   const previous = session.replacements[existing];
-  const text = pdfPreviewEditReplacement.value;
+  const rawText = pdfPreviewEditReplacement.value;
+  const text = rawText.trim();
+  const trimmedWhitespace = text !== rawText;
+  if (trimmedWhitespace) pdfPreviewEditReplacement.value = text;
   if (text === selected.originalText) {
     if (existing < 0) return;
     session.replacements.splice(existing, 1);
@@ -519,7 +522,12 @@ async function applyPdfPreviewReplacement() {
     target?.classList.add("is-replaced", "is-selected");
   }
   updatePdfPreviewEditControls();
-  setPdfPreviewStatus("Preview updated. This is a visual overlay: original text remains underneath, and the original text colour is unavailable here; set Replacement text color if needed.", "warning");
+  setPdfPreviewStatus([
+    "Preview updated.",
+    trimmedWhitespace ? "Leading and trailing whitespace was removed." : "",
+    "Surrounding PDF text is not reflowed, so shorter replacements can leave a gap.",
+    "This is a visual overlay: original text remains underneath, and the original text colour is unavailable here; set Replacement text color if needed."
+  ].filter(Boolean).join(" "), "warning");
 }
 
 function clearPdfPreviewSelection() {

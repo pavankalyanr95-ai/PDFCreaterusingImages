@@ -1,5 +1,15 @@
 # 19 — Documentation changelog
 
+## 2026-12-14 — Display introductory app version
+
+- Show `test.1.0.0.0` in the footer of the tools app, workspace, guide and policy pages.
+- Document that this is the introductory test version.
+
+## 2026-12-14 — Trim accidental PDF replacement whitespace
+
+- Trim leading and trailing spaces from replacement text when applied, and warn that shorter visual-overlay replacements do not reflow neighboring PDF text.
+- Add browser coverage for normalized preview/export text and refresh the editor's offline cache version.
+
 ## 2026-12-14 — Make PDF text selection immediate
 
 - Select a text target on primary pointer-down so the selected text and replacement field update without relying on click synthesis; retain keyboard activation.

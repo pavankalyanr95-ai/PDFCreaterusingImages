@@ -2,7 +2,7 @@
 
 KAI Studio combines browser-local document tools with an optional self-hosted account workspace. Selected files are processed locally unless a user explicitly starts an account-backed conversion or consents to send extracted text to Cloudflare Workers AI.
 
-The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). Its public pages use canonical URLs on that domain, and `sitemap.xml` lists the home, guide and policy pages. The account workspace is marked `noindex` and is intentionally excluded from the sitemap.
+The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). The app currently displays the introductory test version `test.1.0.0.0` in its page footers. Its public pages use canonical URLs on that domain, and `sitemap.xml` lists the home, guide and policy pages. The account workspace is marked `noindex` and is intentionally excluded from the sitemap.
 
 ## Technical documentation
 
