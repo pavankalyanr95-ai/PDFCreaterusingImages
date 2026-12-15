@@ -7,7 +7,9 @@ import { createApp } from "../server.mjs";
 
 test("the public route list covers every tool tab and PDF utility", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const tabIds = [...html.matchAll(/role="tabpanel" aria-labelledby="(tab-[^"]+)"/g)].map(match => match[1]);
+  const tabIds = [...html.matchAll(/<[^>]+\brole="tabpanel"[^>]*>/g)]
+    .map(([element]) => element.match(/\baria-labelledby="(tab-[^"]+)"/)?.[1])
+    .filter(Boolean);
   const utilities = [...html.matchAll(/data-pdf-tool="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(Object.keys(toolPaths).sort(), tabIds.sort());
   assert.equal(toolPaths["tab-images"], "/tools/image-to-document");
