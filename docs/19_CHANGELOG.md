@@ -1,5 +1,27 @@
 # 19 — Documentation changelog
 
+## 2026-12-15 — Wire opt-in ONLYOFFICE PDF editing
+
+- Add private FastAPI/PyMuPDF/pdf2docx/pikepdf processing, Express session/JWT/callback/export routes, and opt-in `document-editing` Docker Compose services.
+- Add ONLYOFFICE Community behind a dedicated Nginx hostname with WebSocket forwarding, file-secret JWT setup and no published Document Server/processor ports; the Cloudflare Tunnel remains untouched.
+- Embed the editor path in Edit PDF with source/final PDF.js previews, page layout selection, DOCX/PDF downloads, target-size measurement, font/reconstruction warnings and optional PaddleOCR profile.
+- Document that OCR reconstruction is text-only, PDF reconstruction is heuristic, AGPL-3.0 review is required, and live Docker/ONLYOFFICE behavior is unverified because Docker is unavailable.
+
+## 2026-12-15 — Evaluate ONLYOFFICE document editing
+
+- Compare ONLYOFFICE, Tiptap, Collabora Online, Apryse and Nutrient for the current browser/Express/Compose architecture, licensing, fidelity limits and deployment costs.
+- Add a generated synthetic PDF-to-DOCX reconstruction PoC and document its measured text, layout and font limitations; no Document Server integration is deployed.
+
+## 2026-12-15 — Centralize browser document downloads
+
+- Route Image to Document, PDF utility, advanced PDF and PDF editor automatic downloads through one browser helper with empty-artifact checks, safe filenames and temporary object URL cleanup.
+- Keep the PDF editor's manual download link as a fallback and add focused helper and wiring tests.
+
+## 2026-12-15 — Route long PDF replacements into reflow editing
+
+- Replace the dead-end width warning with an explicit continuation action into full-document mode; apply the longer replacement automatically only when the extracted text contains one exact match.
+- Verify the manual download link yields the generated, edited PDF and refresh the editor/offline cache versions.
+
 ## 2026-12-15 — Add full-document text reflow to PDF Edit
 
 - Add a separate text-reflow mode for selectable-text PDFs with editable document text, measured line wrapping, automatic pagination, generated-PDF validation and page-by-page preview before download.

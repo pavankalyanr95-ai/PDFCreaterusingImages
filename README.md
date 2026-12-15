@@ -8,13 +8,13 @@ The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). The
 
 This repository's technical documentation is under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) defines maintenance expectations for future coding agents.
 
-The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. In the latest local setup check, Node.js 22.24 and `cloudflared` 2026.12.0 were available; Docker and PostgreSQL client tools were not installed.
+The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. The optional ONLYOFFICE/PyMuPDF/pdf2docx integration is now wired in source and Docker Compose but has not been run: Docker is unavailable in this environment, and legal review of AGPL-3.0 obligations remains required. See the [ONLYOFFICE evaluation and integration status](docs/21_ONLYOFFICE_DOCUMENT_EDITING_EVALUATION.md). No Cloudflare Tunnel was started or enabled.
 
 ## Features
 
 - **Image and PDF tools:** create PDFs, image-preserving Word files, or editable English-OCR Word files from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; OCR approximates text indentation and spacing and requires review. Merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
 - **Quality-first target size:** opt in to size requirements for generated downloads. Current shared optimization supports lossless DOCX ZIP recompression with byte-verified package entries; unsupported formats are retained unchanged and report when the target cannot be met. PDF and other formats are not universally optimized, expansion is unsupported, and DOCX visual layout is not independently rendered and compared.
-- **Word and text tools:** edit DOCX previews with embedded-font support, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, select and replace PDF text while preserving page positions and reusing embedded PDF fonts when available, extract PDF text, and create PDF/Word files from text.
+- **Word and text tools:** edit DOCX previews with embedded-font support, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, select and replace PDF text while preserving page positions and reusing embedded PDF fonts when available, extract PDF text, and create PDF/Word files from text. Self-hosted Docker deployments can optionally enable an ONLYOFFICE DOCX editor for PDF reconstruction, DOCX/PDF export, OCR, font/layout reporting and PDF.js final preview.
 - **Font manager:** search a catalog of 1,961 Google font families plus system fonts, filter by style/language, see the source font when selecting PDF text, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
 - **Resume builder:** create and switch among ten resume layouts without clearing entered data; import PDF, DOCX, TXT, JPG, PNG or WebP locally, review heuristic field mapping, customize accent/photo appearance, save drafts in this browser, and export PDF/Word. Scanned-PDF OCR, database-backed drafts, exact Word template parity and advanced crop/pagination tools are not included. The optional AI assistant excludes dedicated contact fields from requests.
@@ -96,6 +96,28 @@ Compose stores PostgreSQL data and backup archives in persistent Docker volumes 
 
    Other settings in `.env.example` control storage quota, temporary-file retention, job timeout, and backup cadence/retention. Optional Apple credentials and the Cloudflare token are supplied through their corresponding secret files.
 
+### Optional Word-like PDF editing services
+
+The browser-only tools remain the default. ONLYOFFICE Community Document Server and the private FastAPI processor are opt-in and require a Docker host with sufficient memory and storage. Community Edition is AGPL-3.0; obtain legal approval for the planned network service before deploying it publicly. The services were not runtime-tested in this environment because Docker is unavailable.
+
+1. Set `ONLYOFFICE_PUBLIC_URL` in `compose.env` to a separate editor origin (for example `http://docs.localhost:8080` for local use or `https://docs.example.com` behind an already configured proxy). Update the `server_name docs.example.com;` entry in `ops/nginx.conf` to the same hostname. The main `APP_ORIGIN` stays the KAI app's origin.
+2. The secret initializer creates private `docproc_token` and `onlyoffice_jwt_secret` files. Keep them outside the repository. Start the optional services with:
+
+   ```sh
+   docker compose --env-file "$HOME/.config/kai-studio/compose.env" \
+     --profile document-editing up -d --build
+   ```
+
+   Document Server and FastAPI have no published host ports. Nginx routes the editor hostname to ONLYOFFICE with WebSocket support; the Express API authenticates user sessions and mediates all processor, save-callback and export traffic. Only an explicit user action uploads a PDF to these self-hosted services. Do not start the existing `tunnel` profile unless separately approved and configured.
+3. Optional scanned-PDF OCR uses a separate image profile. Its PaddleOCR models are fetched while building the image; the running OCR service has no external network. Build/enable it with both profiles and set `DOC_PROCESSOR_URL=http://docproc-ocr:8002` in `compose.env` before recreating the API:
+
+   ```sh
+   docker compose --env-file "$HOME/.config/kai-studio/compose.env" \
+     --profile document-editing --profile document-ocr up -d --build
+   ```
+
+   OCR creates editable text paragraphs and retains the original PDF only as a separate PDF.js reference; it does not recreate scanned page backgrounds in the DOCX. Review the OCR and font/reconstruction warnings before editing. See the evaluation document for the full endpoint, licensing, privacy and fidelity details.
+
 Check service health and logs:
 
 ```sh
@@ -152,6 +174,12 @@ Compose reads the non-secret values from the file passed with `--env-file`; the 
 | `BACKUP_INTERVAL_SECONDS` / `BACKUP_RETENTION_DAYS` | Scheduled backup cadence and local archive retention. |
 | `NODE_ENV` | Set to `production` for a public HTTPS deployment; secure session cookies are enabled in production. |
 | `TRUST_PROXY` | Trust one configured reverse proxy only. Compose sets this for the internal Nginx hop. |
+| `DOC_PROCESSOR_URL` | Private FastAPI processor URL; defaults to `http://docproc:8002`. For the OCR profile, set to `http://docproc-ocr:8002`. |
+| `DOC_PROCESSOR_TOKEN_FILE` | Private internal API token file; Compose reads `docproc_token`. |
+| `ONLYOFFICE_JWT_SECRET_FILE` | ONLYOFFICE signing secret file; Compose reads `onlyoffice_jwt_secret`. |
+| `ONLYOFFICE_PUBLIC_URL` | Browser-visible ONLYOFFICE origin routed through Nginx, such as `https://docs.example.com`; empty disables the integrated editor. |
+| `ONLYOFFICE_INTERNAL_URL` | Private Document Server URL; Compose defaults to `http://document-server`. |
+| `DOCUMENT_EDIT_INTERNAL_API_URL` | Private API origin reachable from Document Server; Compose defaults to `http://api:8000`. |
 
 `ops/init-secrets.mjs` generates required passwords and the OTP HMAC key. Optional secret files are created empty and must be filled using a secure local method. Do not commit `.env`, secret files, OAuth keys, database dumps, or tunnel tokens.
 

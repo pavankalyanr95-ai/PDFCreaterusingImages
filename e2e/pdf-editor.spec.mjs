@@ -78,6 +78,15 @@ test("React tool launcher opens the existing PDF utilities workspace", async ({ 
   await expect(page.locator("#pdf-tools-panel")).toBeVisible();
 });
 
+test("self-hosted Word-like mode stays disabled when its private API is unavailable", async ({ page }) => {
+  await openPdfEditor(page);
+  await page.locator("#pdf-editor-word-mode").click();
+  await expect(page.locator("#pdf-preview-word-mode")).toBeVisible();
+  await expect(page.locator("#pdf-editor-word-mode")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#pdf-word-start")).toBeDisabled();
+  await expect(page.locator("#pdf-word-status")).toContainText("self-hosted KAI API");
+});
+
 test("PDF editing loads its engine and replaces text without PDF CDN access", async ({ page }) => {
   const externalPdfRequests = [];
   const workerRequests = [];
@@ -152,6 +161,37 @@ test("full-document text reflow wraps expanded paragraphs and exports the review
   await editor.fill("Updated revision after preview.");
   await expect(page.locator("#pdf-reflow-download")).toBeHidden();
   await expect(page.locator("#pdf-reflow-export")).toBeEnabled();
+});
+
+test("a replacement wider than its PDF line can continue in reflow mode and download", async ({ page }) => {
+  await openPdfEditor(page);
+  await pdfTextTarget(page, "Regular source line").click();
+  const replacementText = "This longer replacement is reflowed into the editable document.";
+  await page.locator("#pdf-preview-edit-replacement").fill(replacementText);
+  await page.locator("#pdf-preview-edit-replace").click();
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("cannot reflow surrounding content");
+
+  const continueButton = page.locator("#pdf-preview-reflow-continue");
+  await expect(continueButton).toBeVisible();
+  await continueButton.click();
+  const reflowEditor = page.locator("#pdf-reflow-document-text");
+  await expect(reflowEditor).toHaveValue(new RegExp(replacementText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+  await page.locator("#pdf-reflow-export").click();
+  await expect(page.locator("#pdf-reflow-status")).toContainText("Preview ready");
+  const downloadLink = page.locator("#pdf-reflow-download");
+  await expect(downloadLink).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    downloadLink.click()
+  ]);
+  expect(download.suggestedFilename()).toBe("playwright-pdf-editor-fixture-reflowed.pdf");
+  const path = await download.path();
+  const outputText = (await readPdfText(Buffer.from(
+    await (await import("node:fs/promises")).readFile(path)
+  ))).join(" ");
+  expect(outputText).toContain(replacementText);
+  expect(outputText).not.toContain("Regular source line");
 });
 
 test("page text selection loads, highlights, and clears the selected line without a text list", async ({ page }) => {
@@ -299,12 +339,13 @@ test("a replacement with unavailable glyphs asks for an explicit font instead of
   await expect(page.locator("#pdf-preview-edit-status")).not.toContainText("standard PDF font");
 });
 
-test("long replacements are rejected instead of being silently shrunk", async ({ page }) => {
+test("long replacements offer full-document reflow instead of silently shrinking", async ({ page }) => {
   await openPdfEditor(page);
   await pdfTextTarget(page, "Regular source line").click();
   await page.locator("#pdf-preview-edit-replacement").fill("A replacement that is much too long for the original selected text region");
   await page.locator("#pdf-preview-edit-replace").click();
-  await expect(page.locator("#pdf-preview-edit-status")).toContainText("wider than the selected line");
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("cannot reflow surrounding content");
+  await expect(page.locator("#pdf-preview-reflow-continue")).toBeVisible();
   await expect(page.locator(".pdf-edit-replacement")).toHaveCount(0);
 });
 

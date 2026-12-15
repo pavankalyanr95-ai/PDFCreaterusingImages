@@ -410,6 +410,20 @@ h1 span {
 .pdf-tool-card .status-message.is-warning { color: #94620d; }
 .pdf-edit-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 10px 0; }
 .pdf-edit-toolbar .pdf-output-name { margin: 0; }
+.pdf-preview-reflow-continue { margin: 0 0 12px; }
+.pdf-word-settings, .pdf-word-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 12px 0; }
+.pdf-word-workspace { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 1.5fr); gap: 14px; align-items: start; }
+.pdf-word-source, .pdf-word-editor, .pdf-word-final-preview { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff); }
+.pdf-word-source h4, .pdf-word-final-preview h4 { margin: 0 0 10px; color: var(--ink); }
+.pdf-word-editor { min-height: 720px; padding: 0; overflow: hidden; }
+.pdf-word-editor iframe { display: block; width: 100%; min-height: 720px; border: 0; }
+.pdf-word-report { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 13px; }
+.pdf-word-report ul { margin: 6px 0; padding-inline-start: 22px; }
+.pdf-word-final-preview { margin-top: 16px; }
+@media (max-width: 760px) {
+  .pdf-word-workspace { grid-template-columns: minmax(0, 1fr); }
+  .pdf-word-editor, .pdf-word-editor iframe { min-height: 620px; }
+}
 .pdf-edit-text-setting { grid-column: 1 / -1; }
 .pdf-edit-text-setting textarea { width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: #fff; font: inherit; resize: vertical; }
 .pdf-edit-toolbar > button { grid-column: 1 / -1; justify-self: start; }

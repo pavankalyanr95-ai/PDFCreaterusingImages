@@ -3,14 +3,18 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("PDF editor provides single-line replacement without full-page inline editing", async () => {
-  const [html, script, serviceWorker, fontManager, pdfTools, runtime, dockerfile] = await Promise.all([
+  const [html, script, serviceWorker, fontManager, pdfTools, runtime, dockerfile, wordEditor, documentRoutes, assets, compose] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-preview-editor.js", import.meta.url), "utf8"),
     readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
     readFile(new URL("../font-manager.js", import.meta.url), "utf8"),
     readFile(new URL("../pdf-tools.js", import.meta.url), "utf8"),
     readFile(new URL("../frontend/pdf-runtime.ts", import.meta.url), "utf8"),
-    readFile(new URL("../Dockerfile", import.meta.url), "utf8")
+    readFile(new URL("../Dockerfile", import.meta.url), "utf8"),
+    readFile(new URL("../pdf-word-editor.js", import.meta.url), "utf8"),
+    readFile(new URL("../backend/document-edit.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../public-assets.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../compose.yaml", import.meta.url), "utf8")
   ]);
 
   assert.doesNotMatch(html, /pdf-preview-edit-all|Edit all page text in place/);
@@ -21,8 +25,25 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(html, /id="pdf-preview-edit-redo"/);
   assert.match(html, /id="pdf-preview-edit-download-link"/);
   assert.match(html, /id="pdf-editor-reflow-mode"/);
+  assert.match(html, /id="pdf-preview-reflow-continue"/);
   assert.match(html, /id="pdf-reflow-document-text"/);
   assert.match(html, /id="pdf-reflow-export"/);
+  assert.match(html, /id="pdf-editor-word-mode"/);
+  assert.match(html, /id="pdf-preview-word-mode"/);
+  assert.match(html, /id="pdf-word-export-docx"/);
+  assert.match(html, /id="pdf-word-export-pdf"/);
+  assert.match(html, /id="pdf-word-preview-canvas"/);
+  assert.match(html, /This optional mode sends your PDF to the self-hosted KAI document services/);
+  assert.match(wordEditor, /window\.KaiPdfRuntime\.pdfjs/);
+  assert.match(wordEditor, /window\.DocsAPI\.DocEditor/);
+  assert.match(wordEditor, /X-CSRF-Token/);
+  assert.match(wordEditor, /x-kai-target-met/);
+  assert.match(documentRoutes, /\/api\/document-edit\/sessions\/:sessionId\/callback/);
+  assert.match(documentRoutes, /callback URL was not accepted/);
+  assert.match(documentRoutes, /forcesave/);
+  assert.match(assets, /"pdf-word-editor\.js"/);
+  assert.match(compose, /profiles: \[document-editing\]/);
+  assert.match(compose, /profiles: \[document-ocr\]/);
   assert.match(script, /function wrapPdfReflowLine\(line, font, fontSize, maxWidth\)/);
   assert.match(script, /PDFDocument\.load\(bytes\)/);
   assert.match(script, /renderPdfReflowPreview\(bytes, session\)/);
@@ -68,7 +89,8 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /function recordPdfPreviewHistory/);
   assert.match(script, /function restorePdfPreviewHistory/);
   assert.match(script, /function pdfPreviewReplacementFits/);
-  assert.match(script, /wider than the selected line/);
+  assert.match(script, /if \(!pdfPreviewReplacementFits\(replacement\)\)/);
+  assert.match(script, /continuePdfReplacementInReflow/);
   assert.match(script, /KaiFontManager\.setSourceFont\(\s*pdfPreviewFontManager, item\.sourceFontName, item\.catalogFontFamily, item\.fontWeight, item\.fontStyle/);
   assert.match(script, /if \(familyChanged \|\| styleChanged\) \{\s*await KaiFontManager\.loadFontForText/);
   assert.match(fontManager, /Selected PDF text font: \$\{sourceFont\}/);
