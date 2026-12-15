@@ -20,7 +20,7 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=54" rel="stylesheet">
+    <link href="/styles.css?v=55" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
     <script src="/font-manager.js" type="module"></script>
@@ -31,7 +31,7 @@
     <script defer src="/pdf-tools.js?v=27"></script>
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
-    <script defer src="/pdf-preview-editor.js?v=20"></script>
+    <script defer src="/pdf-preview-editor.js?v=21"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
     <script defer src="/speech-transcriber.js"></script>
@@ -751,6 +751,17 @@
                                 selected line below. Search all 1,961 Google Fonts or choose a system/uploaded font in
                                 Font Manager. The editor also supports form fields and added text. PDF text replacement
                                 uses a visual overlay; it does not remove the original text from the PDF.</p>
+                            <div aria-label="PDF editing mode" class="pdf-editor-mode-switch">
+                                <button aria-pressed="true" class="signature-button" id="pdf-editor-direct-mode"
+                                        type="button">Direct PDF edits</button>
+                                <button aria-pressed="false" class="signature-button" id="pdf-editor-reflow-mode"
+                                        type="button">Full-document text reflow</button>
+                            </div>
+                            <p class="conversion-note">Full-document text reflow creates a new text-focused PDF from
+                                extracted text. It supports paragraph expansion and automatic pagination, but does not
+                                preserve original images, tables, or complex page layout. Your uploaded PDF remains
+                                unchanged.</p>
+                            <div id="pdf-preview-direct-mode">
                             <p class="conversion-note">The original embedded font is reused when available and contains
                                 the replacement characters. Missing fonts or subset glyphs require an explicit font
                                 choice; longer replacements are rejected rather than silently shrunk. Text colour is not
@@ -856,6 +867,26 @@
                                     type="button">Download edited PDF <span aria-hidden="true">→</span></button>
                             <a class="create-button conversion-button pdf-preview-download-link" hidden
                                id="pdf-preview-edit-download-link">Download edited PDF</a>
+                            </div>
+                            <section aria-labelledby="pdf-reflow-heading" hidden id="pdf-preview-reflow-mode">
+                                <h4 id="pdf-reflow-heading">Full-document text reflow</h4>
+                                <p class="conversion-note">Edit the extracted text below. Longer paragraphs wrap
+                                    automatically and continue onto new pages. Review the generated PDF preview before
+                                    downloading. This mode reconstructs text only; it cannot preserve source images,
+                                    tables, or exact formatting.</p>
+                                <label class="pdf-output-name" for="pdf-reflow-document-text">
+                                    <span>Editable document text</span>
+                                    <textarea id="pdf-reflow-document-text" maxlength="200000" rows="20"
+                                              spellcheck="true"></textarea>
+                                </label>
+                                <p aria-live="polite" class="status-message" id="pdf-reflow-status" role="status"></p>
+                                <div aria-label="Generated PDF preview" class="pdf-reflow-preview"
+                                     id="pdf-reflow-preview"></div>
+                                <button class="create-button conversion-button" disabled id="pdf-reflow-export"
+                                        type="button">Create reflowed PDF <span aria-hidden="true">→</span></button>
+                                <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                   id="pdf-reflow-download">Download reflowed PDF</a>
+                            </section>
                         </div>
                     </section>
                     <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="extended" hidden>

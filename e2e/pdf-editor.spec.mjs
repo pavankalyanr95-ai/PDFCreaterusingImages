@@ -121,6 +121,39 @@ test("PDF editing loads its engine and replaces text without PDF CDN access", as
   expect(externalPdfRequests).toEqual([]);
 });
 
+test("full-document text reflow wraps expanded paragraphs and exports the reviewed PDF", async ({ page }) => {
+  await openPdfEditor(page);
+  await page.locator("#pdf-editor-reflow-mode").click();
+  const editor = page.locator("#pdf-reflow-document-text");
+  await expect(editor).toHaveValue(/Regular source line/);
+  const expandedText = [
+    "Document reference: SAMPLE-001",
+    "Date: 15/12/2026",
+    "Amount: 12500",
+    ...Array(360).fill("Expanded paragraph text wraps onto additional lines while retaining every entered word.")
+  ].join("\n");
+  await editor.fill(expandedText);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#pdf-reflow-export").click()
+  ]);
+  expect(download.suggestedFilename()).toBe("playwright-pdf-editor-fixture-reflowed.pdf");
+  await expect(page.locator("#pdf-reflow-status")).toContainText("Preview ready");
+  await expect.poll(() => page.locator(".pdf-reflow-page-control select option").count()).toBeGreaterThan(1);
+  const path = await download.path();
+  const output = Buffer.from(await (await import("node:fs/promises")).readFile(path));
+  const pages = await readPdfText(output);
+  expect(pages.length).toBeGreaterThan(1);
+  expect(pages.join(" ")).toContain("15/12/2026");
+  expect(pages.join(" ")).toContain("12500");
+  expect(pages.join(" ")).toContain("Expanded paragraph text wraps onto additional lines");
+
+  await editor.fill("Updated revision after preview.");
+  await expect(page.locator("#pdf-reflow-download")).toBeHidden();
+  await expect(page.locator("#pdf-reflow-export")).toBeEnabled();
+});
+
 test("page text selection loads, highlights, and clears the selected line without a text list", async ({ page }) => {
   await openPdfEditor(page);
   await page.setViewportSize({ width: 390, height: 844 });

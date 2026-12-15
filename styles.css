@@ -396,6 +396,15 @@ h1 span {
 .pdf-output-name select option:checked, .word-format-control select option:checked { background: #e8e3ff; color: #4537a9; }
 .pdf-tool-card .conversion-button { width: 100%; min-width: 0; }
 .pdf-preview-download-link { display: inline-block; margin-top: 8px; text-decoration: none; }
+.pdf-editor-mode-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.pdf-editor-mode-switch [aria-pressed="true"] { border-color: #8d7ce2; background: #e8e3ff; color: #4537a9; }
+#pdf-preview-reflow-mode h4 { margin: 12px 0 6px; color: var(--ink); }
+#pdf-reflow-document-text { width: 100%; min-height: 340px; padding: 12px; border: 1px solid #ddd9eb; border-radius: 7px; background: #fff; color: #202033; font: 14px/1.6 Arial, Helvetica, sans-serif; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
+#pdf-reflow-document-text:focus { border-color: #9587ed; box-shadow: 0 0 0 3px rgba(149, 135, 237, .12); outline: 0; }
+.pdf-reflow-preview:not(:empty) { display: grid; justify-items: center; gap: 10px; margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #f3f1fa; }
+.pdf-reflow-page-control { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 11px; }
+.pdf-reflow-page-control select { min-height: 32px; padding: 5px 8px; border: 1px solid #ddd9eb; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; }
+.pdf-reflow-page-canvas { display: block; width: min(100%, 820px); height: auto; background: #fff; box-shadow: 0 1px 8px #26203226; }
 .pdf-tool-card .status-message { padding: 10px 0 0; color: #9c463d; }
 .pdf-tool-card .status-message.is-success { color: #24785b; }
 .pdf-tool-card .status-message.is-warning { color: #94620d; }

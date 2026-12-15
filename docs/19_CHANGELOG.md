@@ -1,5 +1,11 @@
 # 19 — Documentation changelog
 
+## 2026-12-15 — Add full-document text reflow to PDF Edit
+
+- Add a separate text-reflow mode for selectable-text PDFs with editable document text, measured line wrapping, automatic pagination, generated-PDF validation and page-by-page preview before download.
+- Keep original-page direct editing as the default and disclose that reflow output does not retain source images, tables, complex layout or exact formatting.
+- Add browser coverage for expanded paragraphs, dates, numeric values and the downloaded multi-page artifact; refresh the offline shell assets.
+
 ## 2026-12-15 — Restore PDF editor downloads
 
 - Add the missing fallback download link expected by the PDF editor, preventing the missing-element error during PDF loading and allowing manual downloads when automatic downloads are blocked.
