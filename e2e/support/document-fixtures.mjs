@@ -74,6 +74,10 @@ export async function installDocumentLibraryMocks(page) {
         <w:body><w:p><w:r><w:t>Browser fixture text</w:t></w:r></w:p></w:body>
       </w:document>`;
     window.JSZip = class {
+      constructor() {
+        this.entries = {};
+      }
+
       static async loadAsync() {
         const documentEntry = {async: async () => documentXml};
         return {
@@ -84,10 +88,28 @@ export async function installDocumentLibraryMocks(page) {
           }
         };
       }
+
+      file(name, bytes) {
+        if (arguments.length > 1) {
+          this.entries[name] = ArrayBuffer.isView(bytes)
+            ? Buffer.from(bytes).toString("base64")
+            : String(bytes);
+          return this;
+        }
+        return null;
+      }
+
+      async generateAsync() {
+        return new Blob([JSON.stringify(this.entries)], {type: "application/json"});
+      }
     };
     window.mammoth = {
       async convertToHtml() {
         return {value: "<h2>Browser fixture heading</h2><p>Fixture editable text</p>", messages: []};
+      }
+
+      export async function readMockArchive(download) {
+        return JSON.parse((await downloadedBytes(download)).toString("utf8"));
       }
     };
   });
