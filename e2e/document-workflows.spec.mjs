@@ -33,12 +33,14 @@ test("image composition exports a multi-page PDF with every selected image", asy
   await finishImageCropReviews(page);
   await expect(page.locator("#create-button")).toBeEnabled();
 
-  const downloadEvent = page.waitForEvent("download");
   await page.locator("#create-button").click();
+  await expect(page.locator("#image-artifact-preview canvas")).toHaveCount(2, {timeout: 45_000});
+  await expect(page.locator("#image-artifact-download")).toBeEnabled();
+  const downloadEvent = page.waitForEvent("download");
+  await page.locator("#image-artifact-download").click();
   const download = await downloadEvent;
   const output = await downloadedBytes(download);
   expect(await readPdfPages(output)).toHaveLength(2);
-  await expect(page.locator("#status-message")).toContainText("Created");
 });
 
 test("image-to-Word export downloads a DOCX after the crop review gate", async ({page}) => {
@@ -51,12 +53,14 @@ test("image-to-Word export downloads a DOCX after the crop review gate", async (
   });
   await finishImageCropReviews(page);
   await expect(page.locator("#image-word-button")).toBeEnabled();
-  const downloadEvent = page.waitForEvent("download");
   await page.locator("#image-word-button").click();
+  await expect(page.locator("#image-artifact-preview")).toContainText("Fixture editable text");
+  await expect(page.locator("#image-artifact-download")).toBeEnabled();
+  const downloadEvent = page.waitForEvent("download");
+  await page.locator("#image-artifact-download").click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toMatch(/\.docx$/i);
   expect((await downloadedBytes(download)).toString()).toContain("DOCX export fixture");
-  await expect(page.locator("#status-message")).toContainText("Downloaded kai-images.docx");
 });
 
 test("image OCR uses recognized text to create an editable Word document", async ({page}) => {
@@ -74,12 +78,16 @@ test("image OCR uses recognized text to create an editable Word document", async
   });
   await finishImageCropReviews(page);
   await expect(page.locator("#image-ocr-word-button")).toBeEnabled();
-  const downloadEvent = page.waitForEvent("download");
   await page.locator("#image-ocr-word-button").click();
+  await expect(page.locator("#image-ocr-editor")).toContainText("Recognized browser text");
+  await page.locator("#image-ocr-generate").click();
+  await expect(page.locator("#image-ocr-download")).toBeEnabled({timeout: 45_000});
+  await expect(page.locator("#image-ocr-final-preview")).toContainText("Fixture editable text");
+  const downloadEvent = page.waitForEvent("download");
+  await page.locator("#image-ocr-download").click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toMatch(/\.docx$/i);
   expect((await downloadedBytes(download)).toString()).toContain("DOCX export fixture");
-  await expect(page.locator("#status-message")).toContainText("editable OCR text");
 });
 
 test("Word-to-PDF preview sanitizes input and prints the edited preview", async ({page}) => {
@@ -195,8 +203,8 @@ test("resume templates update the live preview and AI requests exclude contact f
   await page.locator("#resume-email").fill("private@example.test");
   await page.locator("#resume-phone").fill("555-0101");
   await page.locator("#resume-summary").fill("Builds reliable software systems.");
-  await page.locator("#resume-template").selectOption("classic");
-  await expect(page.locator("#resume-preview")).toHaveAttribute("data-resume-template", "classic");
+  await page.locator('[data-resume-template-choice="classic-professional"]').click();
+  await expect(page.locator("#resume-preview")).toHaveAttribute("data-resume-template", "classic-professional");
   await expect(page.locator("#resume-preview")).toContainText("Ada Lovelace");
 
   await expect(page.locator("#resume-ai-analyze")).toBeDisabled();
@@ -216,7 +224,8 @@ test("resume exports a Word document with selected template and profile content"
   await page.locator("#resume-name").fill("Jordan Example");
   await page.locator("#resume-role").fill("Product designer");
   await page.locator("#resume-experience").fill("Designed accessible workflows");
-  await page.locator("#resume-template").selectOption("compact");
+  await page.locator('[data-resume-template-choice="minimal-blue"]').click();
+  await expect(page.locator("#resume-preview")).toHaveAttribute("data-resume-template", "minimal-blue");
   await expect(page.locator("#resume-preview")).toContainText("Designed accessible workflows");
   const downloadEvent = page.waitForEvent("download");
   await page.locator("#resume-word").click();

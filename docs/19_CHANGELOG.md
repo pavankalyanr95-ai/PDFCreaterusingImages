@@ -4,6 +4,7 @@
 
 - Restore the editable OCR review flow, language selection, TIFF decoding, and preview-before-download for generated PDF and Word files.
 - Make static markup tests independent of attribute ordering and whitespace.
+- Update browser tests for review-before-download exports and template gallery selection; include the document size controls module in published static assets.
 
 ## 2026-12-15 — Expand the local resume builder
 

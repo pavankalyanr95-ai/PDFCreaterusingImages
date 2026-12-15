@@ -28,6 +28,7 @@ export const publicAssets = [
   "text-to-word.js",
   "resume-builder.js",
   "resume-builder-core.mjs",
+  "document-size-controls.js",
   "speech-transcriber.js",
   "speech-transcription-worker.js",
   "audio-transcript.js",
