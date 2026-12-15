@@ -102,6 +102,7 @@ test("PDF editing loads its engine and replaces text without PDF CDN access", as
   await downloadEditedPdf(page);
   const fallbackDownload = page.locator("#pdf-preview-edit-download-link");
   await expect(fallbackDownload).toBeVisible();
+  await expect(fallbackDownload).toHaveText("Download edited PDF");
   await expect(fallbackDownload).toHaveAttribute("download", "playwright-pdf-editor-fixture.pdf");
   const [download] = await Promise.all([
     page.waitForEvent("download"),

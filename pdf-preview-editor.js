@@ -923,7 +923,7 @@ async function exportEditedPdfPreview() {
     pdfPreviewEditDownloadLink.download = filename;
     pdfPreviewEditDownloadLink.hidden = false;
     await downloadPdfToolBlob(blob, filename);
-    setPdfPreviewStatus(`Your edited PDF is ready. If it did not download automatically, click Download PDF. Replaced text is a visual overlay; the original PDF text remains underneath.`, "success");
+    setPdfPreviewStatus(`Your edited PDF is ready. If the download did not start, use the Download edited PDF button below. Replaced text is a visual overlay; the original PDF text remains underneath.`, "success");
   } catch (error) {
     if (pdfPreviewSession === session) {
       setPdfPreviewStatus(`Could not export the edited PDF. ${pdfToolErrorMessage(error)}`, "warning");
