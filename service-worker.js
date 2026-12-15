@@ -1,6 +1,6 @@
 import { pageRoutes } from "./page-routes.mjs";
 
-const CACHE_NAME = "kai-app-shell-v87";
+const CACHE_NAME = "kai-app-shell-v88";
 const APP_SHELL = [
   "./",
   "./index.html",
