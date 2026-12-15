@@ -16,7 +16,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.doesNotMatch(html, /pdf-preview-edit-all|Edit all page text in place/);
   assert.doesNotMatch(html, /pdf-preview-text-list/);
   assert.doesNotMatch(script, /textItems\.length.*item/);
-  assert.match(html, /id="pdf-preview-preserve-formatting" type="checkbox" checked/);
+  assert.match(html, /<input\b(?=[^>]*\bid="pdf-preview-preserve-formatting")(?=[^>]*\btype="checkbox")(?=[^>]*\bchecked\b)[^>]*>/);
   assert.match(html, /id="pdf-preview-edit-undo"/);
   assert.match(html, /id="pdf-preview-edit-redo"/);
   assert.match(html, /Selected Text/);
@@ -42,7 +42,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /new FontFace\(family, bytes/);
   assert.match(script, /fontExtraProperties: true/);
   assert.match(script, /window\.KaiPdfRuntime\.documentOptions/);
-  assert.match(html, /type="module" src="\/pdf-runtime\.js\?v=1"/);
+  assert.match(html, /<script\b(?=[^>]*\btype="module")(?=[^>]*\bsrc="\/pdf-runtime\.js\?v=1")[^>]*>/);
   assert.match(serviceWorker, /"\.\/pdf-runtime\.js\?v=1"/);
   assert.match(serviceWorker, /"\.\/pdf-runtime\/pdf\.worker\.min\.mjs"/);
   assert.match(runtime, /pdfjs\.GlobalWorkerOptions\.workerSrc/);

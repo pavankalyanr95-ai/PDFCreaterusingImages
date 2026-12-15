@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-15 — Restore image OCR review and artifact previews
+
+- Restore the editable OCR review flow, language selection, TIFF decoding, and preview-before-download for generated PDF and Word files.
+- Make static markup tests independent of attribute ordering and whitespace.
+
 ## 2026-12-15 — Expand the local resume builder
 
 - Add ten selectable resume layouts sharing one normalized data model, with search, favorites and template switching that preserves details.

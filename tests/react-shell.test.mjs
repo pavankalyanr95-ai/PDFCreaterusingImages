@@ -9,7 +9,11 @@ test("each React tool has a page route and a labeled editor panel", async () => 
   const ids = Array.from(cards.matchAll(/tabId: "([^"]+)"/g), match => match[1]);
   assert.deepEqual(ids.sort(), Object.keys(toolPaths).sort());
   assert.match(cards, /title: "Image to Document"/);
+  const panelIds = new Set(Array.from(
+    html.matchAll(/<section\b(?=[^>]*\brole="tabpanel")(?=[^>]*\baria-labelledby="([^"]+)")[^>]*>/g),
+    match => match[1]
+  ));
   for (const id of ids) {
-    assert.ok(html.includes('role="tabpanel" aria-labelledby="' + id + '"'), id);
+    assert.ok(panelIds.has(id), id);
   }
 });

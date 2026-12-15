@@ -29,11 +29,11 @@ test("images can be OCRed, reviewed, edited and rendered from the generated Word
   ], { imageWidth: 1000, imageHeight: 1000, pageWidthTwips: 10000, pageHeightTwips: 16000 });
 
   assert.match(html, /id="image-ocr-word-button"[^>]*>[\s\S]*?Review OCR text/);
-  assert.match(html, /id="image-ocr-editor"[^>]*contenteditable="true"/);
+  assert.match(html, /<div\b(?=[^>]*\bid="image-ocr-editor")(?=[^>]*\bcontenteditable="true")[^>]*>/);
   assert.match(html, /id="image-ocr-source"/);
   assert.match(html, /id="image-ocr-language"/);
   assert.match(html, /id="image-ocr-output-type"/);
-  assert.match(html, /id="image-ocr-download"[^>]*disabled/);
+  assert.match(html, /<button\b(?=[^>]*\bid="image-ocr-download")(?=[^>]*\bdisabled\b)[^>]*>/);
   assert.match(script, /imageOcrWordButton\.addEventListener\("click", createOcrWordFromImages\)/);
   assert.match(script, /KaiOcr\.recognize\(canvas, reportProgress, \{\s*language: imageOcrLanguage\.value/);
   assert.match(script, /recognizedLines\.length === 0 && crop\?\.corners[\s\S]*?retrying the original image/);
@@ -82,12 +82,16 @@ test("image uploads include TIFF, display metadata, can be reordered, and previe
   assert.match(script, /entry\.decodedImage = image/);
   assert.match(script, /entry\.decodedImage \?\? await loadImage\(entry\.file\)/);
   assert.match(script, /function loadTiffImage\(file\)/);
+  assert.match(script, /loadDocumentLibrary\("UTIF"\)/);
+  assert.match(script, /decoder\.decode\(bytes\)/);
+  assert.match(script, /decoder\.decodeImage\(bytes, firstPage\)/);
+  assert.match(script, /decoder\.toRGBA8\(firstPage\)/);
   assert.match(script, /card\.draggable = true/);
   assert.match(script, /formatBytes\(file\.size\)/);
   assert.match(html, /accept="[^"]*\.tiff/);
   assert.match(html, /id="image-artifact-preview"/);
   assert.match(script, /await showImageArtifactPreview\(blob, "kai-images\.pdf"\)/);
-  assert.match(html, /name="pdf-output" value="visual" checked/);
+  assert.match(html, /<input\b(?=[^>]*\bname="pdf-output")(?=[^>]*\bvalue="visual")(?=[^>]*\bchecked\b)[^>]*>/);
   assert.match(html, /complete PDF page, including blank pages/);
   assert.doesNotMatch(script, /isBlankPage\(context/);
 });

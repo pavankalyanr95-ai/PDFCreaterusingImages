@@ -69,7 +69,8 @@ test('Workers assets include the seller record and inert verification code on el
     ['studio.html', 'https://kalstudio.win/workspace']
   ]) {
     const html = await readFile(join(output, page), 'utf8');
-    assert.match(html, new RegExp(`<link rel="canonical" href="${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">`), page);
+    const escapedUrl = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(html, new RegExp(`<link\\b(?=[^>]*\\brel="canonical")(?=[^>]*\\bhref="${escapedUrl}")[^>]*>`), page);
   }
   const studioHtml = await readFile(join(output, 'studio.html'), 'utf8');
   assert.match(studioHtml, /<meta name="robots" content="noindex, nofollow">/);
