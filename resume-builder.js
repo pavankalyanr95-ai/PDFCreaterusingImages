@@ -754,7 +754,7 @@ async function downloadResumeWord() {
       }]
     });
     const filename = `${safePdfOutputName(data.name, "resume")}-resume.docx`;
-    downloadBlob(await docx.Packer.toBlob(document), filename, resumeStatus);
+    await downloadBlob(await docx.Packer.toBlob(document), filename, resumeStatus);
     resumeStatus.textContent = `Downloaded ${filename}.`;
     resumeStatus.classList.add("is-success");
   } catch (error) {

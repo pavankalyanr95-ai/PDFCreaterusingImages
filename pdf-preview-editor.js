@@ -903,7 +903,7 @@ async function exportEditedPdfPreview() {
     }
     const blob = new Blob([await output.save({ updateFieldAppearances: false })], { type: "application/pdf" });
     if (pdfPreviewSession !== session) return;
-    downloadPdfToolBlob(blob, filename);
+    await downloadPdfToolBlob(blob, filename);
     setPdfPreviewStatus(`Downloaded ${filename}. Replaced text is a visual overlay; the original PDF text remains underneath.`, "success");
   } catch (error) {
     if (pdfPreviewSession === session) {
