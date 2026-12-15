@@ -91,9 +91,14 @@ export async function installDocumentLibraryMocks(page) {
 
       file(name, bytes) {
         if (arguments.length > 1) {
-          this.entries[name] = ArrayBuffer.isView(bytes)
-            ? Buffer.from(bytes).toString("base64")
-            : String(bytes);
+          if (ArrayBuffer.isView(bytes)) {
+            const view = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            let binary = "";
+            for (const byte of view) binary += String.fromCharCode(byte);
+            this.entries[name] = btoa(binary);
+          } else {
+            this.entries[name] = String(bytes);
+          }
           return this;
         }
         return null;
@@ -107,12 +112,12 @@ export async function installDocumentLibraryMocks(page) {
       async convertToHtml() {
         return {value: "<h2>Browser fixture heading</h2><p>Fixture editable text</p>", messages: []};
       }
-
-      export async function readMockArchive(download) {
-        return JSON.parse((await downloadedBytes(download)).toString("utf8"));
-      }
     };
   });
+}
+
+export async function readMockArchive(download) {
+  return JSON.parse((await downloadedBytes(download)).toString("utf8"));
 }
 
 export async function makePng(page, color = "#334455") {
