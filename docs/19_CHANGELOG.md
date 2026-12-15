@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-15 — Restore PDF editor downloads
+
+- Add the missing fallback download link expected by the PDF editor, preventing the missing-element error during PDF loading and allowing manual downloads when automatic downloads are blocked.
+- Update the editor guide and offline app-shell cache.
+
 ## 2026-12-15 — Restore image OCR review and artifact previews
 
 - Restore the editable OCR review flow, language selection, TIFF decoding, and preview-before-download for generated PDF and Word files.

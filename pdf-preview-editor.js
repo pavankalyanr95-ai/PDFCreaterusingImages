@@ -23,6 +23,7 @@ const pdfPreviewEditRedo = document.querySelector("#pdf-preview-edit-redo");
 const pdfPreviewEditPages = document.querySelector("#pdf-preview-edit-pages");
 const pdfPreviewEditName = document.querySelector("#pdf-preview-edit-name");
 const pdfPreviewEditExport = document.querySelector("#pdf-preview-edit-export");
+const pdfPreviewEditDownloadLink = document.querySelector("#pdf-preview-edit-download-link");
 const pdfPreviewEditStatus = document.querySelector("#pdf-preview-edit-status");
 
 const pdfPreviewLineHeight = 1.25;
@@ -36,6 +37,7 @@ pdfPreviewEditReplace.addEventListener("click", applyPdfPreviewReplacement);
 pdfPreviewEditClear.addEventListener("click", clearPdfPreviewSelection);
 pdfPreviewEditUndo.addEventListener("click", () => restorePdfPreviewHistory(-1));
 pdfPreviewEditRedo.addEventListener("click", () => restorePdfPreviewHistory(1));
+pdfPreviewEditName.addEventListener("input", () => clearPdfPreviewDownload(pdfPreviewSession));
 pdfPreviewEditPage.addEventListener("change", () => {
   if (pdfPreviewSession?.source) {
     clearPdfPreviewSelection();
@@ -53,6 +55,7 @@ function setPdfPreviewStatus(message, state) {
 async function loadPdfForPreviewEditing(file) {
   if (file && file === pdfPreviewSession?.file) return;
   const previous = pdfPreviewSession;
+  clearPdfPreviewDownload(previous);
   if (previous?.selectedText) clearPdfPreviewSelection();
   pdfPreviewSession = file
     ? {
@@ -817,6 +820,7 @@ function updatePdfPreviewEditControls() {
 
 function recordPdfPreviewHistory(session, baseline = false) {
   if (!session) return;
+  clearPdfPreviewDownload(session);
   const snapshot = {
     annotations: session.annotations.map((annotation) => ({ ...annotation })),
     replacements: session.replacements.map((replacement) => ({ ...replacement })),
@@ -832,6 +836,16 @@ function recordPdfPreviewHistory(session, baseline = false) {
     session.historyIndex = session.history.length - 1;
   }
   updatePdfPreviewEditControls();
+}
+
+function clearPdfPreviewDownload(session) {
+  if (session?.exportUrl) {
+    URL.revokeObjectURL(session.exportUrl);
+    delete session.exportUrl;
+  }
+  pdfPreviewEditDownloadLink.hidden = true;
+  pdfPreviewEditDownloadLink.removeAttribute("href");
+  pdfPreviewEditDownloadLink.removeAttribute("download");
 }
 
 async function restorePdfPreviewHistory(direction) {
@@ -903,8 +917,13 @@ async function exportEditedPdfPreview() {
     }
     const blob = new Blob([await output.save({ updateFieldAppearances: false })], { type: "application/pdf" });
     if (pdfPreviewSession !== session) return;
+    clearPdfPreviewDownload(session);
+    session.exportUrl = URL.createObjectURL(blob);
+    pdfPreviewEditDownloadLink.href = session.exportUrl;
+    pdfPreviewEditDownloadLink.download = filename;
+    pdfPreviewEditDownloadLink.hidden = false;
     await downloadPdfToolBlob(blob, filename);
-    setPdfPreviewStatus(`Downloaded ${filename}. Replaced text is a visual overlay; the original PDF text remains underneath.`, "success");
+    setPdfPreviewStatus(`Your edited PDF is ready. If it did not download automatically, click Download PDF. Replaced text is a visual overlay; the original PDF text remains underneath.`, "success");
   } catch (error) {
     if (pdfPreviewSession === session) {
       setPdfPreviewStatus(`Could not export the edited PDF. ${pdfToolErrorMessage(error)}`, "warning");

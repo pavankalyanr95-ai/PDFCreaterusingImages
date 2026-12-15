@@ -395,6 +395,7 @@ h1 span {
 .pdf-output-name select option, .word-format-control select option { background: #fff; color: var(--ink); }
 .pdf-output-name select option:checked, .word-format-control select option:checked { background: #e8e3ff; color: #4537a9; }
 .pdf-tool-card .conversion-button { width: 100%; min-width: 0; }
+.pdf-preview-download-link { display: inline-block; margin-top: 8px; text-decoration: none; }
 .pdf-tool-card .status-message { padding: 10px 0 0; color: #9c463d; }
 .pdf-tool-card .status-message.is-success { color: #24785b; }
 .pdf-tool-card .status-message.is-warning { color: #94620d; }
