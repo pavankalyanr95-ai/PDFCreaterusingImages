@@ -45,3 +45,28 @@ ENV HF_HOME=/models HF_HUB_DISABLE_TELEMETRY=1
 USER kai-ai
 EXPOSE 8001
 CMD ["python", "backend/ai_service.py"]
+
+FROM python:3.12-slim-bookworm AS docproc
+WORKDIR /app
+ENV DOC_PROCESSOR_DATA=/data PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-liberation qpdf \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 10002 --create-home kai-docproc \
+    && mkdir -p /data \
+    && chown kai-docproc:kai-docproc /data
+COPY backend/docproc/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/docproc/app.py ./app.py
+USER kai-docproc
+EXPOSE 8002
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8002", "--workers", "1"]
+
+FROM docproc AS docproc-ocr
+USER root
+COPY backend/docproc/requirements-ocr.txt ./
+RUN pip install --no-cache-dir -r requirements-ocr.txt
+ENV PADDLE_HOME=/models
+RUN mkdir -p /models \
+    && python -c "from paddleocr import PaddleOCR; PaddleOCR(use_doc_orientation_classify=True, use_doc_unwarping=False, use_textline_orientation=True)" \
+    && chown -R kai-docproc:kai-docproc /models
+USER kai-docproc

@@ -4,13 +4,14 @@ import os from 'node:os';
 import express from 'express';
 import { publicAssets } from './public-assets.mjs';
 import { pageRoutes } from './page-routes.mjs';
-import { pool, transaction, audit } from './backend/db.mjs';
+import { pool, transaction, audit, secret } from './backend/db.mjs';
 import { migrationFiles } from './backend/migrate.mjs';
 import { mountEmailAuth, nameInput } from './backend/email-auth.mjs';
 import { mountOAuth, configuredProviders } from './backend/oauth.mjs';
 import { mountSignatures } from './backend/signatures.mjs';
 import { mountAi } from './backend/ai.mjs';
 import { mountProcessing } from './backend/processing.mjs';
+import { mountDocumentEdit } from './backend/document-edit.mjs';
 import { asyncRoute, cookieOptions, cookieName, publicSession, requireSession, requireSameOrigin, requireCsrf, rateLimit, fail } from './backend/security.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -62,6 +63,7 @@ export function createApp({ deliverCode } = {}) {
   mountSignatures(app);
   mountAi(app,{requireSameOrigin,rateLimit,asyncRoute});
   mountProcessing(app,{pool,requireSession,requireSameOrigin,requireCsrf,asyncRoute});
+  mountDocumentEdit(app,{requireSession,requireSameOrigin,requireCsrf,rateLimit,asyncRoute,fail,secret});
   app.patch('/api/profile',...write, asyncRoute(async (req,res) => {
     const name = nameInput(req.body?.name);
     await transaction(async client => {

@@ -110,5 +110,6 @@ Current test suite: `npm test`; PostgreSQL tests require a disposable `TEST_DATA
 | [17 Future features](17_FUTURE_FEATURES.md) | Prioritized proposals |
 | [18 Deployment](18_DEPLOYMENT_GUIDE.md) | Compose, native, Render, CI |
 | [19 Changelog](19_CHANGELOG.md) | Documentation changes |
+| [21 ONLYOFFICE evaluation and integration](21_ONLYOFFICE_DOCUMENT_EDITING_EVALUATION.md) | Editor comparison, opt-in self-hosted integration, licensing, Docker setup and unverified live-test gates |
 
 The application includes browser-based PDF and DOCX exports; see the [feature inventory](04_IMPLEMENTED_FEATURES.md) for font embedding and document-fidelity limitations.

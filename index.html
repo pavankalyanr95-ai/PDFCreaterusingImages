@@ -20,18 +20,20 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=54" rel="stylesheet">
+    <link href="/styles.css?v=57" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
     <script src="/font-manager.js" type="module"></script>
     <script defer src="/signature-config.js"></script>
+    <script defer src="/document-download.js?v=1"></script>
     <script defer src="/app.js?v=38"></script>
     <script defer src="/document-size-controls.js?v=1"></script>
     <script defer src="/signature-account.js"></script>
     <script defer src="/pdf-tools.js?v=27"></script>
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
-    <script defer src="/pdf-preview-editor.js?v=20"></script>
+    <script defer src="/pdf-preview-editor.js?v=23"></script>
+    <script defer src="/pdf-word-editor.js?v=1"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
     <script defer src="/speech-transcriber.js"></script>
@@ -751,6 +753,19 @@
                                 selected line below. Search all 1,961 Google Fonts or choose a system/uploaded font in
                                 Font Manager. The editor also supports form fields and added text. PDF text replacement
                                 uses a visual overlay; it does not remove the original text from the PDF.</p>
+                            <div aria-label="PDF editing mode" class="pdf-editor-mode-switch">
+                                <button aria-pressed="true" class="signature-button" id="pdf-editor-direct-mode"
+                                        type="button">Direct PDF edits</button>
+                                <button aria-pressed="false" class="signature-button" id="pdf-editor-reflow-mode"
+                                        type="button">Full-document text reflow</button>
+                                <button aria-pressed="false" class="signature-button" id="pdf-editor-word-mode"
+                                        type="button">Word-like editing (self-hosted)</button>
+                            </div>
+                            <p class="conversion-note">Full-document text reflow creates a new text-focused PDF from
+                                extracted text. It supports paragraph expansion and automatic pagination, but does not
+                                preserve original images, tables, or complex page layout. Your uploaded PDF remains
+                                unchanged.</p>
+                            <div id="pdf-preview-direct-mode">
                             <p class="conversion-note">The original embedded font is reused when available and contains
                                 the replacement characters. Missing fonts or subset glyphs require an explicit font
                                 choice; longer replacements are rejected rather than silently shrunk. Text colour is not
@@ -810,6 +825,10 @@
                                     Clear selection
                                 </button>
                             </div>
+                            <button class="signature-button pdf-preview-reflow-continue" hidden
+                                    id="pdf-preview-reflow-continue" type="button">
+                                Continue this longer edit in full-document mode
+                            </button>
                             <fieldset class="pdf-edit-original-formatting">
                                 <legend>Original formatting</legend>
                                 <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve
@@ -856,6 +875,101 @@
                                     type="button">Download edited PDF <span aria-hidden="true">→</span></button>
                             <a class="create-button conversion-button pdf-preview-download-link" hidden
                                id="pdf-preview-edit-download-link">Download edited PDF</a>
+                            </div>
+                            <section aria-labelledby="pdf-reflow-heading" hidden id="pdf-preview-reflow-mode">
+                                <h4 id="pdf-reflow-heading">Full-document text reflow</h4>
+                                <p class="conversion-note">Edit the extracted text below. Longer paragraphs wrap
+                                    automatically and continue onto new pages. Review the generated PDF preview before
+                                    downloading. This mode reconstructs text only; it cannot preserve source images,
+                                    tables, or exact formatting.</p>
+                                <label class="pdf-output-name" for="pdf-reflow-document-text">
+                                    <span>Editable document text</span>
+                                    <textarea id="pdf-reflow-document-text" maxlength="200000" rows="20"
+                                              spellcheck="true"></textarea>
+                                </label>
+                                <p aria-live="polite" class="status-message" id="pdf-reflow-status" role="status"></p>
+                                <div aria-label="Generated PDF preview" class="pdf-reflow-preview"
+                                     id="pdf-reflow-preview"></div>
+                                <button class="create-button conversion-button" disabled id="pdf-reflow-export"
+                                        type="button">Create reflowed PDF <span aria-hidden="true">→</span></button>
+                                <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                   id="pdf-reflow-download">Download reflowed PDF</a>
+                            </section>
+                            <section aria-labelledby="pdf-word-heading" hidden id="pdf-preview-word-mode">
+                                <h4 id="pdf-word-heading">Reconstruct and edit as a Word document</h4>
+                                <p class="conversion-note" id="pdf-word-privacy">
+                                    This optional mode sends your PDF to the self-hosted KAI document services.
+                                    Conversion is heuristic; inspect the reconstruction and font report before editing.
+                                    PDF.js remains responsible for the final PDF preview and page navigation.
+                                </p>
+                                <div class="pdf-word-settings">
+                                    <label class="pdf-output-name" for="pdf-word-paper-size">
+                                        <span>Paper size</span>
+                                        <select id="pdf-word-paper-size">
+                                            <option selected value="original">Keep reconstructed size</option>
+                                            <option value="a3">A3</option>
+                                            <option value="a4">A4</option>
+                                            <option value="a5">A5</option>
+                                            <option value="letter">Letter</option>
+                                            <option value="legal">Legal</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="pdf-word-orientation">
+                                        <span>Orientation</span>
+                                        <select id="pdf-word-orientation">
+                                            <option selected value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="pdf-word-target-size">
+                                        <span>Target PDF size</span>
+                                        <select id="pdf-word-target-size">
+                                            <option selected value="0">No target</option>
+                                            <option value="1048576">1 MB</option>
+                                            <option value="2097152">2 MB</option>
+                                            <option value="5242880">5 MB</option>
+                                            <option value="10485760">10 MB</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <div class="pdf-word-actions">
+                                    <button class="create-button conversion-button" disabled id="pdf-word-start"
+                                            type="button">Reconstruct PDF for editing</button>
+                                    <button class="signature-button" disabled id="pdf-word-ocr" type="button">Run scanned-page OCR</button>
+                                    <button class="signature-button" disabled id="pdf-word-export-docx" type="button">Download DOCX</button>
+                                    <button class="create-button conversion-button" disabled id="pdf-word-export-pdf"
+                                            type="button">Export PDF and preview</button>
+                                </div>
+                                <p aria-live="polite" class="status-message" id="pdf-word-status" role="status"></p>
+                                <div class="pdf-word-report" hidden id="pdf-word-report"></div>
+                                <div class="pdf-word-workspace">
+                                    <section aria-labelledby="pdf-word-source-heading" class="pdf-word-source">
+                                        <h4 id="pdf-word-source-heading">Original PDF (PDF.js)</h4>
+                                        <label class="pdf-output-name" for="pdf-word-source-page">
+                                            <span>Page</span>
+                                            <select disabled id="pdf-word-source-page"></select>
+                                        </label>
+                                        <canvas aria-label="Original PDF page rendered with PDF.js"
+                                                class="pdf-reflow-page-canvas" id="pdf-word-source-canvas"></canvas>
+                                    </section>
+                                    <div aria-label="ONLYOFFICE document editor" class="pdf-word-editor" hidden
+                                         id="pdf-word-editor"></div>
+                                </div>
+                                <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                   id="pdf-word-docx-download">Download edited DOCX</a>
+                                <section aria-labelledby="pdf-word-final-preview-heading" class="pdf-word-final-preview"
+                                         hidden id="pdf-word-final-preview">
+                                    <h4 id="pdf-word-final-preview-heading">Final PDF preview</h4>
+                                    <label class="pdf-output-name" for="pdf-word-preview-page">
+                                        <span>Page</span>
+                                        <select id="pdf-word-preview-page"></select>
+                                    </label>
+                                    <canvas aria-label="PDF.js final document page" class="pdf-reflow-page-canvas"
+                                            id="pdf-word-preview-canvas"></canvas>
+                                    <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                       id="pdf-word-download">Download final PDF</a>
+                                </section>
+                            </section>
                         </div>
                     </section>
                     <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="extended" hidden>

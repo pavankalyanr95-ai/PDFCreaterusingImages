@@ -12,8 +12,8 @@ mkdirSync(directory, { recursive: true, mode: 0o700 });
 if (!lstatSync(directory).isDirectory()) throw new Error("Expected a private directory.");
 chmodSync(directory, 0o700);
 for (const name of ["postgres_password", "app_password", "otp_secret", "google_client_secret",
-  "apple_private_key", "smtp_url", "tunnel_token"]) {
-  const required = ["postgres_password", "app_password", "otp_secret"].includes(name);
+  "apple_private_key", "smtp_url", "tunnel_token", "docproc_token", "onlyoffice_jwt_secret"]) {
+  const required = ["postgres_password", "app_password", "otp_secret", "docproc_token", "onlyoffice_jwt_secret"].includes(name);
   try {
     // Compose bind mounts keep the source mode. Only the host owner can traverse the parent.
     writeFileSync(path.join(directory, name), required ? randomBytes(36).toString("hex") + "\n" : "",
