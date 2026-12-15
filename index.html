@@ -18,7 +18,7 @@
     <link rel="icon" type="image/svg+xml" href="/icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/kai-192.png">
     <link rel="apple-touch-icon" href="/icons/kai-180.png">
-    <link rel="stylesheet" href="/styles.css?v=53">
+    <link rel="stylesheet" href="/styles.css?v=54">
     <script src="/theme.js"></script>
     <script type="module" src="/pdf-runtime.js?v=1"></script>
     <script type="module" src="/font-manager.js"></script>
@@ -27,7 +27,7 @@
     <script src="/signature-account.js" defer></script>
     <script src="/pdf-tools.js?v=27" defer></script>
     <script src="/pdf-advanced-tools.js?v=6" defer></script>
-    <script src="/resume-builder.js?v=3" defer></script>
+    <script src="/resume-builder.js?v=4" defer></script>
     <script src="/pdf-preview-editor.js?v=20" defer></script>
     <script src="/text-converter.js?v=21" defer></script>
     <script src="/text-to-word.js?v=21" defer></script>
@@ -827,17 +827,28 @@
         <div class="conversion-content resume-builder-layout">
           <div class="resume-form">
             <section class="resume-ai-tools" aria-labelledby="resume-import-title">
-              <h3 id="resume-import-title">Import a resume PDF</h3>
-              <label class="pdf-output-name" for="resume-pdf-file"><span>Choose PDF file</span>
-                <input id="resume-pdf-file" type="file" accept=".pdf,application/pdf">
-                <small>Import selectable text from a PDF on this device.</small>
+              <h3 id="resume-import-title">Import an existing resume</h3>
+              <label class="pdf-output-name" for="resume-pdf-file"><span>Choose a resume file</span>
+                <input id="resume-pdf-file" type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,image/webp">
+                <small>PDF, Word, text or image · extracted locally · review fields before applying.</small>
               </label>
               <div id="resume-pdf-review" hidden>
                 <label class="pdf-output-name" for="resume-pdf-text"><span>Extracted text</span>
                   <textarea id="resume-pdf-text" rows="7" aria-describedby="resume-pdf-help"></textarea>
-                  <small id="resume-pdf-help">Edit the text or highlight a passage to add. Remove any contact details from text you plan to share with AI.</small>
+                  <small id="resume-pdf-help">Edit or correct the extracted text. Nothing is sent to AI during import.</small>
                 </label>
-                <label class="pdf-output-name" for="resume-pdf-section"><span>Add to resume section</span>
+                <label class="pdf-output-name" for="resume-import-mode"><span>How to apply fields</span>
+                  <select id="resume-import-mode">
+                    <option value="fill-empty">Fill blank fields only</option>
+                    <option value="replace">Replace existing fields</option>
+                  </select>
+                </label>
+                <div id="resume-import-mapping" class="resume-import-mapping" aria-live="polite"></div>
+                <div class="resume-ai-actions">
+                  <button id="resume-import-analyze" class="signature-button" type="button">Review extracted fields</button>
+                  <button id="resume-import-apply" class="create-button" type="button" disabled>Apply fields to resume</button>
+                </div>
+                <label class="pdf-output-name" for="resume-pdf-section"><span>Or add selected text to one section</span>
                   <select id="resume-pdf-section">
                     <option value="summary">Professional summary</option>
                     <option value="experience">Experience</option>
@@ -850,22 +861,60 @@
               <p id="resume-pdf-status" role="status" aria-live="polite"></p>
             </section>
             <form id="resume-form" class="resume-form">
-              <label class="pdf-output-name" for="resume-template"><span>Template</span>
+              <div class="resume-builder-subheading"><h3>Choose a template</h3><span>Switch any time; your resume details are preserved.</span></div>
+              <label class="pdf-output-name" for="resume-template-search"><span>Search templates</span>
+                <input id="resume-template-search" type="search" placeholder="Search by name or category">
+              </label>
+              <div id="resume-template-gallery" class="resume-template-gallery" aria-label="Resume templates"></div>
+              <label class="pdf-output-name" for="resume-template"><span>Selected template</span>
                 <select id="resume-template" name="template">
-                  <option value="modern">Modern</option>
-                  <option value="classic">Classic</option>
-                  <option value="compact">Compact</option>
+                  <option value="classic-professional">Classic Professional</option>
+                  <option value="modern-emerald">Modern Emerald</option>
+                  <option value="executive-navy">Executive Navy</option>
+                  <option value="technical-specialist">Technical Specialist</option>
+                  <option value="elegant-green">Elegant Green</option>
+                  <option value="creative-portfolio">Creative Portfolio</option>
+                  <option value="corporate-slate">Corporate Slate</option>
+                  <option value="minimal-blue">Minimal Blue</option>
+                  <option value="contemporary-gray">Contemporary Gray</option>
+                  <option value="executive-infographic">Executive Infographic</option>
                 </select>
               </label>
+              <div class="resume-design-controls">
+                <label class="pdf-output-name" for="resume-accent"><span>Accent color</span><input id="resume-accent" name="accent" type="color" value="#167d67"></label>
+                <label class="pdf-output-name" for="resume-photo-shape"><span>Photo shape</span>
+                  <select id="resume-photo-shape" name="photoShape">
+                    <option value="circle">Circle</option><option value="oval">Oval</option><option value="square">Square</option><option value="rounded">Rounded rectangle</option><option value="rectangle">Rectangle</option>
+                  </select>
+                </label>
+              </div>
+              <label class="pdf-output-name" for="resume-photo-file"><span>Profile photo (optional)</span>
+                <input id="resume-photo-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+              </label>
+              <div class="resume-design-controls">
+                <label class="pdf-output-name" for="resume-photo-zoom"><span>Photo zoom</span><input id="resume-photo-zoom" name="photoZoom" type="range" min="100" max="200" value="100"></label>
+                <label class="pdf-output-name" for="resume-photo-rotation"><span>Photo rotation</span><input id="resume-photo-rotation" name="photoRotation" type="range" min="-180" max="180" value="0"></label>
+              </div>
+              <button id="resume-photo-remove" class="signature-button" type="button" hidden>Remove profile photo</button>
+              <div class="resume-draft-actions">
+                <button id="resume-save-draft" class="signature-button" type="button">Save draft on this device</button>
+                <button id="resume-load-draft" class="signature-button" type="button" hidden>Restore saved draft</button>
+              </div>
               <label class="pdf-output-name" for="resume-name"><span>Name</span><input id="resume-name" name="name" autocomplete="name" maxlength="120"></label>
               <label class="pdf-output-name" for="resume-role"><span>Target role</span><input id="resume-role" name="role" maxlength="160" placeholder="e.g. Operations analyst"></label>
               <label class="pdf-output-name" for="resume-email"><span>Email</span><input id="resume-email" name="email" type="email" autocomplete="email"></label>
               <label class="pdf-output-name" for="resume-phone"><span>Phone</span><input id="resume-phone" name="phone" type="tel" autocomplete="tel"></label>
               <label class="pdf-output-name" for="resume-location"><span>Location</span><input id="resume-location" name="location" autocomplete="address-level2"></label>
+              <label class="pdf-output-name" for="resume-linkedin"><span>LinkedIn</span><input id="resume-linkedin" name="linkedIn" type="url" autocomplete="url"></label>
+              <label class="pdf-output-name" for="resume-github"><span>GitHub / portfolio</span><input id="resume-github" name="github" type="url" autocomplete="url"></label>
               <label class="pdf-output-name" for="resume-summary"><span>Professional summary</span><textarea id="resume-summary" name="summary" rows="4" maxlength="4000" placeholder="Briefly describe your experience and strengths."></textarea></label>
               <label class="pdf-output-name" for="resume-experience"><span>Experience</span><textarea id="resume-experience" name="experience" rows="7" maxlength="8000" placeholder="Separate each role with a blank line. Include role, employer, dates, and achievements."></textarea></label>
               <label class="pdf-output-name" for="resume-education"><span>Education</span><textarea id="resume-education" name="education" rows="4" maxlength="4000" placeholder="Add qualifications, institutions, and dates."></textarea></label>
               <label class="pdf-output-name" for="resume-skills"><span>Skills</span><textarea id="resume-skills" name="skills" rows="3" maxlength="2000" placeholder="Separate skills with commas or new lines."></textarea></label>
+              <label class="pdf-output-name" for="resume-projects"><span>Projects</span><textarea id="resume-projects" name="projects" rows="3" maxlength="4000"></textarea></label>
+              <label class="pdf-output-name" for="resume-certifications"><span>Certifications</span><textarea id="resume-certifications" name="certifications" rows="3" maxlength="3000"></textarea></label>
+              <label class="pdf-output-name" for="resume-languages"><span>Languages</span><textarea id="resume-languages" name="languages" rows="2" maxlength="1500"></textarea></label>
+              <label class="pdf-output-name" for="resume-achievements"><span>Achievements and additional information</span><textarea id="resume-achievements" name="achievements" rows="3" maxlength="3000"></textarea></label>
               <label class="pdf-output-name" for="resume-job-description"><span>Target job description (optional)</span><textarea id="resume-job-description" name="jobDescription" rows="5" maxlength="3000" placeholder="Paste a job description to get more relevant analysis and suggestions."></textarea></label>
               <section class="resume-ai-tools" aria-labelledby="resume-ai-title">
                 <h3 id="resume-ai-title">AI resume assistant</h3>

@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-15 — Expand the local resume builder
+
+- Add ten selectable resume layouts sharing one normalized data model, with search, favorites and template switching that preserves details.
+- Add local PDF/DOCX/TXT/image extraction and a field-review step; fill-blank is the default and replacing entered values requires confirmation.
+- Add browser-local draft save/recovery, accent and profile photo appearance controls, and keep PDF/Word export available.
+- Document that scanned-PDF OCR, backend persistence, full crop controls, exact DOCX template rendering and advanced pagination remain future work.
+
 ## 2026-12-15 — Rename Image to Document and add OCR review
 
 - Add `/tools/image-to-document` while preserving `/tools/images-to-pdf` as a client-side compatibility redirect.
