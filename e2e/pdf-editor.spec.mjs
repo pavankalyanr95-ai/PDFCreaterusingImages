@@ -100,6 +100,14 @@ test("PDF editing loads its engine and replaces text without PDF CDN access", as
   await page.locator("#pdf-preview-edit-replace").click();
   await expect(page.locator(".pdf-edit-replacement")).toContainText("Local engine");
   await downloadEditedPdf(page);
+  const fallbackDownload = page.locator("#pdf-preview-edit-download-link");
+  await expect(fallbackDownload).toBeVisible();
+  await expect(fallbackDownload).toHaveAttribute("download", "playwright-pdf-editor-fixture.pdf");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    fallbackDownload.click()
+  ]);
+  expect(download.suggestedFilename()).toBe("playwright-pdf-editor-fixture.pdf");
   const fontEmbeddingWorks = await page.evaluate(async () => {
     const bytes = new Uint8Array(await (await fetch(
       "/pdf-runtime/standard_fonts/LiberationSans-Regular.ttf"
