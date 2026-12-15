@@ -19,6 +19,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(html, /<input\b(?=[^>]*\bid="pdf-preview-preserve-formatting")(?=[^>]*\btype="checkbox")(?=[^>]*\bchecked\b)[^>]*>/);
   assert.match(html, /id="pdf-preview-edit-undo"/);
   assert.match(html, /id="pdf-preview-edit-redo"/);
+  assert.match(html, /id="pdf-preview-edit-download-link"/);
   assert.match(html, /Selected Text/);
   assert.doesNotMatch(html, /pdf-preview-edit-shape|pdf-preview-edit-add-image|pdf-preview-edit-image-input/);
   assert.match(html, /Scanned pages have no selectable text/);
