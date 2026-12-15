@@ -10,6 +10,8 @@ test("the public route list covers every tool tab and PDF utility", async () => 
   const tabIds = [...html.matchAll(/role="tabpanel" aria-labelledby="(tab-[^"]+)"/g)].map(match => match[1]);
   const utilities = [...html.matchAll(/data-pdf-tool="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(Object.keys(toolPaths).sort(), tabIds.sort());
+  assert.equal(toolPaths["tab-images"], "/tools/image-to-document");
+  assert.equal(pageRoutes.get("/tools/images-to-pdf"), "index.html");
   assert.deepEqual([...pdfFeatures].sort(), utilities.sort());
 });
 

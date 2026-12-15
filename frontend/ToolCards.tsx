@@ -6,8 +6,8 @@ export const tools = [
     panel: "image-panel",
     icon: "▧",
     iconClass: "all-tools-icon-image",
-    title: "Images to PDF",
-    description: "Arrange, crop and combine images into a PDF or Word document.",
+    title: "Image to Document",
+    description: "Convert images to PDF or Word, or extract editable text with OCR.",
     category: "CREATE"
   },
   {

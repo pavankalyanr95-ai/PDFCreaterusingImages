@@ -18,12 +18,12 @@
     <link rel="icon" type="image/svg+xml" href="/icons/kai-mark.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/kai-192.png">
     <link rel="apple-touch-icon" href="/icons/kai-180.png">
-    <link rel="stylesheet" href="/styles.css?v=51">
+    <link rel="stylesheet" href="/styles.css?v=53">
     <script src="/theme.js"></script>
     <script type="module" src="/pdf-runtime.js?v=1"></script>
     <script type="module" src="/font-manager.js"></script>
     <script src="/signature-config.js" defer></script>
-    <script src="/app.js?v=37" defer></script>
+    <script src="/app.js?v=38" defer></script>
     <script src="/signature-account.js" defer></script>
     <script src="/pdf-tools.js?v=27" defer></script>
     <script src="/pdf-advanced-tools.js?v=6" defer></script>
@@ -76,7 +76,7 @@
       <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images" hidden>
         <div class="workspace-heading">
           <div>
-            <h2>Your pages</h2>
+            <h2>Image to Document</h2>
             <p id="image-count" class="image-count">No images added yet</p>
           </div>
           <button id="clear-button" class="text-button" type="button" hidden>Clear all</button>
@@ -88,8 +88,8 @@
               <path d="M16 21V7m0 0-5 5m5-5 5 5M7 19v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <h3>Start with your photos</h3>
-          <p>Choose one or more images from your device’s gallery.</p>
+          <h3>Start with your document images</h3>
+          <p>Choose one or more JPG, PNG, WebP or BMP images. Files stay on this device.</p>
           <button id="choose-button" class="primary-button" type="button">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             Choose images
@@ -165,17 +165,97 @@
             </label>
           </div>
           <div class="export-actions">
+            <label class="export-select-control" for="image-ocr-language">
+              <span>OCR language</span>
+              <select id="image-ocr-language">
+                <option value="eng" selected>English</option>
+                <option value="tel">Telugu</option>
+                <option value="eng+tel">English + Telugu</option>
+              </select>
+            </label>
             <button id="create-button" class="create-button" type="button" disabled>
               Create PDF <span aria-hidden="true">→</span>
             </button>
             <button id="image-word-button" class="create-button" type="button" disabled>
-              Word image <span aria-hidden="true">→</span>
+              Image to Word <span aria-hidden="true">→</span>
             </button>
             <button id="image-ocr-word-button" class="create-button" type="button" disabled>
-              Create Word (OCR) <span aria-hidden="true">→</span>
+              Review OCR text <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
+        <section id="image-ocr-preview-wrap" class="image-ocr-preview-wrap" hidden aria-labelledby="image-ocr-preview-title">
+          <div class="workspace-heading image-ocr-preview-heading">
+            <div>
+              <h3 id="image-ocr-preview-title">Review and edit OCR text</h3>
+              <p>Check every page and correct recognition errors before creating the Word file.</p>
+            </div>
+          </div>
+          <div class="image-ocr-toolbar" role="toolbar" aria-label="OCR text formatting">
+            <button type="button" class="signature-button" data-ocr-command="bold" aria-label="Bold">Bold</button>
+            <button type="button" class="signature-button" data-ocr-command="italic" aria-label="Italic">Italic</button>
+            <button type="button" class="signature-button" data-ocr-command="underline" aria-label="Underline">Underline</button>
+            <button type="button" class="signature-button" data-ocr-command="strikeThrough" aria-label="Strikethrough">Strike</button>
+            <button type="button" class="signature-button" data-ocr-command="undo" aria-label="Undo">Undo</button>
+            <button type="button" class="signature-button" data-ocr-command="redo" aria-label="Redo">Redo</button>
+            <label>Style <select id="image-ocr-block-style" aria-label="Paragraph style">
+              <option value="P">Paragraph</option><option value="H1">Heading 1</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option>
+            </select></label>
+            <label>Font size <select id="image-ocr-font-size" aria-label="Font size">
+              <option value="2">10 pt</option><option value="3" selected>12 pt</option><option value="4">14 pt</option><option value="5">18 pt</option>
+            </select></label>
+            <label>Font <select id="image-ocr-font-family" aria-label="Font family">
+              <option>Arial</option><option>Calibri</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option>
+            </select></label>
+            <label>Text <input id="image-ocr-text-color" type="color" value="#172f3b" aria-label="Text color"></label>
+            <label>Highlight <input id="image-ocr-highlight" type="color" value="#fff1bc" aria-label="Text highlight"></label>
+            <button type="button" class="signature-button" data-ocr-command="justifyLeft">Align left</button>
+            <button type="button" class="signature-button" data-ocr-command="justifyCenter">Center</button>
+            <button type="button" class="signature-button" data-ocr-command="insertUnorderedList">Bullets</button>
+            <button type="button" class="signature-button" data-ocr-command="insertOrderedList">Numbered list</button>
+            <button id="image-ocr-reset" type="button" class="signature-button">Reset OCR text</button>
+          </div>
+          <div class="image-ocr-find">
+            <label for="image-ocr-find-text">Find</label><input id="image-ocr-find-text" type="search">
+            <label for="image-ocr-replace-text">Replace</label><input id="image-ocr-replace-text" type="text">
+            <button id="image-ocr-find-replace" type="button" class="signature-button">Replace all</button>
+          </div>
+          <div class="image-ocr-comparison">
+            <div id="image-ocr-source" class="image-ocr-source" aria-label="Original uploaded pages"></div>
+            <div id="image-ocr-editor" class="document-editor image-ocr-editor" contenteditable="true" role="textbox"
+              aria-label="Editable OCR document preview" aria-multiline="true" spellcheck="true"></div>
+          </div>
+          <div class="image-ocr-actions">
+            <label class="export-select-control" for="image-ocr-output-type">
+              <span>Output format</span>
+              <select id="image-ocr-output-type">
+                <option value="docx" selected>Editable Word (.docx)</option>
+                <option value="txt">Plain text (.txt)</option>
+                <option value="html">HTML (.html)</option>
+                <option value="markdown">Markdown (.md)</option>
+              </select>
+            </label>
+            <button id="image-ocr-generate" type="button" class="create-button">Generate preview</button>
+            <button id="image-ocr-download" type="button" class="signature-button" disabled>Download reviewed DOCX</button>
+          </div>
+          <p id="image-ocr-final-note" class="conversion-note" hidden>
+            Preview rendered from the generated DOCX file. Page breaks and fonts can differ slightly between Word and browser rendering.
+          </p>
+          <div id="image-ocr-final-preview" class="image-ocr-final-preview" aria-label="Preview of generated Word document" hidden></div>
+        </section>
+        <section id="image-artifact-preview-wrap" class="image-ocr-preview-wrap" hidden aria-labelledby="image-artifact-preview-title">
+          <div class="workspace-heading image-ocr-preview-heading">
+            <div>
+              <h3 id="image-artifact-preview-title">Generated document preview</h3>
+              <p id="image-artifact-preview-note">Preview rendered from the generated file.</p>
+            </div>
+            <div class="image-ocr-actions">
+              <button id="image-artifact-retry" class="signature-button" type="button" hidden>Retry preview</button>
+              <button id="image-artifact-download" class="create-button" type="button" disabled>Download generated file</button>
+            </div>
+          </div>
+          <div id="image-artifact-preview" class="image-ocr-final-preview" aria-label="Actual generated document preview"></div>
+        </section>
         <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
       </section>
 
@@ -902,7 +982,7 @@
       <p class="signature-account-legal">Saved signatures are reusable electronic signature images. They are not certificate-backed digital signatures or identity verification.</p>
     </dialog>
 
-    <input id="image-input" class="visually-hidden" type="file" accept="image/*" multiple>
+    <input id="image-input" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,image/jpeg,image/png,image/webp,image/bmp,image/tiff" multiple>
     <input id="camera-file-input" class="visually-hidden" type="file" accept="image/*" capture="environment">
     <input id="word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
     <input id="word-word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">

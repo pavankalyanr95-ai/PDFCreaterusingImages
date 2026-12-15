@@ -1,9 +1,13 @@
 # 19 — Documentation changelog
 
-## 2026-12-15 — Fix image OCR export to Word
+## 2026-12-15 — Rename Image to Document and add OCR review
 
-- Read line coordinates from Tesseract’s block and paragraph results to position recognized English text in the DOCX. Text-only results now export as editable paragraphs.
-- If an image yields no readable text, the export still stops and names the image.
+- Add `/tools/image-to-document` while preserving `/tools/images-to-pdf` as a client-side compatibility redirect.
+- Support TIFF decoding, page file/dimension metadata, drag reorder, per-page OCR selection, and English/Telugu OCR worker selection.
+- Keep OCR text in an editable page model, highlight low-confidence lines, preserve unpositioned OCR text, and add preview-before-download exports to DOCX, TXT, HTML and Markdown.
+- Preserve OCR bounding-box indentation relative to the page's printable area in the editable preview and generated DOCX.
+- Render generated PDF and DOCX artifacts before download; document that Mammoth previews content but does not guarantee Word pagination fidelity.
+- Retry empty OCR results with a contrast-normalized copy and retain recognized text returned without line-coordinate metadata.
 
 ## 2026-12-14 — Display introductory app version
 

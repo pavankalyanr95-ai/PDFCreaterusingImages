@@ -12,7 +12,7 @@ The documentation distinguishes behavior verified from source/configuration from
 
 ## Features
 
-- **Image and PDF tools:** create PDFs, image-preserving Word files, or editable English-OCR Word files from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews. OCR uses detected line positions to estimate layout when available and exports plain editable paragraphs for text-only results. Review the recognized text and layout. Merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
+- **Image to Document:** combine JPG/JPEG, PNG, WebP, TIFF and BMP images into a previewed PDF or image-based Word document, or run local English/Telugu OCR and review/edit the content before exporting editable DOCX, TXT, HTML or Markdown. TIFF decoding, file-size/dimension metadata, page selection and drag reordering are supported. OCR layout and browser DOCX pagination remain approximate and require review.
 - **Word and text tools:** edit DOCX previews with embedded-font support, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, select and replace PDF text while preserving page positions and reusing embedded PDF fonts when available, extract PDF text, and create PDF/Word files from text.
 - **Font manager:** search a catalog of 1,961 Google font families plus system fonts, filter by style/language, see the source font when selecting PDF text, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
@@ -30,7 +30,7 @@ The workspace dashboard also reserves navigation for AI, Data, Developer, and Au
 | Destination | Path |
 | --- | --- |
 | Tool chooser | `/` |
-| Browser tools | `/tools/images-to-pdf`, `/tools/word-to-pdf`, `/tools/pdf-to-word`, `/tools/edit-word`, `/tools/text`, `/tools/json-compare`, `/tools/resume` |
+| Browser tools | `/tools/image-to-document` (`/tools/images-to-pdf` redirects for compatibility), `/tools/word-to-pdf`, `/tools/pdf-to-word`, `/tools/edit-word`, `/tools/text`, `/tools/json-compare`, `/tools/resume` |
 | PDF utilities | `/tools/pdf` lists the utilities. Each has a link such as `/tools/pdf/merge` or `/tools/pdf/edit`. |
 | Account workspace | `/workspace` opens the workspace. Individual pages include `/workspace/files`, `/workspace/history` and `/workspace/conversions/ocr-text`. |
 | Guide and policies | `/guide`, `/policies`, and section links such as `/policies#privacy` |
@@ -46,7 +46,7 @@ Bookmark or share a page URL to reopen that view. Refreshing a local tool opens 
 
 ## Run the on-device tools only
 
-The document tools can run without the account backend. Install dependencies and start the allowlisted preview, which builds the React navigation and static assets.
+The document tools can run without the account backend. Install dependencies and start the allowlisted preview, which builds the React navigation and static assets. Image OCR uses Tesseract.js and language data from jsDelivr/tessdata; TIFF decoding uses UTIF.js from jsDelivr. These libraries/data load only when needed and require network access unless already cached by the browser.
 
 ```sh
 npm ci

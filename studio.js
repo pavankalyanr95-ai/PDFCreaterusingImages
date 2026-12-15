@@ -14,7 +14,7 @@
   };
   const studioLinks = [
     ["PDF Studio", "Edit, merge and organize pages", "/tools/pdf"],
-    ["Image Studio", "Build a PDF from photos", "/tools/images-to-pdf"],
+    ["Image to Document", "Convert images to PDF or Word, or review OCR text", "/tools/image-to-document"],
     ["OCR Studio", "Recognize text in scans", "/workspace/conversions/ocr-text"],
     ["JSON Compare", "Compare two JSON documents", "/tools/json-compare"],
     ...["AI Studio", "Data Studio", "Automation Studio"].map((name) => [name, "Planned"])

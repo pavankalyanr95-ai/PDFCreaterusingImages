@@ -1,5 +1,5 @@
 export const toolPaths = Object.freeze({
-  "tab-images": "/tools/images-to-pdf",
+  "tab-images": "/tools/image-to-document",
   "tab-word": "/tools/word-to-pdf",
   "tab-pdf": "/tools/pdf-to-word",
   "tab-word-word": "/tools/edit-word",
@@ -25,6 +25,7 @@ const conversionKinds = ["pdf-text", "image-pdf", "image-png", "ocr-text"];
 
 export const pageRoutes = new Map([
   ["/", "index.html"],
+  ["/tools/images-to-pdf", "index.html"],
   ...Object.values(toolPaths).map(path => [path, "index.html"]),
   ...pdfFeatures.map(feature => [`${toolPaths["tab-pdf-tools"]}/${feature}`, "index.html"]),
   ["/workspace", "studio.html"],

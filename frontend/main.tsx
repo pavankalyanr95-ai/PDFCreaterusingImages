@@ -39,7 +39,9 @@ function ToolRouter() {
   const url = new URL(useLocation());
   const legacyRoot = url.pathname === "/" || url.pathname === "/index.html";
   const legacyTool = legacyRoot && tools.find(tool => "#" + tool.tabId === url.hash);
-  const path = legacyTool ? toolPaths[legacyTool.tabId] : url.pathname;
+  const legacyImagePath = url.pathname === "/tools/images-to-pdf";
+  const path = legacyTool ? toolPaths[legacyTool.tabId]
+    : legacyImagePath ? toolPaths["tab-images"] : url.pathname;
   const tool = tools.find(item => toolPaths[item.tabId] === path)
     ?? (path.startsWith(toolPaths["tab-pdf-tools"] + "/") ? tools.find(item => item.tabId === "tab-pdf-tools") : undefined);
   const feature = tool?.tabId === "tab-pdf-tools" ? path.split("/")[3] : undefined;
@@ -48,9 +50,9 @@ function ToolRouter() {
   const tabs = document.querySelector<HTMLElement>(".tool-tabs")!;
 
   useLayoutEffect(() => {
-    if (legacyTool || url.pathname === "/index.html") {
+    if (legacyTool || url.pathname === "/index.html" || legacyImagePath) {
       const hash = legacyTool ? "" : url.hash;
-      navigate((legacyTool ? path : "/") + url.search + hash, { replace: true });
+      navigate((legacyTool || legacyImagePath ? path : "/") + url.search + hash, { replace: true });
     }
     document.getElementById("tool-home")!.hidden = Boolean(tool);
     tabs.hidden = !tool;
