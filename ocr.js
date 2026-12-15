@@ -69,7 +69,7 @@
     releaseWhenIdle();
   }
 
-  function recognize(canvas, onProgress) {
+  function recognize(canvas, onProgress, output) {
     clearTimeout(releaseTimer);
     pendingJobs += 1;
     const job = queue.then(async () => {
@@ -81,7 +81,7 @@
             canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the page image for OCR.")));
           })
         ]);
-        return await worker.recognize(image);
+        return await worker.recognize(image, {}, output);
       } catch (error) {
         throw error instanceof Error ? error : new Error(String(error));
       } finally {

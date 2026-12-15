@@ -1,3 +1,16 @@
+export function imageOcrParagraphs(data, dimensions) {
+  const lines = (data.blocks ?? []).flatMap(block =>
+    (block.paragraphs ?? []).flatMap(paragraph => paragraph.lines ?? [])
+  ).filter(line => line.text?.trim());
+  const positioned = layoutRecognizedImageLines(lines, dimensions);
+  if (positioned.length && positioned.length === lines.length) return positioned;
+
+  // Recognized text is still editable when the engine supplies no line coordinates.
+  const text = data.text?.trim() || lines.map(line => line.text).join("\n");
+  return text.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean)
+    .map(text => ({ text, fontSize: 22, leftIndent: 0, spacingBefore: 0 }));
+}
+
 export function layoutRecognizedImageLines(lines, {
   imageWidth,
   imageHeight,

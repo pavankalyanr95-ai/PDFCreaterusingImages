@@ -1311,7 +1311,7 @@ async function createOcrWordFromImages() {
 
   try {
     if (!window.KaiOcr) throw new Error("The OCR module could not load. Reload the page and try again.");
-    const { layoutRecognizedImageLines } = await import("./image-ocr-word-core.mjs");
+    const { imageOcrParagraphs } = await import("./image-ocr-word-core.mjs?v=2");
     const docx = await loadDocumentLibrary("docx");
     const sections = [];
     for (const [index, entry] of images.slice().entries()) {
@@ -1327,18 +1327,18 @@ async function createOcrWordFromImages() {
           statusMessage.textContent =
             `Recognizing image ${index + 1} of ${images.length} (${Math.round(progress.progress * 100)}%)…`;
         }
-      });
+      }, { text: true, blocks: true });
       const landscape = canvas.width > canvas.height;
       const pageWidth = landscape ? 16838 : 11906;
       const pageHeight = landscape ? 11906 : 16838;
-      const recognizedLines = layoutRecognizedImageLines(result.data?.lines ?? [], {
+      const recognizedLines = imageOcrParagraphs(result.data, {
         imageWidth: canvas.width,
         imageHeight: canvas.height,
         pageWidthTwips: pageWidth,
         pageHeightTwips: pageHeight
       });
       if (recognizedLines.length === 0) {
-        throw new Error(`No readable text was found in ${entry.file.name}. Try a sharper, well-lit image.`);
+        throw new Error(`No English text was recognized in ${entry.file.name}. Check that the crop includes the printed text, or try a clearer photo.`);
       }
 
       sections.push({

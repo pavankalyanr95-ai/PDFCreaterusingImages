@@ -1,5 +1,10 @@
 # 19 — Documentation changelog
 
+## 2026-12-15 — Fix image OCR export to Word
+
+- Read line coordinates from Tesseract’s block and paragraph results to position recognized English text in the DOCX. Text-only results now export as editable paragraphs.
+- If an image yields no readable text, the export still stops and names the image.
+
 ## 2026-12-14 — Display introductory app version
 
 - Show `test.1.0.0.0` in the footer of the tools app, workspace, guide and policy pages.

@@ -1,6 +1,6 @@
 import { pageRoutes } from "./page-routes.mjs";
 
-const CACHE_NAME = "kai-app-shell-v82";
+const CACHE_NAME = "kai-app-shell-v83";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,9 +13,9 @@ const APP_SHELL = [
   "./font-manager.js",
   "./font-manager-core.mjs",
   "./google-font-catalog.mjs",
-  "./app.js?v=36",
+  "./app.js?v=37",
   "./pdf-to-word-core.mjs",
-  "./image-ocr-word-core.mjs",
+  "./image-ocr-word-core.mjs?v=2",
   "./document-crop-core.mjs",
   "./signature-account.js",
   "./pdf-tools.js?v=27",
@@ -32,7 +32,7 @@ const APP_SHELL = [
   "./text-dictation.js",
   "./code-tools.js",
   "./code-tools-core.mjs",
-  "./ocr.js?v=19",
+  "./ocr.js?v=20",
   "./pwa.js?v=2",
   "./theme.js",
   "./icons/kai-mark.svg",
