@@ -1174,9 +1174,9 @@ async function createPdf() {
     }
 
     const blob = buildPdf(pages, pageSize);
-    const outcome = await window.KaiDocumentSize.download(blob, "kai-images.pdf");
-    const size = formatBytes(outcome.finalBytes);
-    if (targetBytes && outcome.finalBytes > targetBytes) {
+    downloadBlob(blob, "kai-images.pdf");
+    const size = formatBytes(blob.size);
+    if (targetBytes && blob.size > targetBytes) {
       statusMessage.classList.add("is-warning");
       statusMessage.textContent =
         `Created ${size} PDF, above the selected ${target.textContent} target. ` +
@@ -3152,7 +3152,14 @@ function fullPageImagePosition() {
 }
 
 function downloadBlob(blob, filename) {
-  return window.KaiDocumentSize.download(blob, filename);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 function formatBytes(bytes) {

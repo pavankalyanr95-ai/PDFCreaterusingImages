@@ -12,6 +12,12 @@
 - `tests/image-word.test.mjs` checks image-to-DOCX UI/export wiring, decoded-image reuse for crop previews, and the default PDF appearance-preserving option; `tests/pdf-to-word.test.mjs` also checks page-image fitting.
 - `tests/cloudflare-ai.test.mjs` exercises the Cloudflare AI handler with mocked model bindings, including text bounds, same-origin checks, Telugu translation, resume operations, rate limits and safe errors. `tests/resume-builder.test.mjs` checks the resume UI, exports and consent-gated AI assistance.
 
+## Browser workflows
+
+`npm run test:e2e` runs the Playwright suite against the production-built preview, including direct routes, PDF editing and utilities, image/Word/PDF conversions, text authoring, JSON comparison, resume workflows and protected workspace navigation. The runner starts `npm run preview` on `127.0.0.1:8001`; install Playwright's browser if the selected browser is not available locally. Browser tests use deterministic fixtures and mock remote AI/document libraries where needed, while checking the app's actual validation, previews, privacy gates and downloads.
+
+Run a focused browser test with `npm run test:e2e -- --grep "PDF-to-Word"`. Use `npm run test:e2e` for the complete browser suite.
+
 ## Run unit tests
 
 ```sh

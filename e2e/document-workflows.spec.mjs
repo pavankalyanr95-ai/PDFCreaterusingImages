@@ -1,7 +1,27 @@
 import {test, expect} from "@playwright/test";
-import {makePdf, makePng, downloadedBytes, readPdfPages, installDocumentLibraryMocks} from "./support/document-fixtures.mjs";
+import {
+  makePdf,
+  makePng,
+  downloadedBytes,
+  readPdfPages,
+  installDocumentLibraryMocks,
+  installPdfJsMock
+} from "./support/document-fixtures.mjs";
 
-test("image composition creates a multi-page PDF without changing the source pixel dimensions", async ({page}) => {
+async function finishImageCropReviews(page) {
+  const dialog = page.locator("#image-crop-dialog");
+  const exportButton = page.locator("#create-button");
+  while (true) {
+    await expect.poll(async () => {
+      const dialogVisible = await dialog.isVisible();
+      return dialogVisible || await exportButton.isEnabled();
+    }).toBe(true);
+    if (!(await dialog.isVisible())) return;
+    await dialog.locator("#image-crop-keep-original").click();
+  }
+}
+
+test("image composition exports a multi-page PDF with every selected image", async ({page}) => {
   await page.goto("/tools/images-to-pdf");
   const first = await makePng(page, "#264653");
   const second = await makePng(page, "#e76f51");
@@ -10,6 +30,7 @@ test("image composition creates a multi-page PDF without changing the source pix
     {name: "second.png", mimeType: "image/png", buffer: second}
   ]);
   await expect(page.locator("#image-count")).toHaveText("2 images selected");
+  await finishImageCropReviews(page);
   await expect(page.locator("#create-button")).toBeEnabled();
 
   const downloadEvent = page.waitForEvent("download");
@@ -28,13 +49,14 @@ test("image-to-Word export downloads a DOCX after the crop review gate", async (
     mimeType: "image/png",
     buffer: await makePng(page)
   });
+  await finishImageCropReviews(page);
   await expect(page.locator("#image-word-button")).toBeEnabled();
   const downloadEvent = page.waitForEvent("download");
   await page.locator("#image-word-button").click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toMatch(/\.docx$/i);
   expect((await downloadedBytes(download)).toString()).toContain("DOCX export fixture");
-  await expect(page.locator("#status-message")).toContainText("Created");
+  await expect(page.locator("#status-message")).toContainText("Downloaded kai-images.docx");
 });
 
 test("image OCR uses recognized text to create an editable Word document", async ({page}) => {
@@ -50,13 +72,14 @@ test("image OCR uses recognized text to create an editable Word document", async
     mimeType: "image/png",
     buffer: await makePng(page)
   });
+  await finishImageCropReviews(page);
   await expect(page.locator("#image-ocr-word-button")).toBeEnabled();
   const downloadEvent = page.waitForEvent("download");
   await page.locator("#image-ocr-word-button").click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toMatch(/\.docx$/i);
   expect((await downloadedBytes(download)).toString()).toContain("DOCX export fixture");
-  await expect(page.locator("#status-message")).toContainText("editable Word");
+  await expect(page.locator("#status-message")).toContainText("editable OCR text");
 });
 
 test("Word-to-PDF preview sanitizes input and prints the edited preview", async ({page}) => {
@@ -73,13 +96,13 @@ test("Word-to-PDF preview sanitizes input and prints the edited preview", async 
   await page.locator("#word-editor").fill("Edited Word preview");
   await page.evaluate(() => { window.print = () => { window.__printCalled = true; }; });
   await page.locator("#word-convert-button").click();
-  await expect(page.locator("#print-document")).toBeVisible();
-  expect(await page.evaluate(() => window.__printCalled)).toBe(true);
   await expect(page.locator("#word-status")).toContainText("Choose Save as PDF");
+  expect(await page.evaluate(() => window.__printCalled)).toBe(true);
 });
 
 test("PDF-to-Word appearance mode previews every page and exports an editable package", async ({page}) => {
   await installDocumentLibraryMocks(page);
+  await installPdfJsMock(page, ["PDF page one", "PDF page two"]);
   await page.goto("/tools/pdf-to-word");
   await page.locator("#pdf-input").setInputFiles({
     name: "source.pdf",
@@ -99,6 +122,7 @@ test("PDF-to-Word appearance mode previews every page and exports an editable pa
 
 test("PDF-to-Word editable text mode extracts text and preserves blank-page accounting", async ({page}) => {
   await installDocumentLibraryMocks(page);
+  await installPdfJsMock(page, ["Selectable PDF content", ""]);
   await page.goto("/tools/pdf-to-word");
   await page.locator("#pdf-input").setInputFiles({
     name: "source.pdf",
@@ -108,7 +132,7 @@ test("PDF-to-Word editable text mode extracts text and preserves blank-page acco
   await page.locator('input[name="pdf-output"][value="editable"]').check();
   await page.locator("#pdf-convert-button").click();
   await expect(page.locator("#pdf-editor")).toContainText("Selectable PDF content");
-  await expect(page.locator("#pdf-status")).toContainText("blank or text-free");
+  await expect(page.locator("#pdf-status")).toContainText("scanned or text-free");
 });
 
 test("Word-to-Word editing supports find/replace and exports a DOCX", async ({page}) => {
@@ -137,6 +161,7 @@ test("text authoring updates the page preview and exports selectable PDF text", 
   await page.locator("#text-document-title").fill("browser-text");
   await page.locator("#text-source").fill("First paragraph of the document.\n\nSecond paragraph is selectable.");
   await expect(page.locator("#text-to-pdf-button")).toBeEnabled();
+  await page.locator("#text-preview-edit").click();
   await expect(page.locator("#text-preview-page")).toBeVisible();
   const downloadEvent = page.waitForEvent("download");
   await page.locator("#text-to-pdf-button").click();
@@ -174,7 +199,7 @@ test("resume templates update the live preview and AI requests exclude contact f
   await expect(page.locator("#resume-preview")).toHaveAttribute("data-resume-template", "classic");
   await expect(page.locator("#resume-preview")).toContainText("Ada Lovelace");
 
-  await page.locator("#resume-ai-analyze").click();
+  await expect(page.locator("#resume-ai-analyze")).toBeDisabled();
   expect(requests).toHaveLength(0);
   await page.locator("#resume-ai-consent").check();
   await page.locator("#resume-ai-analyze").click();

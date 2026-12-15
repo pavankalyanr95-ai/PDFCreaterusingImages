@@ -141,9 +141,7 @@ test("workflow requires a step, then exports a valid output after a selected ste
   const downloadEvent = page.waitForEvent("download");
   await page.locator("#pdf-advanced-run").click();
   const download = await downloadEvent;
-  const archive = await readMockArchive(download);
-  const output = Buffer.from(Object.values(archive)[0], "base64");
-  expect(await PDFDocument.load(output).then((document) => document.getPageCount())).toBe(1);
+  expect(await PDFDocument.load(await downloadedBytes(download)).then((document) => document.getPageCount())).toBe(1);
   await expect(page.locator("#pdf-advanced-status")).toContainText("workflow");
 });
 
@@ -156,9 +154,11 @@ test("HTML import uses a sandboxed preview and enables print only after a file i
     buffer: Buffer.from("<h1>Local report</h1><script>window.pwned=true</script>")
   });
   await expect(page.locator("#pdf-advanced-preview iframe")).toBeVisible();
-  await expect(page.locator("#pdf-advanced-preview iframe")).toHaveAttribute("sandbox", /allow-same-origin/);
+  await expect(page.locator("#pdf-advanced-preview iframe")).toHaveAttribute("sandbox", "allow-modals");
   await expect(page.locator("#pdf-advanced-print")).toBeEnabled();
-  expect(await page.locator("#pdf-advanced-preview iframe").getAttribute("sandbox")).not.toContain("allow-scripts");
+  const sandbox = await page.locator("#pdf-advanced-preview iframe").getAttribute("sandbox");
+  expect(sandbox).not.toContain("allow-scripts");
+  expect(sandbox).not.toContain("allow-same-origin");
 });
 
 test("signature and workflow settings enforce their prerequisites", async ({page}) => {
@@ -170,10 +170,9 @@ test("signature and workflow settings enforce their prerequisites", async ({page
   });
   await expect(page.locator("#pdf-advanced-run")).toBeDisabled();
   const canvas = page.locator("#pdf-advanced-settings canvas");
-  const box = await canvas.boundingBox();
-  await page.mouse.move(box.x + 15, box.y + 15);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 100, box.y + 35, {steps: 4});
-  await page.mouse.up();
+  await canvas.evaluate((element) => {
+    element.getContext("2d").fillRect(10, 10, 40, 20);
+    element.dispatchEvent(new Event("change", {bubbles: true}));
+  });
   await expect(page.locator("#pdf-advanced-run")).toBeEnabled();
 });

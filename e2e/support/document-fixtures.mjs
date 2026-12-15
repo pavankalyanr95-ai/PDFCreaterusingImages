@@ -17,7 +17,7 @@ export async function downloadedBytes(download) {
 }
 
 export async function readPdfPages(bytes) {
-  const {default: pdfjs} = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const document = await pdfjs.getDocument({
     data: new Uint8Array(bytes),
     disableWorker: true
@@ -114,6 +114,46 @@ export async function installDocumentLibraryMocks(page) {
       }
     };
   });
+}
+
+export async function installPdfJsMock(page, pages) {
+  const moduleUrl = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+  await page.route(moduleUrl, (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: `
+      export const GlobalWorkerOptions = {};
+      const texts = ${JSON.stringify(pages)};
+      export function getDocument() {
+        return { promise: Promise.resolve({
+          numPages: texts.length,
+          async getPage(pageNumber) {
+            const text = texts[pageNumber - 1];
+            return {
+              view: [0, 0, 612, 792],
+              getViewport({ scale = 1 } = {}) {
+                return { width: 612 * scale, height: 792 * scale };
+              },
+              async getTextContent() {
+                return {
+                  items: text ? [{
+                    str: text, transform: [14, 0, 0, 14, 48, 720],
+                    width: text.length * 7, height: 14, fontName: "testFont"
+                  }] : [],
+                  styles: { testFont: { fontFamily: "Helvetica" } }
+                };
+              },
+              render({ canvasContext, viewport }) {
+                canvasContext.fillStyle = "#fff";
+                canvasContext.fillRect(0, 0, viewport.width, viewport.height);
+                return { promise: Promise.resolve() };
+              }
+            };
+          },
+          async destroy() {}
+        }) };
+      }
+    `
+  }));
 }
 
 export async function readMockArchive(download) {
