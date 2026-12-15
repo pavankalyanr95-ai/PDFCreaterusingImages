@@ -1,0 +1,109 @@
+import {PDFDocument, StandardFonts} from "pdf-lib";
+import {readFile} from "node:fs/promises";
+
+export async function makePdf(texts = ["Browser test document"], size = [612, 792]) {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  for (const text of texts) {
+    document.addPage(size).drawText(text, {x: 48, y: size[1] - 72, size: 14, font});
+  }
+  return Buffer.from(await document.save());
+}
+
+export async function downloadedBytes(download) {
+  const path = await download.path();
+  if (!path) throw new Error("The browser did not provide a downloaded file.");
+  return readFile(path);
+}
+
+export async function readPdfPages(bytes) {
+  const {default: pdfjs} = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const document = await pdfjs.getDocument({
+    data: new Uint8Array(bytes),
+    disableWorker: true
+  }).promise;
+  try {
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pages.push(content.items.map((item) => item.str).join(" ").replaceAll("\0", ""));
+    }
+    return pages;
+  } finally {
+    await document.destroy();
+  }
+}
+
+export async function installDocumentLibraryMocks(page) {
+  await page.addInitScript(() => {
+    class DocxNode {
+      constructor(options = {}) {
+        this.options = options;
+      }
+    }
+    const zero = Object.freeze({LEFT: "left", CENTER: "center", RIGHT: "right", JUSTIFIED: "both"});
+    window.docx = {
+      Document: DocxNode,
+      Paragraph: DocxNode,
+      TextRun: DocxNode,
+      ImageRun: DocxNode,
+      Table: DocxNode,
+      TableRow: DocxNode,
+      TableCell: DocxNode,
+      AlignmentType: zero,
+      BorderStyle: {SINGLE: "single"},
+      LevelFormat: {DECIMAL: "decimal"},
+      LineRuleType: {AUTO: "auto"},
+      UnderlineType: {SINGLE: "single"},
+      WidthType: {DXA: "dxa", PERCENTAGE: "pct"},
+      HeightRule: {ATLEAST: "atLeast"},
+      HorizontalPositionRelativeFrom: {PAGE: "page"},
+      VerticalPositionRelativeFrom: {PAGE: "page"},
+      TextWrappingType: {NONE: "none"},
+      Packer: {
+        async toBlob() {
+          return new Blob(["deterministic DOCX export fixture"], {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          });
+        }
+      }
+    };
+    const documentXml = `<?xml version="1.0"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:p><w:r><w:t>Browser fixture text</w:t></w:r></w:p></w:body>
+      </w:document>`;
+    window.JSZip = class {
+      static async loadAsync() {
+        const documentEntry = {async: async () => documentXml};
+        return {
+          files: {},
+          file(name) {
+            if (name === "word/document.xml") return documentEntry;
+            return null;
+          }
+        };
+      }
+    };
+    window.mammoth = {
+      async convertToHtml() {
+        return {value: "<h2>Browser fixture heading</h2><p>Fixture editable text</p>", messages: []};
+      }
+    };
+  });
+}
+
+export async function makePng(page, color = "#334455") {
+  const dataUrl = await page.evaluate((fill) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 48;
+    const context = canvas.getContext("2d");
+    context.fillStyle = fill;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#ffffff";
+    context.fillRect(8, 8, 48, 32);
+    return canvas.toDataURL("image/png");
+  }, color);
+  return Buffer.from(dataUrl.split(",")[1], "base64");
+}
