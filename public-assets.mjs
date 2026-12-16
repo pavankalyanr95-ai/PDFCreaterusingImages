@@ -26,6 +26,7 @@ export const publicAssets = [
   "pdf-ai-core.mjs",
   "pdf-preview-editor.js",
   "pdf-document-model.mjs",
+  "pdf-word-editor.js",
   "text-converter.js",
   "text-to-word.js",
   "resume-builder.js",
