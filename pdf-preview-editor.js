@@ -27,37 +27,16 @@ const pdfPreviewEditDownloadLink = document.querySelector("#pdf-preview-edit-dow
 const pdfPreviewEditStatus = document.querySelector("#pdf-preview-edit-status");
 const pdfEditorDirectModeButton = document.querySelector("#pdf-editor-direct-mode");
 const pdfEditorReflowModeButton = document.querySelector("#pdf-editor-reflow-mode");
+const pdfEditorWordModeButton = document.querySelector("#pdf-editor-word-mode");
 const pdfPreviewDirectMode = document.querySelector("#pdf-preview-direct-mode");
 const pdfPreviewReflowMode = document.querySelector("#pdf-preview-reflow-mode");
+const pdfPreviewWordMode = document.querySelector("#pdf-preview-word-mode");
 const pdfReflowDocumentText = document.querySelector("#pdf-reflow-document-text");
 const pdfReflowStatus = document.querySelector("#pdf-reflow-status");
 const pdfReflowPreview = document.querySelector("#pdf-reflow-preview");
 const pdfReflowExport = document.querySelector("#pdf-reflow-export");
 const pdfReflowDownload = document.querySelector("#pdf-reflow-download");
-const structuredEditorHost = document.querySelector("#structured-pdf-editor");
-const structuredPdfStatus = document.querySelector("#structured-pdf-status");
-const structuredPdfWarnings = document.querySelector("#structured-pdf-warnings");
-const structuredPdfOriginal = document.querySelector("#structured-pdf-original");
-const structuredPdfFinalPreview = document.querySelector("#structured-pdf-final-preview");
-const structuredPdfModeButtons = Array.from(document.querySelectorAll("[data-document-mode]"));
-const structuredPdfPanels = Array.from(document.querySelectorAll("[data-document-panel]"));
-const structuredPdfName = document.querySelector("#structured-pdf-name");
-const structuredPdfPaperSize = document.querySelector("#structured-pdf-paper-size");
-const structuredPdfOrientation = document.querySelector("#structured-pdf-orientation");
-const structuredPdfTargetSize = document.querySelector("#structured-pdf-target-size");
-const structuredPdfTargetPreset = document.querySelector("#structured-pdf-target-preset");
-const structuredPdfTargetCustomControl = document.querySelector("#structured-pdf-target-custom-control");
-const structuredPdfTargetUnitControl = document.querySelector("#structured-pdf-target-unit-control");
-const structuredPdfTargetUnit = document.querySelector("#structured-pdf-target-unit");
-const structuredPdfFileInfo = document.querySelector("#structured-pdf-file-info");
-const structuredPdfDownloadPdf = document.querySelector("#structured-pdf-download-pdf");
-const structuredPdfDownloadDocx = document.querySelector("#structured-pdf-download-docx");
-let structuredEditor;
-let structuredEditorModule;
-let structuredDocument;
-let structuredPdfPreviewBlob;
-let structuredPdfPreviewUrl;
-let structuredDocxUrl;
+const pdfPreviewReflowContinue = document.querySelector("#pdf-preview-reflow-continue");
 
 const pdfPreviewLineHeight = 1.25;
 let pdfPreviewFontSequence = 0;
@@ -81,8 +60,10 @@ pdfPreviewEditPage.addEventListener("change", () => {
   }
 });
 pdfPreviewEditExport.addEventListener("click", exportEditedPdfPreview);
+pdfPreviewReflowContinue.addEventListener("click", continuePdfReplacementInReflow);
 pdfEditorDirectModeButton.addEventListener("click", () => selectPdfEditorMode("direct"));
 pdfEditorReflowModeButton.addEventListener("click", () => void selectPdfEditorMode("reflow"));
+pdfEditorWordModeButton.addEventListener("click", () => void selectPdfEditorMode("word"));
 pdfReflowDocumentText.addEventListener("input", () => {
   clearPdfReflowArtifact(pdfPreviewSession);
   if (pdfPreviewSession) {
@@ -199,13 +180,20 @@ function setPdfReflowStatus(message, state) {
 
 async function selectPdfEditorMode(mode) {
   const reflow = mode === "reflow";
-  pdfEditorDirectModeButton.setAttribute("aria-pressed", String(!reflow));
+  const word = mode === "word";
+  pdfEditorDirectModeButton.setAttribute("aria-pressed", String(!reflow && !word));
   pdfEditorReflowModeButton.setAttribute("aria-pressed", String(reflow));
-  pdfPreviewDirectMode.hidden = reflow;
+  pdfEditorWordModeButton.setAttribute("aria-pressed", String(word));
+  pdfPreviewDirectMode.hidden = reflow || word;
   pdfPreviewReflowMode.hidden = !reflow;
-  if (!reflow || !pdfPreviewSession) return;
+  pdfPreviewWordMode.hidden = !word;
+  if (word) {
+    window.dispatchEvent(new CustomEvent("kai:pdf-word-mode-requested"));
+    return Boolean(pdfPreviewSession);
+  }
+  if (!reflow || !pdfPreviewSession) return false;
   const session = pdfPreviewSession;
-  if (session.reflowText !== undefined) return;
+  if (session.reflowText !== undefined) return true;
   setPdfReflowStatus("Extracting selectable text from the PDF…");
   try {
     const pageTexts = [];
@@ -217,7 +205,7 @@ async function selectPdfEditorMode(mode) {
       } finally {
         page.cleanup();
       }
-      if (pdfPreviewSession !== session) return;
+      if (pdfPreviewSession !== session) return false;
     }
     const text = pageTexts.join("\n\n");
     if (text.length > 200000) {
@@ -230,11 +218,49 @@ async function selectPdfEditorMode(mode) {
     setPdfReflowStatus(text.trim()
       ? "Text extracted. Edit paragraphs freely; text-only export will wrap and paginate the content."
       : "No selectable text was found. Scanned pages require OCR before they can be edited in reflow mode.", text.trim() ? undefined : "warning");
+    return Boolean(text.trim());
   } catch (error) {
     if (pdfPreviewSession === session) {
       setPdfReflowStatus(`Could not extract document text. ${pdfToolErrorMessage(error)}`, "warning");
     }
+    return false;
   }
+}
+
+async function continuePdfReplacementInReflow() {
+  const session = pdfPreviewSession;
+  const selected = session?.selectedText;
+  const replacementText = pdfPreviewEditReplacement.value.trim();
+  if (!session || !selected || !replacementText) return;
+  const ready = await selectPdfEditorMode("reflow");
+  if (!ready || pdfPreviewSession !== session) return;
+  const currentText = pdfReflowDocumentText.value;
+  const sourceText = selected.originalText;
+  const firstIndex = currentText.indexOf(sourceText);
+  const uniqueMatch = firstIndex >= 0 && currentText.indexOf(sourceText, firstIndex + sourceText.length) < 0;
+  if (uniqueMatch) {
+    pdfReflowDocumentText.setRangeText(
+      replacementText,
+      firstIndex,
+      firstIndex + sourceText.length,
+      "select"
+    );
+    pdfReflowDocumentText.dispatchEvent(new Event("input", { bubbles: true }));
+    setPdfReflowStatus("The selected text was unique and has been replaced in the reflowed document. Review the text and preview before downloading.");
+  } else {
+    setPdfReflowStatus(
+      firstIndex < 0
+        ? "Full-document mode is open, but the selected PDF text could not be matched exactly. Find and edit it in the document text below."
+        : "Full-document mode is open. This text appears more than once, so edit the intended occurrence in the document text below.",
+      "warning"
+    );
+    pdfReflowDocumentText.focus();
+    pdfReflowDocumentText.setSelectionRange(0, 0);
+    return;
+  }
+  pdfReflowDocumentText.focus();
+  pdfReflowDocumentText.setSelectionRange(firstIndex, firstIndex + replacementText.length);
+  pdfPreviewReflowContinue.hidden = true;
 }
 
 function extractPdfPageReflowText(content) {
@@ -305,11 +331,13 @@ async function loadPdfForPreviewEditing(file) {
     }
     : undefined;
   const session = pdfPreviewSession;
+  window.dispatchEvent(new CustomEvent("kai:pdf-source-loaded", { detail: { file } }));
   previous?.preview?.renderTask?.cancel();
   releasePdfSourceFontFaces(previous);
   previous?.loadingTask?.destroy().catch(() => {});
   pdfPreviewEditPages.replaceChildren();
   pdfReflowDocumentText.value = "";
+  pdfPreviewReflowContinue.hidden = true;
   pdfReflowPreview.replaceChildren();
   pdfReflowDownload.hidden = true;
   structuredPdfOriginal.replaceChildren();
@@ -878,6 +906,7 @@ function selectPdfPreviewText(item, { focusReplacement = true } = {}) {
   pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target.is-selected")
     .forEach((target) => target.classList.remove("is-selected"));
   session.selectedText = item;
+  pdfPreviewReflowContinue.hidden = true;
   KaiFontManager.setSourceFont(
     pdfPreviewFontManager, item.sourceFontName, item.catalogFontFamily, item.fontWeight, item.fontStyle
   );
@@ -1000,9 +1029,14 @@ async function applyPdfPreviewReplacement() {
     });
   }
   if (!pdfPreviewReplacementFits(replacement)) {
-    setPdfPreviewStatus("The legacy line-overlay editor cannot reflow text. Use Edit Document mode for longer replacements and automatic pagination.", "warning");
+    pdfPreviewReflowContinue.hidden = false;
+    setPdfPreviewStatus(
+      "This text does not fit the selected line. Direct PDF edits cannot reflow surrounding content; continue in full-document mode to apply the longer edit.",
+      "warning"
+    );
     return;
   }
+  pdfPreviewReflowContinue.hidden = true;
   if (existing < 0) session.replacements.push(replacement);
   else session.replacements[existing] = replacement;
   recordPdfPreviewHistory(session);
