@@ -37,6 +37,30 @@ const pdfReflowPreview = document.querySelector("#pdf-reflow-preview");
 const pdfReflowExport = document.querySelector("#pdf-reflow-export");
 const pdfReflowDownload = document.querySelector("#pdf-reflow-download");
 const pdfPreviewReflowContinue = document.querySelector("#pdf-preview-reflow-continue");
+const structuredEditorHost = document.querySelector("#structured-pdf-editor");
+const structuredPdfStatus = document.querySelector("#structured-pdf-status");
+const structuredPdfWarnings = document.querySelector("#structured-pdf-warnings");
+const structuredPdfOriginal = document.querySelector("#structured-pdf-original");
+const structuredPdfFinalPreview = document.querySelector("#structured-pdf-final-preview");
+const structuredPdfModeButtons = Array.from(document.querySelectorAll("[data-document-mode]"));
+const structuredPdfPanels = Array.from(document.querySelectorAll("[data-document-panel]"));
+const structuredPdfName = document.querySelector("#structured-pdf-name");
+const structuredPdfPaperSize = document.querySelector("#structured-pdf-paper-size");
+const structuredPdfOrientation = document.querySelector("#structured-pdf-orientation");
+const structuredPdfTargetSize = document.querySelector("#structured-pdf-target-size");
+const structuredPdfTargetPreset = document.querySelector("#structured-pdf-target-preset");
+const structuredPdfTargetCustomControl = document.querySelector("#structured-pdf-target-custom-control");
+const structuredPdfTargetUnitControl = document.querySelector("#structured-pdf-target-unit-control");
+const structuredPdfTargetUnit = document.querySelector("#structured-pdf-target-unit");
+const structuredPdfFileInfo = document.querySelector("#structured-pdf-file-info");
+const structuredPdfDownloadPdf = document.querySelector("#structured-pdf-download-pdf");
+const structuredPdfDownloadDocx = document.querySelector("#structured-pdf-download-docx");
+let structuredEditor;
+let structuredEditorModule;
+let structuredDocument;
+let structuredPdfPreviewBlob;
+let structuredPdfPreviewUrl;
+let structuredDocxUrl;
 
 const pdfPreviewLineHeight = 1.25;
 let pdfPreviewFontSequence = 0;
@@ -76,24 +100,24 @@ pdfReflowExport.addEventListener("click", exportPdfReflowCopy);
 structuredPdfModeButtons.forEach((button) => button.addEventListener("click", () => {
   void selectStructuredPdfMode(button.dataset.documentMode);
 }));
-document.querySelector("#structured-pdf-undo").addEventListener("click", () => structuredEditor?.editor.commands.undo());
-document.querySelector("#structured-pdf-redo").addEventListener("click", () => structuredEditor?.editor.commands.redo());
-document.querySelector("#structured-pdf-font-size").addEventListener("change", (event) => {
+document.querySelector("#structured-pdf-undo")?.addEventListener("click", () => structuredEditor?.editor.commands.undo());
+document.querySelector("#structured-pdf-redo")?.addEventListener("click", () => structuredEditor?.editor.commands.redo());
+document.querySelector("#structured-pdf-font-size")?.addEventListener("change", (event) => {
   const size = Number(event.currentTarget.value);
   if (Number.isFinite(size) && size >= 6 && size <= 72 && structuredEditor) {
     structuredEditorModule.setDocumentEditorFontSize(structuredEditor.editor, `${size}pt`);
   }
 });
-document.querySelector("#structured-pdf-font-family").addEventListener("change", (event) => {
+document.querySelector("#structured-pdf-font-family")?.addEventListener("change", (event) => {
   structuredEditor?.editor.chain().focus().setFontFamily(event.currentTarget.value).run();
 });
-document.querySelector("#structured-pdf-color").addEventListener("input", (event) => {
+document.querySelector("#structured-pdf-color")?.addEventListener("input", (event) => {
   structuredEditor?.editor.chain().focus().setColor(event.currentTarget.value).run();
 });
-document.querySelector("#structured-pdf-align").addEventListener("change", (event) => {
+document.querySelector("#structured-pdf-align")?.addEventListener("change", (event) => {
   structuredEditor?.editor.chain().focus().setTextAlign(event.currentTarget.value).run();
 });
-document.querySelector("#structured-pdf-replace-button").addEventListener("click", () => {
+document.querySelector("#structured-pdf-replace-button")?.addEventListener("click", () => {
   if (!structuredEditor) return;
   const search = document.querySelector("#structured-pdf-find").value;
   const replacement = document.querySelector("#structured-pdf-replace").value;
@@ -115,10 +139,10 @@ document.querySelectorAll("[data-document-command]").forEach((button) => button.
   else if (command === "indent") structuredEditorModule.changeDocumentIndent(structuredEditor.editor, 18);
   else if (command === "table") chain.insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run();
 }));
-document.querySelector("#structured-pdf-add-image").addEventListener("click", () => {
+document.querySelector("#structured-pdf-add-image")?.addEventListener("click", () => {
   document.querySelector("#structured-pdf-image-input").click();
 });
-document.querySelector("#structured-pdf-image-input").addEventListener("change", async (event) => {
+document.querySelector("#structured-pdf-image-input")?.addEventListener("change", async (event) => {
   const [file] = event.currentTarget.files ?? [];
   event.currentTarget.value = "";
   if (!file || !structuredEditor) return;
@@ -151,17 +175,17 @@ document.querySelector("#structured-pdf-image-input").addEventListener("change",
     setStructuredPdfStatus(`Could not add the image. ${pdfToolErrorMessage(error)}`, "warning");
   }
 });
-document.querySelector("#structured-pdf-export-pdf").addEventListener("click", () => void exportStructuredPdf());
-document.querySelector("#structured-pdf-export-docx").addEventListener("click", () => void exportStructuredDocx());
-document.querySelector("#structured-pdf-ocr").addEventListener("click", () => void runStructuredPdfOcr());
-structuredPdfName.addEventListener("input", clearStructuredPdfDownloads);
-structuredPdfTargetPreset.addEventListener("change", () => {
+document.querySelector("#structured-pdf-export-pdf")?.addEventListener("click", () => void exportStructuredPdf());
+document.querySelector("#structured-pdf-export-docx")?.addEventListener("click", () => void exportStructuredDocx());
+document.querySelector("#structured-pdf-ocr")?.addEventListener("click", () => void runStructuredPdfOcr());
+structuredPdfName?.addEventListener("input", clearStructuredPdfDownloads);
+structuredPdfTargetPreset?.addEventListener("change", () => {
   const custom = structuredPdfTargetPreset.value === "custom";
   structuredPdfTargetCustomControl.hidden = !custom;
   structuredPdfTargetUnitControl.hidden = !custom;
   markStructuredPdfSettingsChanged();
 });
-for (const control of [structuredPdfTargetSize, structuredPdfTargetUnit, structuredPdfPaperSize, structuredPdfOrientation]) {
+for (const control of [structuredPdfTargetSize, structuredPdfTargetUnit, structuredPdfPaperSize, structuredPdfOrientation].filter(Boolean)) {
   control.addEventListener("change", markStructuredPdfSettingsChanged);
   control.addEventListener("input", markStructuredPdfSettingsChanged);
 }
@@ -340,10 +364,6 @@ async function loadPdfForPreviewEditing(file) {
   pdfPreviewReflowContinue.hidden = true;
   pdfReflowPreview.replaceChildren();
   pdfReflowDownload.hidden = true;
-  structuredPdfOriginal.replaceChildren();
-  structuredPdfFinalPreview.replaceChildren();
-  structuredPdfWarnings.replaceChildren();
-  setStructuredPdfStatus(file ? "Opening your PDF…" : "");
   pdfPreviewDirectMode.hidden = false;
   pdfPreviewReflowMode.hidden = true;
   pdfEditorDirectModeButton.setAttribute("aria-pressed", "true");
@@ -379,12 +399,16 @@ async function loadPdfForPreviewEditing(file) {
     pdfPreviewEditPage.disabled = false;
     pdfPreviewEditInfo.textContent =
       `${pageCount} page${pageCount === 1 ? "" : "s"} · ${formatPdfToolBytes(file.size)}`;
-    await initializeStructuredPdfDocument(session, pdfjs);
-    if (pdfPreviewSession === session) setPdfPreviewStatus("PDF reconstructed. Edit the document directly below; no document service is required.");
+    recordPdfPreviewHistory(session, true);
+    await renderPdfEditPage(session, 1);
   } catch (error) {
     if (pdfPreviewSession !== session) return;
-    setStructuredPdfStatus(`Browser reconstruction failed. The legacy fixed-width editor was not started. ${pdfToolErrorMessage(error)}`, "warning");
-    setPdfPreviewStatus("This PDF could not be reconstructed in the browser. Try a readable, unencrypted PDF or use OCR for scanned pages.", "warning");
+    pdfPreviewSession = undefined;
+    session.loadingTask?.destroy().catch(() => {});
+    pdfPreviewEditPage.replaceChildren(new Option("Choose PDF first", ""));
+    pdfPreviewEditPage.disabled = true;
+    updatePdfPreviewEditControls();
+    setPdfPreviewStatus(`Could not open this PDF. ${pdfToolErrorMessage(error)}`, "warning");
   }
 }
 
@@ -401,9 +425,9 @@ function clearStructuredPdfDownloads() {
   structuredPdfPreviewUrl = undefined;
   structuredDocxUrl = undefined;
   structuredPdfPreviewBlob = undefined;
-  structuredPdfDownloadPdf.hidden = true;
-  structuredPdfDownloadDocx.hidden = true;
-  structuredPdfFileInfo.textContent = "";
+  if (structuredPdfDownloadPdf) structuredPdfDownloadPdf.hidden = true;
+  if (structuredPdfDownloadDocx) structuredPdfDownloadDocx.hidden = true;
+  if (structuredPdfFileInfo) structuredPdfFileInfo.textContent = "";
 }
 
 function markStructuredPdfSettingsChanged() {

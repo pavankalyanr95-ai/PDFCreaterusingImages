@@ -25,9 +25,9 @@ test.beforeAll(async () => {
   fixture = Buffer.from(await document.save());
 
   const complex = await PDFDocument.create();
-  const sans = await complex.embedFont(StandardFonts.Helvetica);
-  const bold = await complex.embedFont(StandardFonts.HelveticaBold);
-  const serif = await complex.embedFont(StandardFonts.TimesRoman);
+  const complexSansFont = await complex.embedFont(StandardFonts.Helvetica);
+  const complexBoldFont = await complex.embedFont(StandardFonts.HelveticaBold);
+  const complexSerifFont = await complex.embedFont(StandardFonts.TimesRoman);
   const logo = await complex.embedPng(Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=",
     "base64"
@@ -35,20 +35,20 @@ test.beforeAll(async () => {
   for (let pageNumber = 1; pageNumber <= 5; pageNumber += 1) {
     const page = complex.addPage([595.28, 841.89]);
     page.drawImage(logo, { x: 42, y: 785, width: 24, height: 24 });
-    page.drawText("KAI Studio · Synthetic Letterhead", { x: 76, y: 794, size: 12, font: bold });
-    page.drawText(`Page ${pageNumber} · Repeated footer`, { x: 42, y: 24, size: 9, font: serif });
+    page.drawText("KAI Studio · Synthetic Letterhead", { x: 76, y: 794, size: 12, font: complexBoldFont });
+    page.drawText(`Page ${pageNumber} · Repeated footer`, { x: 42, y: 24, size: 9, font: complexSerifFont });
     page.drawText(`${pageNumber}. Numbered clause and continued employment terms.`, {
-      x: 54, y: 730, size: 12, font: sans
+      x: 54, y: 730, size: 12, font: complexSansFont
     });
     page.drawText(`${pageNumber}.1 Nested clause uses a serif face.`, {
-      x: 78, y: 710, size: 11, font: serif
+      x: 78, y: 710, size: 11, font: complexSerifFont
     });
-    page.drawText("Bold heading for continued paragraph", { x: 54, y: 670, size: 14, font: bold });
+    page.drawText("Bold heading for continued paragraph", { x: 54, y: 670, size: 14, font: complexBoldFont });
     page.drawText("This paragraph continues with a hanging indent across lines.", {
-      x: 54, y: 646, size: 12, font: sans
+      x: 54, y: 646, size: 12, font: complexSansFont
     });
     page.drawText("Continuation line remains indented and should reflow as prose.", {
-      x: 80, y: 630, size: 12, font: sans
+      x: 80, y: 630, size: 12, font: complexSansFont
     });
     page.drawRectangle({
       x: 400, y: 650, width: 120, height: 80,
