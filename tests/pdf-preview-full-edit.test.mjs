@@ -25,7 +25,6 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(html, /id="pdf-preview-edit-redo"/);
   assert.match(html, /id="pdf-preview-edit-download-link"/);
   assert.match(html, /id="pdf-editor-reflow-mode"/);
-  assert.match(html, /id="pdf-preview-reflow-continue"/);
   assert.match(html, /id="pdf-reflow-document-text"/);
   assert.match(html, /id="pdf-reflow-export"/);
   assert.match(html, /id="pdf-editor-word-mode"/);
@@ -90,7 +89,8 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /function restorePdfPreviewHistory/);
   assert.match(script, /function pdfPreviewReplacementFits/);
   assert.match(script, /if \(!pdfPreviewReplacementFits\(replacement\)\)/);
-  assert.match(script, /continuePdfReplacementInReflow/);
+  assert.match(script, /await reflowPdfReplacement\(\);\s*return;/);
+  assert.doesNotMatch(script, /Shorten it or explicitly choose a smaller size\/font before applying/);
   assert.match(script, /KaiFontManager\.setSourceFont\(\s*pdfPreviewFontManager, item\.sourceFontName, item\.catalogFontFamily, item\.fontWeight, item\.fontStyle/);
   assert.match(script, /if \(familyChanged \|\| styleChanged\) \{\s*await KaiFontManager\.loadFontForText/);
   assert.match(fontManager, /Selected PDF text font: \$\{sourceFont\}/);

@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-16 — Route oversized PDF edits into reflow automatically
+
+- Replace the fixed-line rejection step with automatic transition to full-document reflow when a replacement exceeds its original text bounds.
+- Remove the manual continuation control; uniquely matched source text is transferred and selected for editing, while ambiguous matches remain available for user selection.
+- Refresh the PDF editor asset URL and offline shell cache; cover automatic reflow and exported content in browser tests.
+- Fix direct execution of `tests/docproc.test.py` by adding the repository root to Python's import path.
+
 ## 2026-12-15 — Wire opt-in ONLYOFFICE PDF editing
 
 - Add private FastAPI/PyMuPDF/pdf2docx/pikepdf processing, Express session/JWT/callback/export routes, and opt-in `document-editing` Docker Compose services.

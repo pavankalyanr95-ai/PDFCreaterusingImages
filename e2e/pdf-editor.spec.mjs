@@ -163,19 +163,16 @@ test("full-document text reflow wraps expanded paragraphs and exports the review
   await expect(page.locator("#pdf-reflow-export")).toBeEnabled();
 });
 
-test("a replacement wider than its PDF line can continue in reflow mode and download", async ({ page }) => {
+test("a replacement wider than its PDF line automatically reflows and downloads", async ({ page }) => {
   await openPdfEditor(page);
   await pdfTextTarget(page, "Regular source line").click();
   const replacementText = "This longer replacement is reflowed into the editable document.";
   await page.locator("#pdf-preview-edit-replacement").fill(replacementText);
   await page.locator("#pdf-preview-edit-replace").click();
-  await expect(page.locator("#pdf-preview-edit-status")).toContainText("cannot reflow surrounding content");
-
-  const continueButton = page.locator("#pdf-preview-reflow-continue");
-  await expect(continueButton).toBeVisible();
-  await continueButton.click();
+  await expect(page.locator("#pdf-editor-reflow-mode")).toHaveAttribute("aria-pressed", "true");
   const reflowEditor = page.locator("#pdf-reflow-document-text");
   await expect(reflowEditor).toHaveValue(new RegExp(replacementText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  await expect(reflowEditor).not.toHaveValue(/Regular source line/);
 
   await page.locator("#pdf-reflow-export").click();
   await expect(page.locator("#pdf-reflow-status")).toContainText("Preview ready");
@@ -339,13 +336,16 @@ test("a replacement with unavailable glyphs asks for an explicit font instead of
   await expect(page.locator("#pdf-preview-edit-status")).not.toContainText("standard PDF font");
 });
 
-test("long replacements offer full-document reflow instead of silently shrinking", async ({ page }) => {
+test("long replacements automatically open full-document reflow instead of shrinking", async ({ page }) => {
   await openPdfEditor(page);
   await pdfTextTarget(page, "Regular source line").click();
-  await page.locator("#pdf-preview-edit-replacement").fill("A replacement that is much too long for the original selected text region");
+  const replacementText = "A replacement that is much too long for the original selected text region";
+  await page.locator("#pdf-preview-edit-replacement").fill(replacementText);
   await page.locator("#pdf-preview-edit-replace").click();
-  await expect(page.locator("#pdf-preview-edit-status")).toContainText("cannot reflow surrounding content");
-  await expect(page.locator("#pdf-preview-reflow-continue")).toBeVisible();
+  await expect(page.locator("#pdf-editor-reflow-mode")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#pdf-reflow-document-text")).toHaveValue(new RegExp(
+    replacementText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  ));
   await expect(page.locator(".pdf-edit-replacement")).toHaveCount(0);
 });
 

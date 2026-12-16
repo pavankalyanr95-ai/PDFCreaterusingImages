@@ -32,7 +32,7 @@
     <script defer src="/pdf-tools.js?v=27"></script>
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
-    <script defer src="/pdf-preview-editor.js?v=23"></script>
+    <script defer src="/pdf-preview-editor.js?v=24"></script>
     <script defer src="/pdf-word-editor.js?v=1"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
@@ -768,8 +768,8 @@
                             <div id="pdf-preview-direct-mode">
                             <p class="conversion-note">The original embedded font is reused when available and contains
                                 the replacement characters. Missing fonts or subset glyphs require an explicit font
-                                choice; longer replacements are rejected rather than silently shrunk. Text colour is not
-                                exposed by the current PDF text extractor. Scanned pages have no selectable text, and
+                                choice; text that exceeds the selected line automatically opens full-document reflow.
+                                Text colour is not exposed by the current PDF text extractor. Scanned pages have no selectable text, and
                                 individual rotated text can be selected but cannot be safely replaced by this overlay
                                 exporter.</p>
                             <small id="pdf-preview-edit-info"></small>
@@ -825,10 +825,6 @@
                                     Clear selection
                                 </button>
                             </div>
-                            <button class="signature-button pdf-preview-reflow-continue" hidden
-                                    id="pdf-preview-reflow-continue" type="button">
-                                Continue this longer edit in full-document mode
-                            </button>
                             <fieldset class="pdf-edit-original-formatting">
                                 <legend>Original formatting</legend>
                                 <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve

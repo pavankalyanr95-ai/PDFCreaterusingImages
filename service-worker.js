@@ -1,6 +1,6 @@
 import { pageRoutes } from "./page-routes.mjs";
 
-const CACHE_NAME = "kai-app-shell-v92";
+const CACHE_NAME = "kai-app-shell-v93";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -24,7 +24,7 @@ const APP_SHELL = [
   "./pdf-ai-core.mjs",
   "./resume-builder.js?v=4",
   "./resume-builder-core.mjs?v=3",
-  "./pdf-preview-editor.js?v=23",
+  "./pdf-preview-editor.js?v=24",
   "./pdf-word-editor.js?v=1",
   "./text-converter.js?v=21",
   "./text-to-word.js?v=21",
