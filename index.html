@@ -20,7 +20,7 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=58" rel="stylesheet">
+    <link href="/styles.css?v=55" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
     <script src="/font-manager.js" type="module"></script>
@@ -31,7 +31,7 @@
     <script defer src="/pdf-tools.js?v=27"></script>
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
-    <script defer src="/pdf-word-editor.js?v=2"></script>
+    <script defer src="/pdf-preview-editor.js?v=22"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
     <script defer src="/speech-transcriber.js"></script>
@@ -747,82 +747,73 @@
                             Process PDFs <span aria-hidden="true">→</span></button>
                         <p aria-live="polite" class="status-message" id="pdf-to-pdf-status" role="status"></p>
                         <div hidden id="pdf-preview-editor">
-                            <p class="conversion-note">Reconstruct the PDF into an editable DOCX and edit it in
-                                ONLYOFFICE within this workspace. PDF.js renders the original and final PDF previews.
-                                Reconstruction can change complex layouts or substitute unavailable fonts; review the
-                                report and final preview before downloading. Your PDF is sent only to the configured
-                                private KAI document services after you choose to reconstruct it.</p>
-                            <section aria-labelledby="pdf-word-heading" id="pdf-preview-word-mode">
-                                <h4 id="pdf-word-heading">Editable document workspace</h4>
-                                <div class="pdf-word-settings">
-                                    <label class="pdf-output-name" for="pdf-word-paper-size">
-                                        <span>Paper size</span>
-                                        <select id="pdf-word-paper-size">
-                                            <option selected value="original">Keep reconstructed size</option>
-                                            <option value="a3">A3</option>
-                                            <option value="a4">A4</option>
-                                            <option value="a5">A5</option>
-                                            <option value="letter">Letter</option>
-                                            <option value="legal">Legal</option>
-                                        </select>
-                                    </label>
-                                    <label class="pdf-output-name" for="pdf-word-orientation">
-                                        <span>Orientation</span>
-                                        <select id="pdf-word-orientation">
-                                            <option selected value="portrait">Portrait</option>
-                                            <option value="landscape">Landscape</option>
-                                        </select>
-                                    </label>
-                                    <label class="pdf-output-name" for="pdf-word-target-size">
-                                        <span>Target PDF size</span>
-                                        <select id="pdf-word-target-size">
-                                            <option selected value="0">No target</option>
-                                            <option value="1048576">1 MB</option>
-                                            <option value="2097152">2 MB</option>
-                                            <option value="5242880">5 MB</option>
-                                            <option value="10485760">10 MB</option>
-                                        </select>
-                                    </label>
+                            <section aria-label="Structured PDF document editor" class="structured-pdf-workspace"
+                                     id="structured-pdf-workspace">
+                                <p class="conversion-note">Your PDF is reconstructed locally in this browser. Original artwork, embedded images, and exact font data may not transfer; review the warnings and final preview before downloading.</p>
+                                <div aria-label="Document view" class="pdf-editor-mode-switch">
+                                    <button aria-pressed="false" class="signature-button" data-document-mode="original" type="button">Original PDF</button>
+                                    <button aria-pressed="true" class="signature-button" data-document-mode="edit" type="button">Edit Document</button>
+                                    <button aria-pressed="false" class="signature-button" data-document-mode="preview" type="button">Final Preview</button>
                                 </div>
-                                <div class="pdf-word-actions">
-                                    <button class="create-button conversion-button" disabled id="pdf-word-start"
-                                            type="button">Reconstruct PDF for editing</button>
-                                    <button class="signature-button" disabled id="pdf-word-ocr" type="button">Run scanned-page OCR</button>
-                                    <button class="signature-button" disabled id="pdf-word-export-docx" type="button">Download DOCX</button>
-                                    <button class="create-button conversion-button" disabled id="pdf-word-export-pdf"
-                                            type="button">Export PDF and preview</button>
+                                <p aria-live="polite" class="status-message" id="structured-pdf-status" role="status"></p>
+                                <ul class="document-warning-list" id="structured-pdf-warnings"></ul>
+                                <div class="structured-pdf-toolbar" aria-label="Document formatting">
+                                    <button class="signature-button" id="structured-pdf-undo" type="button">Undo</button>
+                                    <button class="signature-button" id="structured-pdf-redo" type="button">Redo</button>
+                                    <button class="signature-button" data-document-command="bold" type="button"><strong>Bold</strong></button>
+                                    <button class="signature-button" data-document-command="italic" type="button"><em>Italic</em></button>
+                                    <button class="signature-button" data-document-command="underline" type="button"><u>Underline</u></button>
+                                    <button class="signature-button" data-document-command="bulletList" type="button">Bullets</button>
+                                    <button class="signature-button" data-document-command="orderedList" type="button">Numbered list</button>
+                                    <button class="signature-button" data-document-command="pageBreak" type="button">Page break</button>
+                                    <button class="signature-button" data-document-command="indent" type="button">Indent</button>
+                                    <button class="signature-button" data-document-command="table" type="button">Insert table</button>
+                                    <button class="signature-button" id="structured-pdf-add-image" type="button">Add image</button>
+                                    <input accept="image/png,image/jpeg" hidden id="structured-pdf-image-input" type="file">
+                                    <label class="pdf-output-name"><span>Font size</span><input id="structured-pdf-font-size" type="number" min="6" max="72" value="12"></label>
+                                    <label class="pdf-output-name"><span>Font family</span><select id="structured-pdf-font-family"><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option></select></label>
+                                    <label class="pdf-output-name"><span>Text color</span><input id="structured-pdf-color" type="color" value="#202033"></label>
+                                    <label class="pdf-output-name"><span>Alignment</span><select id="structured-pdf-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option></select></label>
+                                    <label class="pdf-output-name"><span>Find</span><input id="structured-pdf-find" type="search"></label>
+                                    <label class="pdf-output-name"><span>Replace</span><input id="structured-pdf-replace" type="search"></label>
+                                    <button class="signature-button" id="structured-pdf-replace-button" type="button">Replace all</button>
                                 </div>
-                                <p aria-live="polite" class="status-message" id="pdf-word-status" role="status"></p>
-                                <div class="pdf-word-report" hidden id="pdf-word-report"></div>
-                                <div class="pdf-word-workspace">
-                                    <section aria-labelledby="pdf-word-source-heading" class="pdf-word-source">
-                                        <h4 id="pdf-word-source-heading">Original PDF (PDF.js)</h4>
-                                        <label class="pdf-output-name" for="pdf-word-source-page">
-                                            <span>Page</span>
-                                            <select disabled id="pdf-word-source-page"></select>
-                                        </label>
-                                        <canvas aria-label="Original PDF page rendered with PDF.js"
-                                                class="pdf-reflow-page-canvas" id="pdf-word-source-canvas"></canvas>
-                                    </section>
-                                    <div aria-label="ONLYOFFICE document editor" class="pdf-word-editor" hidden
-                                         id="pdf-word-editor"></div>
+                                <div class="structured-pdf-layout-controls">
+                                    <label class="pdf-output-name"><span>Paper size</span><select id="structured-pdf-paper-size"><option value="original">Keep original</option><option value="A3">A3</option><option value="A4">A4</option><option value="A5">A5</option><option value="Letter">Letter</option><option value="Legal">Legal</option></select></label>
+                                    <label class="pdf-output-name"><span>Orientation</span><select id="structured-pdf-orientation"><option value="original">Original</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+                                    <label class="pdf-output-name"><span>Maximum PDF size</span><select id="structured-pdf-target-preset"><option value="0">No limit</option><option value="1048576">Up to 1 MB</option><option value="2097152">Up to 2 MB</option><option value="5242880">Up to 5 MB</option><option value="10485760">Up to 10 MB</option><option value="custom">Custom</option></select></label>
+                                    <label class="pdf-output-name" hidden id="structured-pdf-target-custom-control"><span>Custom size</span><input id="structured-pdf-target-size" min="1" step="1" type="number" value="1"></label>
+                                    <label class="pdf-output-name" hidden id="structured-pdf-target-unit-control"><span>Unit</span><select id="structured-pdf-target-unit"><option value="KB">KB</option><option selected value="MB">MB</option></select></label>
+                                    <button class="signature-button" id="structured-pdf-ocr" type="button">Run scanned-page OCR</button>
                                 </div>
-                                <a class="create-button conversion-button pdf-preview-download-link" hidden
-                                   id="pdf-word-docx-download">Download edited DOCX</a>
-                                <section aria-labelledby="pdf-word-final-preview-heading" class="pdf-word-final-preview"
-                                         hidden id="pdf-word-final-preview">
-                                    <h4 id="pdf-word-final-preview-heading">Final PDF preview</h4>
-                                    <label class="pdf-output-name" for="pdf-word-preview-page">
-                                        <span>Page</span>
-                                        <select id="pdf-word-preview-page"></select>
-                                    </label>
-                                    <canvas aria-label="PDF.js final document page" class="pdf-reflow-page-canvas"
-                                            id="pdf-word-preview-canvas"></canvas>
-                                    <a class="create-button conversion-button pdf-preview-download-link" hidden
-                                       id="pdf-word-download">Download final PDF</a>
-                                </section>
+                                <div class="structured-pdf-view" data-document-panel="original" hidden><div class="pdf-edit-pages" id="structured-pdf-original"></div></div>
+                                <div class="structured-pdf-view" data-document-panel="edit"><div class="kai-structured-editor-host" id="structured-pdf-editor"></div></div>
+                                <div class="structured-pdf-view" data-document-panel="preview" hidden><div class="pdf-edit-pages" id="structured-pdf-final-preview"></div></div>
+                                <div class="structured-pdf-export">
+                                    <label class="pdf-output-name"><span>Output filename</span><input id="structured-pdf-name" maxlength="100" type="text" value="edited-document"></label>
+                                    <button class="create-button conversion-button" id="structured-pdf-export-pdf" type="button">Export PDF and Preview →</button>
+                                    <a class="create-button conversion-button pdf-preview-download-link" hidden id="structured-pdf-download-pdf">Download edited PDF</a>
+                                    <button class="create-button conversion-button" id="structured-pdf-export-docx" type="button">Download DOCX →</button>
+                                    <a class="create-button conversion-button pdf-preview-download-link" hidden id="structured-pdf-download-docx">Download DOCX</a>
+                                </div>
+                                <p aria-live="polite" class="status-message" id="structured-pdf-file-info" role="status"></p>
                             </section>
-                            <div hidden id="pdf-preview-direct-mode">
+                            <div hidden id="legacy-pdf-editor">
+                            <p class="conversion-note">Click text directly on the page to select it, then edit the
+                                selected line below. Search all 1,961 Google Fonts or choose a system/uploaded font in
+                                Font Manager. The editor also supports form fields and added text. PDF text replacement
+                                uses a visual overlay; it does not remove the original text from the PDF.</p>
+                            <div aria-label="PDF editing mode" class="pdf-editor-mode-switch">
+                                <button aria-pressed="true" class="signature-button" id="pdf-editor-direct-mode"
+                                        type="button">Direct PDF edits</button>
+                                <button aria-pressed="false" class="signature-button" id="pdf-editor-reflow-mode"
+                                        type="button">Full-document text reflow</button>
+                            </div>
+                            <p class="conversion-note">Full-document text reflow creates a new text-focused PDF from
+                                extracted text. It supports paragraph expansion and automatic pagination, but does not
+                                preserve original images, tables, or complex page layout. Your uploaded PDF remains
+                                unchanged.</p>
+                            <div id="pdf-preview-direct-mode">
                             <p class="conversion-note">The original embedded font is reused when available and contains
                                 the replacement characters. Missing fonts or subset glyphs require an explicit font
                                 choice; longer replacements are rejected rather than silently shrunk. Text colour is not
@@ -948,6 +939,7 @@
                                 <a class="create-button conversion-button pdf-preview-download-link" hidden
                                    id="pdf-reflow-download">Download reflowed PDF</a>
                             </section>
+                            </div>
                         </div>
                     </section>
                     <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="extended" hidden>

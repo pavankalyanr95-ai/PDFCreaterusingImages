@@ -1,17 +1,12 @@
 # 19 — Documentation changelog
 
-## 2026-12-16 — Remove public repository links
+## 2026-12-15 — Add browser-first structured PDF editing
 
-- Remove the public project-tracker link and repository support instructions from the public policy page.
-- Keep GitHub portfolio fields, repository configuration, GitHub Actions and Cloudflare deployment unchanged.
-- Explicitly disable source maps in the production React shell build.
-
-## 2026-12-16 — Route Edit PDF through the structured editor
-
-- Replace the active PDF Edit route's fixed-width visual overlays and text-only reflow fallback with the private PDF reconstruction and ONLYOFFICE DOCX workflow.
-- Restore the opt-in FastAPI/PyMuPDF/pdf2docx and ONLYOFFICE Docker services and wire the same-origin Express document API.
-- Keep PDF.js as source/final PDF renderer; show service unavailability as a blocking message instead of falling back to the legacy editor.
-- Add browser coverage for active route selection and no-fallback behavior. Docker-backed reconstruction, paragraph reflow, fidelity and downloaded artifacts remain unverified because Docker/PyMuPDF are unavailable locally; Cloudflare deployment is not verified.
+- Replace the Edit PDF workspace's default path with local PDF.js reconstruction and a Tiptap document editor; keep the fixed-line overlay UI hidden and do not fall back to it when reconstruction fails.
+- Add paragraph wrapping, PDF pagination, editable formatting, local images/tables, PDF/DOCX export, PDF.js final preview, scanned-page OCR integration, paper/orientation controls and an optional target-size goal.
+- Bundle the editor entry in Vite/Cloudflare builds and include the document model/editor in the offline app shell.
+- Add synthetic browser regressions for long text, dates, numeric edits, reflow, pagination, preserved text and downloaded artifacts; document reconstruction fidelity limits.
+- Restore the optional self-hosted document API routes and isolated Compose profiles for native document processing and PaddleOCR; browser-only editing remains independent of those services.
 
 ## 2026-12-15 — Add full-document text reflow to PDF Edit
 

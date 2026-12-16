@@ -43,7 +43,7 @@ const server = createServer((request, response) => {
     return;
   }
 
-  const filePath = ["react-shell.js", "pdf-runtime.js"].includes(relativePath)
+  const filePath = ["react-shell.js", "pdf-runtime.js", "document-editor.js"].includes(relativePath)
     ? resolve(root, "dist", relativePath)
     : relativePath.startsWith("pdf-runtime/")
       ? resolve(root, "dist", relativePath)

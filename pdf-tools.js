@@ -67,7 +67,7 @@ const pdfToolFeatures = {
   rotate: { title: "Rotate pages", description: "Turn selected pages clockwise by 90°, 180° or 270°." },
   remove: { title: "Remove pages", description: "Remove selected pages and save the remaining pages as a new PDF." },
   extract: { title: "Extract pages", description: "Copy selected pages into a separate PDF." },
-  edit: { title: "Edit PDF", description: "Add text, fill form fields, or replace a selected line. Text edits use visual overlays, not secure redaction." },
+  edit: { title: "Edit PDF", description: "Reconstruct PDF text into a browser-based document editor with paragraph reflow, pagination and local exports." },
   compress: { title: "Compress PDF", description: "Reduce PDF file size using best-effort image compression." },
   resize: { title: "Resize pages", description: "Resize PDF pages to a common paper size." },
   watermark: { title: "Add watermark", description: "Add a text watermark across the pages in your PDF." },
@@ -211,13 +211,12 @@ function updatePdfToPdfMode() {
   pdfToPdfQualityControl.hidden = operation !== "flatten";
   pdfToPdfDescription.textContent = pdfToolFeatures[operation]?.description ?? "";
   if (editing) {
-    window.dispatchEvent(new CustomEvent("kai:pdf-source-loaded", { detail: { file } }));
+    loadPdfForPreviewEditing(file);
     if (pdfToPdfFiles.length > 1) {
-      document.querySelector("#pdf-word-status").textContent = "Choose one PDF to edit.";
-      document.querySelector("#pdf-word-status").classList.add("is-warning");
+      setPdfPreviewStatus("Choose one PDF to edit in preview.", "warning");
     }
-  } else {
-    window.dispatchEvent(new CustomEvent("kai:pdf-source-loaded", { detail: { file: undefined } }));
+  } else if (file !== pdfPreviewSession?.file) {
+    loadPdfForPreviewEditing();
   }
 }
 pdfToPdfButton.addEventListener("click", convertPdfToPdf);
