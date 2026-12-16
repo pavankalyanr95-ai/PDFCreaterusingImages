@@ -36,6 +36,7 @@ const pdfReflowStatus = document.querySelector("#pdf-reflow-status");
 const pdfReflowPreview = document.querySelector("#pdf-reflow-preview");
 const pdfReflowExport = document.querySelector("#pdf-reflow-export");
 const pdfReflowDownload = document.querySelector("#pdf-reflow-download");
+const pdfPreviewReflowContinue = document.querySelector("#pdf-preview-reflow-continue");
 
 const pdfPreviewLineHeight = 1.25;
 let pdfPreviewFontSequence = 0;
@@ -59,6 +60,7 @@ pdfPreviewEditPage.addEventListener("change", () => {
   }
 });
 pdfPreviewEditExport.addEventListener("click", exportEditedPdfPreview);
+pdfPreviewReflowContinue.addEventListener("click", continuePdfReplacementInReflow);
 pdfEditorDirectModeButton.addEventListener("click", () => selectPdfEditorMode("direct"));
 pdfEditorReflowModeButton.addEventListener("click", () => void selectPdfEditorMode("reflow"));
 pdfEditorWordModeButton.addEventListener("click", () => void selectPdfEditorMode("word"));
@@ -133,7 +135,7 @@ async function selectPdfEditorMode(mode) {
   }
 }
 
-async function reflowPdfReplacement() {
+async function continuePdfReplacementInReflow() {
   const session = pdfPreviewSession;
   const selected = session?.selectedText;
   const replacementText = pdfPreviewEditReplacement.value.trim();
@@ -166,6 +168,7 @@ async function reflowPdfReplacement() {
   }
   pdfReflowDocumentText.focus();
   pdfReflowDocumentText.setSelectionRange(firstIndex, firstIndex + replacementText.length);
+  pdfPreviewReflowContinue.hidden = true;
 }
 
 function extractPdfPageReflowText(content) {
@@ -237,6 +240,7 @@ async function loadPdfForPreviewEditing(file) {
   previous?.loadingTask?.destroy().catch(() => {});
   pdfPreviewEditPages.replaceChildren();
   pdfReflowDocumentText.value = "";
+  pdfPreviewReflowContinue.hidden = true;
   pdfReflowPreview.replaceChildren();
   pdfReflowDownload.hidden = true;
   pdfPreviewDirectMode.hidden = false;
@@ -555,6 +559,7 @@ function selectPdfPreviewText(item, { focusReplacement = true } = {}) {
   pdfPreviewEditPages.querySelectorAll(".pdf-edit-text-target.is-selected")
     .forEach((target) => target.classList.remove("is-selected"));
   session.selectedText = item;
+  pdfPreviewReflowContinue.hidden = true;
   KaiFontManager.setSourceFont(
     pdfPreviewFontManager, item.sourceFontName, item.catalogFontFamily, item.fontWeight, item.fontStyle
   );
@@ -677,9 +682,14 @@ async function applyPdfPreviewReplacement() {
     });
   }
   if (!pdfPreviewReplacementFits(replacement)) {
-    await reflowPdfReplacement();
+    pdfPreviewReflowContinue.hidden = false;
+    setPdfPreviewStatus(
+      "This text does not fit the selected line. Direct PDF edits cannot reflow surrounding content; continue in full-document mode to apply the longer edit.",
+      "warning"
+    );
     return;
   }
+  pdfPreviewReflowContinue.hidden = true;
   if (existing < 0) session.replacements.push(replacement);
   else session.replacements[existing] = replacement;
   recordPdfPreviewHistory(session);
