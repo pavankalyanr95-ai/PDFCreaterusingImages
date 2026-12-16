@@ -8,13 +8,13 @@ The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). The
 
 This repository's technical documentation is under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) defines maintenance expectations for future coding agents.
 
-The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. The optional ONLYOFFICE/PyMuPDF/pdf2docx integration is now wired in source and Docker Compose but has not been run: Docker is unavailable in this environment, and legal review of AGPL-3.0 obligations remains required. See the [ONLYOFFICE evaluation and integration status](docs/21_ONLYOFFICE_DOCUMENT_EDITING_EVALUATION.md). No Cloudflare Tunnel was started or enabled.
+The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. In the latest local setup check, Node.js 22.24 and `cloudflared` 2026.12.0 were available; Docker and PostgreSQL client tools were not installed.
 
 ## Features
 
 - **Image and PDF tools:** create PDFs, image-preserving Word files, or editable English-OCR Word files from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; OCR approximates text indentation and spacing and requires review. Merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
 - **Quality-first target size:** opt in to size requirements for generated downloads. Current shared optimization supports lossless DOCX ZIP recompression with byte-verified package entries; unsupported formats are retained unchanged and report when the target cannot be met. PDF and other formats are not universally optimized, expansion is unsupported, and DOCX visual layout is not independently rendered and compared.
-- **Word and text tools:** edit DOCX previews with embedded-font support, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, select and replace PDF text while preserving page positions and reusing embedded PDF fonts when available, extract PDF text, and create PDF/Word files from text. Self-hosted Docker deployments can optionally enable an ONLYOFFICE DOCX editor for PDF reconstruction, DOCX/PDF export, OCR, font/layout reporting and PDF.js final preview.
+- **Word and text tools:** edit DOCX previews with embedded-font support, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, extract PDF text, and create PDF/Word files from text. The Edit PDF workspace can reconstruct a PDF to DOCX for editing in self-hosted ONLYOFFICE; reconstruction fidelity is heuristic and requires review.
 - **Font manager:** search a catalog of 1,961 Google font families plus system fonts, filter by style/language, see the source font when selecting PDF text, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
 - **Resume builder:** create and switch among ten resume layouts without clearing entered data; import PDF, DOCX, TXT, JPG, PNG or WebP locally, review heuristic field mapping, customize accent/photo appearance, save drafts in this browser, and export PDF/Word. Scanned-PDF OCR, database-backed drafts, exact Word template parity and advanced crop/pagination tools are not included. The optional AI assistant excludes dedicated contact fields from requests.
@@ -54,11 +54,11 @@ npm ci
 npm run preview
 ```
 
-Open `http://127.0.0.1:8001`. The preview serves the page routes and browser assets. Account operations require the self-hosted API. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. The PDF editor's PDF.js, PDF-lib, fontkit, worker and font resources are served locally; other browser conversion libraries and OCR data are downloaded from their configured CDNs on first use. Camera and microphone access require browser permission and HTTPS or localhost.
+Open `http://127.0.0.1:8001`. The preview serves the page routes and browser assets. Account operations and reconstructed PDF editing require the self-hosted API and document services; the static preview alone reports those services unavailable and does not fall back to the fixed-width editor. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. The PDF.js runtime and worker resources are served locally; other browser conversion libraries and OCR data are downloaded from their configured CDNs on first use. Camera and microphone access require browser permission and HTTPS or localhost.
 
 ## Build for Cloudflare Workers
 
-Run `npm run deploy:cloudflare` to deploy the configured Workers Static Assets Worker. Wrangler first runs `npm run build` automatically using the `build.command` in `wrangler.jsonc`, which type-checks the React source and creates the `dist/` assets directory, including the React navigation bundle. The config targets the existing `kaistudio` Worker, routes `/api/ai/*` through `cloudflare-worker.mjs`, binds `dist/` as `ASSETS`, and enables the Workers AI binding as `AI`. The existing Cloudflare Workers Builds deploy command `npx wrangler deploy` can remain unchanged; Wrangler now builds `dist/` before deployment. Keep the existing custom domain attached to the `kaistudio` Worker. A static-only asset deployment without the Worker entrypoint returns 404 for AI routes. Accounts and server conversions still require a separately hosted API and worker.
+Run `npm run deploy:cloudflare` to deploy the configured Workers Static Assets Worker. Wrangler first runs `npm run build` automatically using the `build.command` in `wrangler.jsonc`, which type-checks the React source and creates the `dist/` assets directory, including the React navigation bundle. The config targets the existing `kaistudio` Worker, routes `/api/ai/*` through `cloudflare-worker.mjs`, binds `dist/` as `ASSETS`, and enables the Workers AI binding as `AI`. The existing Cloudflare Workers Builds deploy command `npx wrangler deploy` can remain unchanged; Wrangler now builds `dist/` before deployment. Keep the existing custom domain attached to the `kaistudio` Worker. A static-only asset deployment without the Worker entrypoint returns 404 for AI routes. Accounts, PDF reconstruction, ONLYOFFICE editing and server conversions still require a separately hosted API and document services; the current static Worker does not proxy `/api/document-edit/*`.
 
 The homepage and tool guide carry the Google publisher meta tag. An inert HTML template holds the AdSense snippet pending site approval and consent setup. Verification uses the meta tag or seller file. The browser tools and exports have no active ad units. See the [Workers deployment and AdSense instructions](docs/18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
 
@@ -96,28 +96,6 @@ Compose stores PostgreSQL data and backup archives in persistent Docker volumes 
 
    Other settings in `.env.example` control storage quota, temporary-file retention, job timeout, and backup cadence/retention. Optional Apple credentials and the Cloudflare token are supplied through their corresponding secret files.
 
-### Optional Word-like PDF editing services
-
-The browser-only tools remain the default. ONLYOFFICE Community Document Server and the private FastAPI processor are opt-in and require a Docker host with sufficient memory and storage. Community Edition is AGPL-3.0; obtain legal approval for the planned network service before deploying it publicly. The services were not runtime-tested in this environment because Docker is unavailable.
-
-1. Set `ONLYOFFICE_PUBLIC_URL` in `compose.env` to a separate editor origin (for example `http://docs.localhost:8080` for local use or `https://docs.example.com` behind an already configured proxy). Update the `server_name docs.example.com;` entry in `ops/nginx.conf` to the same hostname. The main `APP_ORIGIN` stays the KAI app's origin.
-2. The secret initializer creates private `docproc_token` and `onlyoffice_jwt_secret` files. Keep them outside the repository. Start the optional services with:
-
-   ```sh
-   docker compose --env-file "$HOME/.config/kai-studio/compose.env" \
-     --profile document-editing up -d --build
-   ```
-
-   Document Server and FastAPI have no published host ports. Nginx routes the editor hostname to ONLYOFFICE with WebSocket support; the Express API authenticates user sessions and mediates all processor, save-callback and export traffic. Only an explicit user action uploads a PDF to these self-hosted services. Do not start the existing `tunnel` profile unless separately approved and configured.
-3. Optional scanned-PDF OCR uses a separate image profile. Its PaddleOCR models are fetched while building the image; the running OCR service has no external network. Build/enable it with both profiles and set `DOC_PROCESSOR_URL=http://docproc-ocr:8002` in `compose.env` before recreating the API:
-
-   ```sh
-   docker compose --env-file "$HOME/.config/kai-studio/compose.env" \
-     --profile document-editing --profile document-ocr up -d --build
-   ```
-
-   OCR creates editable text paragraphs and retains the original PDF only as a separate PDF.js reference; it does not recreate scanned page backgrounds in the DOCX. Review the OCR and font/reconstruction warnings before editing. See the evaluation document for the full endpoint, licensing, privacy and fidelity details.
-
 Check service health and logs:
 
 ```sh
@@ -148,6 +126,27 @@ ops/local.sh worker
 
 The API listens on `http://localhost:8090` by default. `ops/local.sh` also provides `start-db`, `stop-db`, `migrate`, `psql`, `admin`, `import-sqlite`, `backup`, `backup-loop`, and `restore` commands. Inspect the script before using database-management commands; it never imports legacy accounts or restores a backup over the active database automatically.
 
+### Optional Word-like PDF editing services
+
+The Edit PDF route uses ONLYOFFICE Docs and the private FastAPI processor when configured. Community Document Server is AGPL-3.0; obtain legal review before operating a public service. The services are opt-in and have not been runtime-tested in this environment. No tunnel is created or started by this setup.
+
+1. Set `ONLYOFFICE_PUBLIC_URL` in the private `compose.env` to the editor hostname and update `server_name docs.example.com` in `ops/nginx.conf` to match. Configure the hostname at your already approved ingress. Keep the API and processor internal; do not publish their ports.
+2. The secret initializer creates private `docproc_token` and `onlyoffice_jwt_secret` files outside the repository. Start the optional services with:
+
+   ```sh
+   docker compose --env-file "$HOME/.config/kai-studio/compose.env" \
+     --profile document-editing up -d --build
+   ```
+
+3. Optional scanned-PDF OCR uses a separate image profile. Set `DOC_PROCESSOR_URL=http://docproc-ocr:8002` in `compose.env` and start both profiles:
+
+   ```sh
+   docker compose --env-file "$HOME/.config/kai-studio/compose.env" \
+     --profile document-editing --profile document-ocr up -d --build
+   ```
+
+OCR creates editable text paragraphs but does not restore scanned page backgrounds or original fonts. Review the reconstruction and font report before editing, and compare the final PDF against the original. See the [ONLYOFFICE evaluation](docs/21_ONLYOFFICE_DOCUMENT_EDITING_EVALUATION.md) for licensing, API and fidelity gates.
+
 ## Environment and secret settings
 
 Compose reads the non-secret values from the file passed with `--env-file`; the Node API reads environment variables and `*_FILE` secret-file references. Important settings:
@@ -168,18 +167,17 @@ Compose reads the non-secret values from the file passed with `--env-file`; the 
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_FILE` | Optional Sign in with Apple OIDC configuration. |
 | `MAX_STORAGE_MB` | Per-user stored-file quota; defaults to 256 MiB. |
 | `AI_CPUS` | CPU limit for the self-hosted AI container; defaults to 4. Set it within the CPU capacity available to Docker. |
+| `DOC_PROCESSOR_URL` | Private FastAPI processor URL; defaults to `http://docproc:8002`, or set to `http://docproc-ocr:8002` for the OCR profile. |
+| `ONLYOFFICE_PUBLIC_URL` | Browser-visible ONLYOFFICE origin routed through the configured Nginx hostname; empty disables editor availability. |
+| `ONLYOFFICE_INTERNAL_URL` | Private Document Server URL; Compose defaults to `http://document-server`. |
+| `DOCUMENT_EDIT_INTERNAL_API_URL` | Private API origin reachable from Document Server; Compose defaults to `http://api:8000`. |
+| `DOC_PROCESSOR_TOKEN_FILE` / `ONLYOFFICE_JWT_SECRET_FILE` | Private service authentication secrets created by `ops/init-secrets.mjs`; do not commit or expose them. |
 | `WORKER_TEMP_DIR` | Worker scratch root; defaults to an OS temporary directory, or the configured Compose `/tmp` location. |
 | `TEMP_TTL_HOURS` | Minimum retention before stale worker scratch directories are deleted. |
 | `JOB_TIMEOUT_SECONDS` | Maximum time for one server conversion. |
 | `BACKUP_INTERVAL_SECONDS` / `BACKUP_RETENTION_DAYS` | Scheduled backup cadence and local archive retention. |
 | `NODE_ENV` | Set to `production` for a public HTTPS deployment; secure session cookies are enabled in production. |
 | `TRUST_PROXY` | Trust one configured reverse proxy only. Compose sets this for the internal Nginx hop. |
-| `DOC_PROCESSOR_URL` | Private FastAPI processor URL; defaults to `http://docproc:8002`. For the OCR profile, set to `http://docproc-ocr:8002`. |
-| `DOC_PROCESSOR_TOKEN_FILE` | Private internal API token file; Compose reads `docproc_token`. |
-| `ONLYOFFICE_JWT_SECRET_FILE` | ONLYOFFICE signing secret file; Compose reads `onlyoffice_jwt_secret`. |
-| `ONLYOFFICE_PUBLIC_URL` | Browser-visible ONLYOFFICE origin routed through Nginx, such as `https://docs.example.com`; empty disables the integrated editor. |
-| `ONLYOFFICE_INTERNAL_URL` | Private Document Server URL; Compose defaults to `http://document-server`. |
-| `DOCUMENT_EDIT_INTERNAL_API_URL` | Private API origin reachable from Document Server; Compose defaults to `http://api:8000`. |
 
 `ops/init-secrets.mjs` generates required passwords and the OTP HMAC key. Optional secret files are created empty and must be filled using a secure local method. Do not commit `.env`, secret files, OAuth keys, database dumps, or tunnel tokens.
 
@@ -200,7 +198,7 @@ KAI validates OIDC issuer, audience, signature, nonce, state, and Google PKCE. I
 
 ## Cloudflare
 
-For the temporary browser-only Quick Tunnel, use the tested commands in [`docs/08_CLOUDFLARE_SETUP.md`](docs/08_CLOUDFLARE_SETUP.md). It uses the allowlisted preview server on loopback and does not expose the account API. The optional named-tunnel Compose profile is a separate production deployment requiring Docker, a private tunnel token, and a configured hostname; it is not part of the temporary setup.
+For the temporary browser-only Quick Tunnel, use the tested commands in [`docs/08_CLOUDFLARE_SETUP.md`](docs/08_CLOUDFLARE_SETUP.md). It uses the allowlisted preview server on loopback and does not expose the account API. The optional named-tunnel Compose profile is a separate deployment requiring Docker, a private tunnel token, and a configured hostname; it is not part of the temporary setup. The current static Cloudflare Worker does not proxy the document-edit API, so ONLYOFFICE editing is unavailable there until a separately reviewed same-origin backend route is configured.
 
 ## PostgreSQL, migrations, backup, and restoration
 
@@ -243,7 +241,7 @@ npm ci
 npm test
 ```
 
-Unit tests run without PostgreSQL. To run the PDF editor browser scenarios, install Playwright's Chromium once with `npx playwright install chromium` (macOS uses installed Google Chrome), then run `npm run test:e2e`. The browser tests create disposable PDFs, build and start the local static preview server, and exercise text selection/replacement, page changes, form fields, added text, font switching, blank pages, and export. A PDF editor test blocks jsDelivr to verify that the local PDF engine works without CDN access. To enable PostgreSQL integration tests, create a disposable test database and set `TEST_DATABASE_URL` to it before running `npm test`. Tests create and remove a uniquely named schema inside that database; do not point this variable at a production database. OCR integration tests additionally require Python 3 with Pillow, Poppler, and Tesseract with English language data.
+Unit tests run without PostgreSQL. To run the PDF editor route tests, install Playwright's Chromium once with `npx playwright install chromium` (macOS uses installed Google Chrome), then run `npm run test:e2e`. Browser tests create a disposable PDF and verify the ONLYOFFICE route and explicit no-fallback behavior when private services are unavailable; they do not prove actual editor reflow or export. Docker-backed scenarios are still required for that. To enable PostgreSQL integration tests, create a disposable test database and set `TEST_DATABASE_URL` to it before running `npm test`. Tests create and remove a uniquely named schema inside that database; do not point this variable at a production database. OCR integration tests additionally require Python 3 with Pillow, Poppler, and Tesseract with English language data.
 
 The GitHub Actions workflow runs unit and Playwright browser tests, starts the Compose services, checks health, and exercises backup/restore into a separate recovery database. It does not contain production OAuth, SMTP, or tunnel credentials. To run migrations manually against a configured local PostgreSQL instance, use `npm run migrate`; the API refuses to start until migrations are applied.
 

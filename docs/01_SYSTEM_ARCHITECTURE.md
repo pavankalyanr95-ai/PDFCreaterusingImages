@@ -39,7 +39,9 @@ flowchart TD
   Index --> Fonts[font-manager.js + font-manager-core.mjs]
   Fonts -->|locally cached fonts| IDB[(Browser IndexedDB)]
   Fonts -->|family/subset requests; no document text| GoogleFonts[Google Fonts]
-  App --> Pdf[pdf-tools.js and pdf-preview-editor.js]
+  App --> Pdf[pdf-tools.js and pdf-word-editor.js]
+  Pdf -->|reconstruct and edit DOCX| DocEdit[Express / FastAPI / ONLYOFFICE]
+  Pdf -->|source and final PDF preview| PDFjs[PDF.js]
   App --> Word[text-converter.js and text-to-word.js]
   Index --> Resume[resume-builder.js + resume-builder-core.mjs]
   Index -->|PDF text only after explicit consent| API

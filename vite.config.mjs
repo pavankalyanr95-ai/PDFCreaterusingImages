@@ -14,6 +14,7 @@ export default defineConfig({
     },
     outDir: "dist",
     emptyOutDir: false,
-    minify: true
+    minify: true,
+    sourcemap: false
   }
 });

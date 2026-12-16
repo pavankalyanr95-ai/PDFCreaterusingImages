@@ -1,33 +1,23 @@
 # 19 — Documentation changelog
 
-## 2026-12-16 — Route oversized PDF edits into reflow automatically
+## 2026-12-16 — Remove public repository links
 
-- Replace the fixed-line rejection step with automatic transition to full-document reflow when a replacement exceeds its original text bounds.
-- Remove the manual continuation control; uniquely matched source text is transferred and selected for editing, while ambiguous matches remain available for user selection.
-- Refresh the PDF editor asset URL and offline shell cache; cover automatic reflow and exported content in browser tests.
+- Remove the public project-tracker link and repository support instructions from the public policy page.
+- Keep GitHub portfolio fields, repository configuration, GitHub Actions and Cloudflare deployment unchanged.
+- Explicitly disable source maps in production browser bundles.
+
+## 2026-12-16 — Route Edit PDF through the structured editor
+
+- Replace the active PDF Edit route's fixed-width visual overlays and text-only reflow fallback with the private PDF reconstruction and ONLYOFFICE DOCX workflow.
+- Restore the opt-in FastAPI/PyMuPDF/pdf2docx and ONLYOFFICE Docker services and wire the same-origin Express document API.
+- Keep PDF.js as source/final PDF renderer; show service unavailability as a blocking message instead of falling back to the legacy editor.
+- Add browser coverage for active route selection and no-fallback behavior. Docker-backed reconstruction, paragraph reflow, fidelity and downloaded artifacts remain unverified because Docker/PyMuPDF are unavailable locally; Cloudflare deployment is not verified.
+
+## 2026-12-16 — Route oversized PDF edits into reflow automatically (superseded)
+
+- Earlier PDF editor behavior transferred uniquely matched long replacements into a text-focused reflow document and added focused browser coverage.
+- The Edit PDF route now uses the structured document reconstruction workflow described above; the legacy fixed-width editor is not loaded.
 - Fix direct execution of `tests/docproc.test.py` by adding the repository root to Python's import path.
-
-## 2026-12-15 — Wire opt-in ONLYOFFICE PDF editing
-
-- Add private FastAPI/PyMuPDF/pdf2docx/pikepdf processing, Express session/JWT/callback/export routes, and opt-in `document-editing` Docker Compose services.
-- Add ONLYOFFICE Community behind a dedicated Nginx hostname with WebSocket forwarding, file-secret JWT setup and no published Document Server/processor ports; the Cloudflare Tunnel remains untouched.
-- Embed the editor path in Edit PDF with source/final PDF.js previews, page layout selection, DOCX/PDF downloads, target-size measurement, font/reconstruction warnings and optional PaddleOCR profile.
-- Document that OCR reconstruction is text-only, PDF reconstruction is heuristic, AGPL-3.0 review is required, and live Docker/ONLYOFFICE behavior is unverified because Docker is unavailable.
-
-## 2026-12-15 — Evaluate ONLYOFFICE document editing
-
-- Compare ONLYOFFICE, Tiptap, Collabora Online, Apryse and Nutrient for the current browser/Express/Compose architecture, licensing, fidelity limits and deployment costs.
-- Add a generated synthetic PDF-to-DOCX reconstruction PoC and document its measured text, layout and font limitations; no Document Server integration is deployed.
-
-## 2026-12-15 — Centralize browser document downloads
-
-- Route Image to Document, PDF utility, advanced PDF and PDF editor automatic downloads through one browser helper with empty-artifact checks, safe filenames and temporary object URL cleanup.
-- Keep the PDF editor's manual download link as a fallback and add focused helper and wiring tests.
-
-## 2026-12-15 — Route long PDF replacements into reflow editing
-
-- Replace the dead-end width warning with an explicit continuation action into full-document mode; apply the longer replacement automatically only when the extracted text contains one exact match.
-- Verify the manual download link yields the generated, edited PDF and refresh the editor/offline cache versions.
 
 ## 2026-12-15 — Add full-document text reflow to PDF Edit
 

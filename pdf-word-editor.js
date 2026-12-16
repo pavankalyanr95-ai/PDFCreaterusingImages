@@ -165,7 +165,12 @@ async function replacePdfWordSource(file) {
     ? `${cleanupError.message} ${file.name} is selected; the abandoned session will expire automatically.`
     : `${file.name} selected. Check service availability to continue.`,
   cleanupError ? "warning" : undefined);
-  await loadPdfWordAvailability();
+  try {
+    await renderPdfWordSource();
+    await loadPdfWordAvailability();
+  } catch (error) {
+    setPdfWordStatus(`Could not render the original PDF preview. ${error.message}`, "warning");
+  }
 }
 
 async function renderPdfWordSource() {
@@ -365,14 +370,14 @@ async function exportPdfWord(format) {
       ? `${safePdfOutputName(pdfWordState.file?.name, "edited-document")}-edited.pdf`
       : `${safePdfOutputName(pdfWordState.file?.name, "edited-document")}-edited.docx`;
     if (format === "docx") {
-        setPdfWordDownload(pdfWordDocxDownload, blob, filename, "docxUrl");
-      window.downloadDocumentBlob(blob, filename);
+      setPdfWordDownload(pdfWordDocxDownload, blob, filename, "docxUrl");
+      pdfWordDocxDownload.click();
       setPdfWordStatus(`DOCX download is ready (${formatPdfToolBytes(blob.size)}).`, "success");
       return;
     }
     setPdfWordDownload(pdfWordPdfDownload, blob, filename, "pdfUrl");
     await renderPdfWordFinalPreview(blob);
-    window.downloadDocumentBlob(blob, filename);
+    pdfWordPdfDownload.click();
     const targetMet = response.headers.get("x-kai-target-met");
     setPdfWordStatus(
       `Final PDF preview ready: ${pdfWordState.finalDocument.numPages} pages, ${formatPdfToolBytes(blob.size)}. Lossless-only optimization; target size ${targetMet === "true" ? "met" : targetMet === "false" ? "not met without quality loss" : "not requested"}.`,
