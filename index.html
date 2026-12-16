@@ -20,20 +20,18 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=57" rel="stylesheet">
+    <link href="/styles.css?v=58" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
     <script src="/font-manager.js" type="module"></script>
     <script defer src="/signature-config.js"></script>
-    <script defer src="/document-download.js?v=1"></script>
     <script defer src="/app.js?v=38"></script>
     <script defer src="/document-size-controls.js?v=1"></script>
     <script defer src="/signature-account.js"></script>
     <script defer src="/pdf-tools.js?v=27"></script>
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
-    <script defer src="/pdf-preview-editor.js?v=23"></script>
-    <script defer src="/pdf-word-editor.js?v=1"></script>
+    <script defer src="/pdf-word-editor.js?v=2"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
     <script defer src="/speech-transcriber.js"></script>
@@ -749,159 +747,13 @@
                             Process PDFs <span aria-hidden="true">→</span></button>
                         <p aria-live="polite" class="status-message" id="pdf-to-pdf-status" role="status"></p>
                         <div hidden id="pdf-preview-editor">
-                            <p class="conversion-note">Click text directly on the page to select it, then edit the
-                                selected line below. Search all 1,961 Google Fonts or choose a system/uploaded font in
-                                Font Manager. The editor also supports form fields and added text. PDF text replacement
-                                uses a visual overlay; it does not remove the original text from the PDF.</p>
-                            <div aria-label="PDF editing mode" class="pdf-editor-mode-switch">
-                                <button aria-pressed="true" class="signature-button" id="pdf-editor-direct-mode"
-                                        type="button">Direct PDF edits</button>
-                                <button aria-pressed="false" class="signature-button" id="pdf-editor-reflow-mode"
-                                        type="button">Full-document text reflow</button>
-                                <button aria-pressed="false" class="signature-button" id="pdf-editor-word-mode"
-                                        type="button">Word-like editing (self-hosted)</button>
-                            </div>
-                            <p class="conversion-note">Full-document text reflow creates a new text-focused PDF from
-                                extracted text. It supports paragraph expansion and automatic pagination, but does not
-                                preserve original images, tables, or complex page layout. Your uploaded PDF remains
-                                unchanged.</p>
-                            <div id="pdf-preview-direct-mode">
-                            <p class="conversion-note">The original embedded font is reused when available and contains
-                                the replacement characters. Missing fonts or subset glyphs require an explicit font
-                                choice; longer replacements are rejected rather than silently shrunk. Text colour is not
-                                exposed by the current PDF text extractor. Scanned pages have no selectable text, and
-                                individual rotated text can be selected but cannot be safely replaced by this overlay
-                                exporter.</p>
-                            <small id="pdf-preview-edit-info"></small>
-                            <div class="pdf-edit-toolbar">
-                                <label class="pdf-output-name" for="pdf-preview-edit-page">
-                                    <span>Page</span>
-                                    <select disabled id="pdf-preview-edit-page">
-                                        <option value="">Choose PDF first</option>
-                                    </select>
-                                </label>
-                                <label class="pdf-output-name" for="pdf-preview-edit-size">
-                                    <span>Font size</span>
-                                    <input id="pdf-preview-edit-size" max="72" min="4" step="0.5" type="number"
-                                           value="12">
-                                </label>
-                                <label class="pdf-output-name" for="pdf-preview-edit-align">
-                                    <span>Alignment</span>
-                                    <select id="pdf-preview-edit-align">
-                                        <option value="left">Left</option>
-                                        <option value="center">Center</option>
-                                        <option value="right">Right</option>
-                                        <option value="justify">Justify</option>
-                                    </select>
-                                </label>
-                                <label class="pdf-output-name" for="pdf-preview-edit-color">
-                                    <span>Replacement text color</span>
-                                    <input id="pdf-preview-edit-color" type="color" value="#202033">
-                                </label>
-                                <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
-                                <label class="pdf-output-name pdf-edit-text-setting" for="pdf-preview-edit-text">
-                                    <span>Text to add</span>
-                                    <textarea id="pdf-preview-edit-text" maxlength="500" rows="2"></textarea>
-                                </label>
-                                <button class="signature-button" disabled id="pdf-preview-edit-add" type="button">Add
-                                    text to preview
-                                </button>
-                            </div>
-                            <div class="pdf-edit-replace-toolbar">
-                                <label class="pdf-output-name" for="pdf-preview-edit-original">
-                                    <span>Selected Text</span>
-                                    <input id="pdf-preview-edit-original" placeholder="Click text on the page preview" readonly
-                                           type="text">
-                                </label>
-                                <label class="pdf-output-name" for="pdf-preview-edit-replacement">
-                                    <span>Replace With</span>
-                                    <input autocomplete="off" disabled id="pdf-preview-edit-replacement"
-                                           maxlength="300" type="text">
-                                </label>
-                                <button class="signature-button" disabled id="pdf-preview-edit-replace" type="button">
-                                    Replace selected text
-                                </button>
-                                <button class="signature-delete" disabled id="pdf-preview-edit-clear" type="button">
-                                    Clear selection
-                                </button>
-                            </div>
-                            <button class="signature-button pdf-preview-reflow-continue" hidden
-                                    id="pdf-preview-reflow-continue" type="button">
-                                Continue this longer edit in full-document mode
-                            </button>
-                            <fieldset class="pdf-edit-original-formatting">
-                                <legend>Original formatting</legend>
-                                <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve
-                                    Original Formatting</label>
-                                <dl>
-                                    <div>
-                                        <dt>Font family</dt>
-                                        <dd id="pdf-preview-original-font-family">Select text to inspect</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font resource</dt>
-                                        <dd id="pdf-preview-original-font-resource">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font size</dt>
-                                        <dd id="pdf-preview-original-font-size">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font style</dt>
-                                        <dd id="pdf-preview-original-font-style">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font colour</dt>
-                                        <dd id="pdf-preview-original-font-color">Unavailable</dd>
-                                    </div>
-                                </dl>
-                            </fieldset>
-                            <div class="pdf-edit-history">
-                                <button class="signature-button" disabled id="pdf-preview-edit-undo" type="button">
-                                    Undo
-                                </button>
-                                <button class="signature-button" disabled id="pdf-preview-edit-redo" type="button">
-                                    Redo
-                                </button>
-                            </div>
-                            <p aria-live="polite" class="status-message" id="pdf-preview-edit-status" role="status"></p>
-                            <div aria-label="Editable PDF page preview" class="pdf-edit-pages"
-                                 id="pdf-preview-edit-pages"></div>
-                            <label class="pdf-output-name" for="pdf-preview-edit-name">
-                                <span>Output filename</span>
-                                <input id="pdf-preview-edit-name" maxlength="100" type="text" value="edited-document">
-                            </label>
-                            <button class="create-button conversion-button" disabled id="pdf-preview-edit-export"
-                                    type="button">Download edited PDF <span aria-hidden="true">→</span></button>
-                            <a class="create-button conversion-button pdf-preview-download-link" hidden
-                               id="pdf-preview-edit-download-link">Download edited PDF</a>
-                            </div>
-                            <section aria-labelledby="pdf-reflow-heading" hidden id="pdf-preview-reflow-mode">
-                                <h4 id="pdf-reflow-heading">Full-document text reflow</h4>
-                                <p class="conversion-note">Edit the extracted text below. Longer paragraphs wrap
-                                    automatically and continue onto new pages. Review the generated PDF preview before
-                                    downloading. This mode reconstructs text only; it cannot preserve source images,
-                                    tables, or exact formatting.</p>
-                                <label class="pdf-output-name" for="pdf-reflow-document-text">
-                                    <span>Editable document text</span>
-                                    <textarea id="pdf-reflow-document-text" maxlength="200000" rows="20"
-                                              spellcheck="true"></textarea>
-                                </label>
-                                <p aria-live="polite" class="status-message" id="pdf-reflow-status" role="status"></p>
-                                <div aria-label="Generated PDF preview" class="pdf-reflow-preview"
-                                     id="pdf-reflow-preview"></div>
-                                <button class="create-button conversion-button" disabled id="pdf-reflow-export"
-                                        type="button">Create reflowed PDF <span aria-hidden="true">→</span></button>
-                                <a class="create-button conversion-button pdf-preview-download-link" hidden
-                                   id="pdf-reflow-download">Download reflowed PDF</a>
-                            </section>
-                            <section aria-labelledby="pdf-word-heading" hidden id="pdf-preview-word-mode">
-                                <h4 id="pdf-word-heading">Reconstruct and edit as a Word document</h4>
-                                <p class="conversion-note" id="pdf-word-privacy">
-                                    This optional mode sends your PDF to the self-hosted KAI document services.
-                                    Conversion is heuristic; inspect the reconstruction and font report before editing.
-                                    PDF.js remains responsible for the final PDF preview and page navigation.
-                                </p>
+                            <p class="conversion-note">Reconstruct the PDF into an editable DOCX and edit it in
+                                ONLYOFFICE within this workspace. PDF.js renders the original and final PDF previews.
+                                Reconstruction can change complex layouts or substitute unavailable fonts; review the
+                                report and final preview before downloading. Your PDF is sent only to the configured
+                                private KAI document services after you choose to reconstruct it.</p>
+                            <section aria-labelledby="pdf-word-heading" id="pdf-preview-word-mode">
+                                <h4 id="pdf-word-heading">Editable document workspace</h4>
                                 <div class="pdf-word-settings">
                                     <label class="pdf-output-name" for="pdf-word-paper-size">
                                         <span>Paper size</span>
@@ -969,6 +821,132 @@
                                     <a class="create-button conversion-button pdf-preview-download-link" hidden
                                        id="pdf-word-download">Download final PDF</a>
                                 </section>
+                            </section>
+                            <div hidden id="pdf-preview-direct-mode">
+                            <p class="conversion-note">The original embedded font is reused when available and contains
+                                the replacement characters. Missing fonts or subset glyphs require an explicit font
+                                choice; longer replacements are rejected rather than silently shrunk. Text colour is not
+                                exposed by the current PDF text extractor. Scanned pages have no selectable text, and
+                                individual rotated text can be selected but cannot be safely replaced by this overlay
+                                exporter.</p>
+                            <small id="pdf-preview-edit-info"></small>
+                            <div class="pdf-edit-toolbar">
+                                <label class="pdf-output-name" for="pdf-preview-edit-page">
+                                    <span>Page</span>
+                                    <select disabled id="pdf-preview-edit-page">
+                                        <option value="">Choose PDF first</option>
+                                    </select>
+                                </label>
+                                <label class="pdf-output-name" for="pdf-preview-edit-size">
+                                    <span>Font size</span>
+                                    <input id="pdf-preview-edit-size" max="72" min="4" step="0.5" type="number"
+                                           value="12">
+                                </label>
+                                <label class="pdf-output-name" for="pdf-preview-edit-align">
+                                    <span>Alignment</span>
+                                    <select id="pdf-preview-edit-align">
+                                        <option value="left">Left</option>
+                                        <option value="center">Center</option>
+                                        <option value="right">Right</option>
+                                        <option value="justify">Justify</option>
+                                    </select>
+                                </label>
+                                <label class="pdf-output-name" for="pdf-preview-edit-color">
+                                    <span>Replacement text color</span>
+                                    <input id="pdf-preview-edit-color" type="color" value="#202033">
+                                </label>
+                                <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
+                                <label class="pdf-output-name pdf-edit-text-setting" for="pdf-preview-edit-text">
+                                    <span>Text to add</span>
+                                    <textarea id="pdf-preview-edit-text" maxlength="500" rows="2"></textarea>
+                                </label>
+                                <button class="signature-button" disabled id="pdf-preview-edit-add" type="button">Add
+                                    text to preview
+                                </button>
+                            </div>
+                            <div class="pdf-edit-replace-toolbar">
+                                <label class="pdf-output-name" for="pdf-preview-edit-original">
+                                    <span>Selected Text</span>
+                                    <input id="pdf-preview-edit-original" placeholder="Click text on the page preview" readonly
+                                           type="text">
+                                </label>
+                                <label class="pdf-output-name" for="pdf-preview-edit-replacement">
+                                    <span>Replace With</span>
+                                    <input autocomplete="off" disabled id="pdf-preview-edit-replacement"
+                                           maxlength="300" type="text">
+                                </label>
+                                <button class="signature-button" disabled id="pdf-preview-edit-replace" type="button">
+                                    Replace selected text
+                                </button>
+                                <button class="signature-delete" disabled id="pdf-preview-edit-clear" type="button">
+                                    Clear selection
+                                </button>
+                            </div>
+                            <fieldset class="pdf-edit-original-formatting">
+                                <legend>Original formatting</legend>
+                                <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve
+                                    Original Formatting</label>
+                                <dl>
+                                    <div>
+                                        <dt>Font family</dt>
+                                        <dd id="pdf-preview-original-font-family">Select text to inspect</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font resource</dt>
+                                        <dd id="pdf-preview-original-font-resource">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font size</dt>
+                                        <dd id="pdf-preview-original-font-size">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font style</dt>
+                                        <dd id="pdf-preview-original-font-style">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font colour</dt>
+                                        <dd id="pdf-preview-original-font-color">Unavailable</dd>
+                                    </div>
+                                </dl>
+                            </fieldset>
+                            <div class="pdf-edit-history">
+                                <button class="signature-button" disabled id="pdf-preview-edit-undo" type="button">
+                                    Undo
+                                </button>
+                                <button class="signature-button" disabled id="pdf-preview-edit-redo" type="button">
+                                    Redo
+                                </button>
+                            </div>
+                            <p aria-live="polite" class="status-message" id="pdf-preview-edit-status" role="status"></p>
+                            <div aria-label="Editable PDF page preview" class="pdf-edit-pages"
+                                 id="pdf-preview-edit-pages"></div>
+                            <label class="pdf-output-name" for="pdf-preview-edit-name">
+                                <span>Output filename</span>
+                                <input id="pdf-preview-edit-name" maxlength="100" type="text" value="edited-document">
+                            </label>
+                            <button class="create-button conversion-button" disabled id="pdf-preview-edit-export"
+                                    type="button">Download edited PDF <span aria-hidden="true">→</span></button>
+                            <a class="create-button conversion-button pdf-preview-download-link" hidden
+                               id="pdf-preview-edit-download-link">Download edited PDF</a>
+                            </div>
+                            <section aria-labelledby="pdf-reflow-heading" hidden id="pdf-preview-reflow-mode">
+                                <h4 id="pdf-reflow-heading">Full-document text reflow</h4>
+                                <p class="conversion-note">Edit the extracted text below. Longer paragraphs wrap
+                                    automatically and continue onto new pages. Review the generated PDF preview before
+                                    downloading. This mode reconstructs text only; it cannot preserve source images,
+                                    tables, or exact formatting.</p>
+                                <label class="pdf-output-name" for="pdf-reflow-document-text">
+                                    <span>Editable document text</span>
+                                    <textarea id="pdf-reflow-document-text" maxlength="200000" rows="20"
+                                              spellcheck="true"></textarea>
+                                </label>
+                                <p aria-live="polite" class="status-message" id="pdf-reflow-status" role="status"></p>
+                                <div aria-label="Generated PDF preview" class="pdf-reflow-preview"
+                                     id="pdf-reflow-preview"></div>
+                                <button class="create-button conversion-button" disabled id="pdf-reflow-export"
+                                        type="button">Create reflowed PDF <span aria-hidden="true">→</span></button>
+                                <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                   id="pdf-reflow-download">Download reflowed PDF</a>
                             </section>
                         </div>
                     </section>

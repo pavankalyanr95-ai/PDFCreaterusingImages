@@ -1,22 +1,22 @@
 # ONLYOFFICE document-editing engine evaluation
 
-**Status: evaluation PoC plus opt-in source/Compose integration; no Docker
-service has been built or run.** The Edit PDF workspace, Express routes,
-FastAPI processor, Docker targets, private service networks, Nginx hostname
-route, secret initialization, PDF.js previews and export UI are wired in the
-repository. The local environment has no Docker executable, so Document
-Server startup, save callbacks, force-save, real editing, pagination and
-downloads remain unverified. AGPL-3.0 legal review is still required. No
-Cloudflare Tunnel was created or activated.
+**Status: evaluation PoC plus opt-in integration; the active Edit PDF route
+now loads ONLYOFFICE instead of the legacy fixed-width editor.** The Express
+routes, FastAPI processor, Docker targets, private service networks, Nginx
+hostname route, secret initialization, PDF.js previews and export UI are
+wired in source. The local environment has no Docker executable and PyMuPDF
+is not installed, so reconstruction, Document Server startup, save callbacks,
+force-save, real editing, pagination and downloads remain unverified.
+AGPL-3.0 legal review is still required. No Cloudflare Tunnel was created or
+activated.
 
 ## Recommendation
 
 Use ONLYOFFICE Docs as the primary DOCX editing engine for the Edit PDF
-full-document reflow mode, subject to commercial licensing approval and a
-Docker-hosted end-to-end fidelity gate. Use PDF.js only for the existing PDF
-source/final rendering, text extraction and page navigation. Keep the existing
-direct PDF operations as a separate path; do not claim that a converted DOCX
-is a lossless editable representation of arbitrary PDFs.
+workflow, subject to licensing approval and a Docker-hosted end-to-end fidelity
+gate. The active route has no fixed-width editor fallback. Use PDF.js only for
+PDF source/final rendering, text extraction and page navigation. Do not claim
+that a converted DOCX is a lossless editable representation of arbitrary PDFs.
 
 The pipeline should be:
 
@@ -48,8 +48,9 @@ for every file.
 ## Repository fit
 
 - The main tools are a framework-free browser app (`index.html`, `app.js`,
-  `pdf-tools.js`, `pdf-preview-editor.js`); React/Vite provides navigation and
-  tool cards rather than the document editor.
+  `pdf-tools.js`, `pdf-word-editor.js`); React/Vite provides navigation and
+  tool cards rather than the document editor. `pdf-preview-editor.js` is no
+  longer loaded by the Edit PDF route.
 - PDF.js 4.10.38, PDF-lib 1.17.1 and `@pdf-lib/fontkit` 1.1.1 are already
   installed and bundled locally. Keep PDF.js as the PDF renderer/extractor.
 - Express already owns sessions, same-origin/CSRF checks, bounded uploads,
@@ -124,8 +125,10 @@ separate random internal token. Editor config, DOCX retrieval and callbacks
 use short-lived JWTs. Callback URLs must match the configured Document Server
 origin before retrieval. Uploads and exports are capped at 100 MiB, source
 PDFs at 100 pages, creation/OCR are rate-limited, and session files expire
-after 24 hours. The static Cloudflare deployment does not provide this server
-feature; an explicitly configured self-hosted API origin is required.
+after 24 hours. The static Cloudflare Worker does not provide or proxy this server feature.
+The editor currently calls the same-origin self-hosted KAI API; Cloudflare
+production needs an approved backend routing/proxy configuration before it
+can use document editing.
 
 ## Docker and routing
 
@@ -189,13 +192,14 @@ synthetic file's text and page size, while also missing content and confusing
 layout. It is not a pass for exact reconstruction, image/logo preservation,
 font fidelity, editing, or a full export/download workflow.
 
-The existing browser baseline is separate: the Playwright test
-`full-document text reflow wraps expanded paragraphs and exports the reviewed
-PDF` passed on the local PDF Editor path. It verifies longer text, date/number
-strings, multipage PDF output, preview generation and a real browser download.
-That implementation uses a text-only reconstruction and bundled
-Liberation Sans; it does not exercise ONLYOFFICE or preserve the source PDF's
-complex layout/fonts. This baseline does not close the missing server test.
+The current Playwright coverage verifies that Edit PDF loads the Word editor
+route, renders the source through PDF.js, does not request the legacy
+fixed-width editor, and blocks with an explanation when services are
+unavailable. The API unit tests exercise session, callback and export
+mediation. These do not launch ONLYOFFICE or validate paragraph reflow,
+font/indentation preservation, source-content retention, final preview or
+downloaded output. The ten requested document-edit regressions remain blocked
+on a Docker-capable end-to-end environment.
 
 ## Implementation plan and acceptance gates
 
@@ -208,18 +212,15 @@ complex layout/fonts. This baseline does not close the missing server test.
    rotation, scans, multilingual text). Record text recall, structure,
    geometry, missing glyphs, font embedding permissions, per-page visual
    deltas, time and memory. OCR fallback is opt-in and confidence-marked.
-3. **Isolated backend:** add FastAPI/PyMuPDF/pdf2docx processor in a
-   network-private, resource-limited container; integrate it through Express
-   auth, existing job status, owner-bound temporary storage and expiry.
-4. **ONLYOFFICE host integration:** add the pinned Document Server behind
-   Nginx, JWT-secured configuration/download/callback flows, WebSocket
-   routing, unique revision keys and session cleanup. Do not directly expose
-   the service or secret.
-5. **Editor workspace:** embed ONLYOFFICE in the current Edit PDF tool and
-   keep the original PDF as a separate PDF.js reference. Report conversion
-   limitations/missing fonts before editing; DOCX model is the editable source
-   of truth.
-6. **Export and validation:** support DOCX and PDF, paper-size settings,
+3. **Isolated backend:** source integration exists for FastAPI/PyMuPDF/pdf2docx
+   in a network-private, resource-limited container, mediated by Express auth
+   and owner-bound temporary storage. Build and verify it on Docker.
+4. **ONLYOFFICE host integration:** source integration exists for the pinned
+   Document Server behind Nginx, JWT-secured callbacks, WebSocket routing and
+   session cleanup. Verify it; do not expose the service or secret directly.
+5. **Editor workspace:** ONLYOFFICE is wired into the active Edit PDF route;
+   verify reconstruction warnings and the original PDF.js reference.
+6. **Export and validation:** exercise DOCX and PDF, paper-size settings,
    lossless pikepdf optimization, measured target status, exact-artifact
    PDF.js final preview and centralized download. Preserve the high-quality
    original result if a requested target cannot be achieved losslessly.

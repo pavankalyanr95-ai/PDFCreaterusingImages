@@ -35,7 +35,8 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── theme.js                   # Shared light/dark preference
 ├── pdf-tools.js               # PDF operations UI
 ├── pdf-advanced-tools.js      # Additional local PDF conversions and workflow
-├── pdf-preview-editor.js      # PDF preview/edit integration
+├── pdf-word-editor.js         # Reconstructed PDF editing via ONLYOFFICE
+├── pdf-preview-editor.js      # Legacy editor; not loaded by the Edit PDF route
 ├── text-converter.js
 ├── text-to-word.js
 ├── ocr.js                     # Browser-side Tesseract loader/queue

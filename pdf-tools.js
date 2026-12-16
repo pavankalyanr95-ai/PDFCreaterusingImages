@@ -211,12 +211,13 @@ function updatePdfToPdfMode() {
   pdfToPdfQualityControl.hidden = operation !== "flatten";
   pdfToPdfDescription.textContent = pdfToolFeatures[operation]?.description ?? "";
   if (editing) {
-    loadPdfForPreviewEditing(file);
+    window.dispatchEvent(new CustomEvent("kai:pdf-source-loaded", { detail: { file } }));
     if (pdfToPdfFiles.length > 1) {
-      setPdfPreviewStatus("Choose one PDF to edit in preview.", "warning");
+      document.querySelector("#pdf-word-status").textContent = "Choose one PDF to edit.";
+      document.querySelector("#pdf-word-status").classList.add("is-warning");
     }
-  } else if (file !== pdfPreviewSession?.file) {
-    loadPdfForPreviewEditing();
+  } else {
+    window.dispatchEvent(new CustomEvent("kai:pdf-source-loaded", { detail: { file: undefined } }));
   }
 }
 pdfToPdfButton.addEventListener("click", convertPdfToPdf);
@@ -708,7 +709,14 @@ function safePdfOutputName(value, fallback) {
 }
 
 function downloadPdfToolBlob(blob, filename) {
-  window.downloadDocumentBlob(blob, filename);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 function formatPdfToolBytes(bytes) {

@@ -122,7 +122,7 @@ services:
       AI_PORT: "8001"
       HF_HOME: /models
       HF_HUB_DISABLE_TELEMETRY: "1"
-    volumes: ["ai-model-cache:/models"]
+    volumes: [ai-model-cache:/models]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"]
       interval: 30s
