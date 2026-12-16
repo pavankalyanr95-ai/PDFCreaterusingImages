@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-15 — Add browser-first structured PDF editing
+
+- Replace the Edit PDF workspace's default path with local PDF.js reconstruction and a Tiptap document editor; keep the fixed-line overlay UI hidden and do not fall back to it when reconstruction fails.
+- Add paragraph wrapping, PDF pagination, editable formatting, local images/tables, PDF/DOCX export, PDF.js final preview, scanned-page OCR integration, paper/orientation controls and an optional target-size goal.
+- Bundle the editor entry in Vite/Cloudflare builds and include the document model/editor in the offline app shell.
+- Add synthetic browser regressions for long text, dates, numeric edits, reflow, pagination, preserved text and downloaded artifacts; document reconstruction fidelity limits.
+- Restore the optional self-hosted document API routes and isolated Compose profiles for native document processing and PaddleOCR; browser-only editing remains independent of those services.
 ## 2026-12-15 — Wire opt-in ONLYOFFICE PDF editing
 
 - Add private FastAPI/PyMuPDF/pdf2docx/pikepdf processing, Express session/JWT/callback/export routes, and opt-in `document-editing` Docker Compose services.

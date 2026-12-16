@@ -97,6 +97,9 @@ export function createApp({ deliverCode } = {}) {
   app.get('/pdf-runtime.js', (_req,res,next) => {
     res.sendFile(path.join(root,'dist','pdf-runtime.js'), error => { if (error) next(error); });
   });
+  app.get('/document-editor.js', (_req,res,next) => {
+    res.sendFile(path.join(root,'dist','document-editor.js'), error => { if (error) next(error); });
+  });
   app.use('/pdf-runtime', express.static(path.join(root,'dist','pdf-runtime'), {
     dotfiles: 'deny', fallthrough: false, index: false, redirect: false
   }));

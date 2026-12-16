@@ -70,8 +70,8 @@ services:
       DOC_PROCESSOR_TOKEN_FILE: /run/secrets/docproc_token
       ONLYOFFICE_JWT_SECRET_FILE: /run/secrets/onlyoffice_jwt_secret
       ONLYOFFICE_PUBLIC_URL: ${ONLYOFFICE_PUBLIC_URL:-}
-      ONLYOFFICE_INTERNAL_URL: http://document-server
-      DOCUMENT_EDIT_INTERNAL_API_URL: http://api:8000
+      ONLYOFFICE_INTERNAL_URL: ${ONLYOFFICE_INTERNAL_URL:-http://document-server}
+      DOCUMENT_EDIT_INTERNAL_API_URL: ${DOCUMENT_EDIT_INTERNAL_API_URL:-http://api:8000}
     secrets: [app_password, otp_secret, smtp_url, google_client_secret, apple_private_key, docproc_token, onlyoffice_jwt_secret]
     depends_on:
       migrate: {condition: service_completed_successfully}

@@ -3,8 +3,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend ./frontend
-COPY vite.config.mjs vite.pdf-runtime.config.mjs tsconfig.json page-routes.mjs ./
-RUN npm run typecheck && npm run build:react && npm run build:pdf-runtime \
+COPY vite.config.mjs vite.pdf-runtime.config.mjs vite.document-editor.config.mjs tsconfig.json page-routes.mjs ./
+RUN npm run typecheck && npm run build:react && npm run build:pdf-runtime && npm run build:document-editor \
     && mkdir -p dist/pdf-runtime/cmaps dist/pdf-runtime/standard_fonts \
     && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs dist/pdf-runtime/ \
     && cp node_modules/@pdf-lib/fontkit/dist/fontkit.umd.min.js dist/pdf-runtime/ \
@@ -21,6 +21,7 @@ COPY icons ./icons
 COPY *.js *.mjs *.html *.css ads.txt ./
 COPY --from=frontend /app/dist/react-shell.js ./dist/react-shell.js
 COPY --from=frontend /app/dist/pdf-runtime.js ./dist/pdf-runtime.js
+COPY --from=frontend /app/dist/document-editor.js ./dist/document-editor.js
 COPY --from=frontend /app/dist/pdf-runtime ./dist/pdf-runtime
 USER node
 EXPOSE 8000

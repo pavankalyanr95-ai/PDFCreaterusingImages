@@ -75,7 +75,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(serviceWorker, /"\.\/pdf-runtime\/pdf\.worker\.min\.mjs"/);
   assert.match(runtime, /pdfjs\.GlobalWorkerOptions\.workerSrc/);
   assert.match(runtime, /standardFontDataUrl/);
-  assert.match(dockerfile, /COPY vite\.config\.mjs vite\.pdf-runtime\.config\.mjs tsconfig\.json page-routes\.mjs \.\//);
+  assert.match(dockerfile, /COPY vite\.config\.mjs vite\.pdf-runtime\.config\.mjs vite\.document-editor\.config\.mjs tsconfig\.json page-routes\.mjs \.\//);
   assert.match(dockerfile, /npm run build:pdf-runtime/);
   assert.match(pdfTools, /window\.KaiPdfRuntime\?\.pdfjs/);
   assert.doesNotMatch(pdfTools, /pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
