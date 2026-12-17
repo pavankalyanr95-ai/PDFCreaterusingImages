@@ -4,10 +4,10 @@
 ## browser-features — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `715c4cb06659269c6e4e79b424f6157cbfe630d6`
+- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
 - Index Schema Version: 1
-- Source Index Status: 863f295b030c1bb57348064e4deaad7273c2702f4db1e14e4792596c6c5c4919
-- Files: 31; symbols: 268; imports: 11; HTTP routes: 0
+- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
+- Files: 34; symbols: 284; imports: 12; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -16,32 +16,35 @@
 | [`ad-privacy.js`](../../ad-privacy.js) | 42 | — |
 | [`audio-transcript.js`](../../audio-transcript.js) | 147 | TEXT-TOOLS-001 |
 | [`cloudflare-ai.mjs`](../../cloudflare-ai.mjs) | 195 | PDF-AI-SUMMARY-001, PDF-TRANSLATE-001 |
-| [`cloudflare-worker.mjs`](../../cloudflare-worker.mjs) | 11 | INFRA-CLOUDFLARE-001 |
+| [`cloudflare-worker.mjs`](../../cloudflare-worker.mjs) | 28 | INFRA-CLOUDFLARE-001 |
 | [`code-tools-core.mjs`](../../code-tools-core.mjs) | 266 | JSON-COMPARE-001 |
 | [`code-tools.js`](../../code-tools.js) | 257 | JSON-COMPARE-001 |
 | [`compose.yaml`](../../compose.yaml) | 292 | — |
+| [`document-download-service.js`](../../document-download-service.js) | 54 | — |
 | [`font-manager-core.mjs`](../../font-manager-core.mjs) | 175 | FONT-MANAGER-001 |
 | [`font-manager.js`](../../font-manager.js) | 762 | FONT-MANAGER-001 |
 | [`google-font-catalog.mjs`](../../google-font-catalog.mjs) | 3 | FONT-MANAGER-001 |
 | [`ocr.js`](../../ocr.js) | 109 | IMG-DOC-OCR-001, PDF-WORD-001, PDF-OCR-001, OCR-001 |
 | [`page-routes.mjs`](../../page-routes.mjs) | 38 | APP-SHELL-001 |
+| [`pdf-document-model.mjs`](../../pdf-document-model.mjs) | 280 | — |
 | [`playwright.config.mjs`](../../playwright.config.mjs) | 29 | — |
-| [`public-assets.mjs`](../../public-assets.mjs) | 50 | — |
+| [`public-assets.mjs`](../../public-assets.mjs) | 54 | — |
 | [`pwa.js`](../../pwa.js) | 14 | — |
 | [`render.yaml`](../../render.yaml) | 23 | — |
 | [`resume-builder-core.mjs`](../../resume-builder-core.mjs) | 233 | RESUME-001 |
 | [`resume-builder.js`](../../resume-builder.js) | 768 | RESUME-001 |
-| [`service-worker.js`](../../service-worker.js) | 78 | — |
+| [`service-worker.js`](../../service-worker.js) | 80 | — |
 | [`signature-account.js`](../../signature-account.js) | 381 | PDF-SIGN-001 |
 | [`signature-config.js`](../../signature-config.js) | 8 | — |
 | [`speech-transcriber.js`](../../speech-transcriber.js) | 111 | TEXT-TOOLS-001 |
 | [`speech-transcription-worker.js`](../../speech-transcription-worker.js) | 39 | — |
 | [`studio.css`](../../studio.css) | 144 | — |
 | [`studio.js`](../../studio.js) | 422 | AUTH-001, WORKSPACE-001, SHARED-DOWNLOAD-001 |
-| [`styles.css`](../../styles.css) | 986 | — |
+| [`styles.css`](../../styles.css) | 1035 | — |
 | [`text-dictation.js`](../../text-dictation.js) | 260 | TEXT-TOOLS-001 |
 | [`theme.js`](../../theme.js) | 27 | — |
 | [`vite.config.mjs`](../../vite.config.mjs) | 21 | — |
+| [`vite.document-editor.config.mjs`](../../vite.document-editor.config.mjs) | 16 | — |
 | [`vite.pdf-runtime.config.mjs`](../../vite.pdf-runtime.config.mjs) | 16 | — |
 | [`wrangler.jsonc`](../../wrangler.jsonc) | 22 | INFRA-CLOUDFLARE-001 |
 
@@ -75,7 +78,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | instructions | Constant/configuration | [`cloudflare-ai.mjs`](../../cloudflare-ai.mjs#L126) | 126–130 | PDF-AI-SUMMARY-001, PDF-TRANSLATE-001 | Internal |
 | handleAiRequest | Function | [`cloudflare-ai.mjs`](../../cloudflare-ai.mjs#L141) | 141–194 | PDF-AI-SUMMARY-001, PDF-TRANSLATE-001 | Exported<br>`handleAiRequest(request, env)` |
 | url | Constant/configuration | [`cloudflare-ai.mjs`](../../cloudflare-ai.mjs#L142) | 142–142 | PDF-AI-SUMMARY-001, PDF-TRANSLATE-001 | Internal |
-| fetch | Method | [`cloudflare-worker.mjs`](../../cloudflare-worker.mjs#L4) | 4–9 | INFRA-CLOUDFLARE-001 | Internal<br>`fetch(request, env)` |
+| fetch | Method | [`cloudflare-worker.mjs`](../../cloudflare-worker.mjs#L4) | 4–26 | INFRA-CLOUDFLARE-001 | Internal<br>`fetch(request, env)` |
 | parseJson | Function | [`code-tools-core.mjs`](../../code-tools-core.mjs#L1) | 1–11 | JSON-COMPARE-001 | Exported<br>`parseJson(source)` |
 | formatJson | Function | [`code-tools-core.mjs`](../../code-tools-core.mjs#L13) | 13–15 | JSON-COMPARE-001 | Exported<br>`formatJson(source)` |
 | valueLabel | Function | [`code-tools-core.mjs`](../../code-tools-core.mjs#L17) | 17–22 | JSON-COMPARE-001 | Internal<br>`valueLabel(value)` |
@@ -104,6 +107,10 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | syncJsonCopyArrows | Function | [`code-tools.js`](../../code-tools.js#L99) | 99–104 | JSON-COMPARE-001 | Internal<br>`syncJsonCopyArrows()` |
 | readJsonFile | Function | [`code-tools.js`](../../code-tools.js#L122) | 122–155 | JSON-COMPARE-001 | Internal<br>`readJsonFile(input, target)` |
 | compareJsonDocuments | Function | [`code-tools.js`](../../code-tools.js#L160) | 160–232 | JSON-COMPARE-001 | Internal<br>`compareJsonDocuments(message = "")` |
+| mimeTypes | Constant/configuration | [`document-download-service.js`](../../document-download-service.js#L4) | 4–7 | — | Internal |
+| prepare | Function | [`document-download-service.js`](../../document-download-service.js#L10) | 10–22 | — | Internal<br>`prepare(blob, format, revision)` |
+| bytes | Constant/configuration | [`document-download-service.js`](../../document-download-service.js#L16) | 16–16 | — | Internal |
+| download | Function | [`document-download-service.js`](../../document-download-service.js#L24) | 24–50 | — | Internal<br>`download(artifact, filename)` |
 | MAX_FONT_FILE_BYTES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L3) | 3–3 | FONT-MANAGER-001 | Exported |
 | MAX_FONT_STORAGE_BYTES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L4) | 4–4 | FONT-MANAGER-001 | Exported |
 | FONT_CATALOG | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L6) | 6–48 | FONT-MANAGER-001 | Exported |
@@ -185,8 +192,19 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | toolPaths | Constant/configuration | [`page-routes.mjs`](../../page-routes.mjs#L1) | 1–10 | APP-SHELL-001 | Exported |
 | pdfFeatures | Constant/configuration | [`page-routes.mjs`](../../page-routes.mjs#L12) | 12–18 | APP-SHELL-001 | Exported |
 | pageRoutes | Constant/configuration | [`page-routes.mjs`](../../page-routes.mjs#L26) | 26–37 | APP-SHELL-001 | Exported |
+| NUMBERED_ITEM | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L1) | 1–1 | — | Internal |
+| reconstructPdfDocument | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L3) | 3–106 | — | Exported<br>`reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {})` |
+| pageModel | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L42) | 42–52 | — | Internal |
+| groupTextItems | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L108) | 108–156 | — | Internal<br>`groupTextItems(items, styles, pageNumber, fontReferences)` |
+| groupLinesIntoParagraphs | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L158) | 158–240 | — | Internal<br>`groupLinesIntoParagraphs(lines, pageNumber, warnings)` |
+| paragraphAttrs | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L199) | 199–205 | — | Internal |
+| paragraph | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L225) | 225–229 | — | Internal |
+| analyzeOperators | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L242) | 242–265 | — | Internal<br>`analyzeOperators(operatorList, ops = {})` |
+| median | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L267) | 267–271 | — | Internal<br>`median(values)` |
+| round | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L273) | 273–275 | — | Internal<br>`round(value)` |
+| createDocumentId | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L277) | 277–279 | — | Internal<br>`createDocumentId()` |
 | baseURL | Constant/configuration | [`playwright.config.mjs`](../../playwright.config.mjs#L4) | 4–4 | — | Internal |
-| publicAssets | Constant/configuration | [`public-assets.mjs`](../../public-assets.mjs#L2) | 2–49 | — | Exported |
+| publicAssets | Constant/configuration | [`public-assets.mjs`](../../public-assets.mjs#L2) | 2–53 | — | Exported |
 | resumeTemplates | Constant/configuration | [`resume-builder-core.mjs`](../../resume-builder-core.mjs#L1) | 1–82 | RESUME-001 | Exported |
 | normalizeResumeTemplate | Function | [`resume-builder-core.mjs`](../../resume-builder-core.mjs#L91) | 91–94 | RESUME-001 | Exported<br>`normalizeResumeTemplate(value)` |
 | appendResumePassage | Function | [`resume-builder-core.mjs`](../../resume-builder-core.mjs#L96) | 96–104 | RESUME-001 | Exported<br>`appendResumePassage(existing, passage, maxLength)` |
@@ -231,10 +249,10 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | printWhenReady | Function | [`resume-builder.js`](../../resume-builder.js#L684) | 684–686 | RESUME-001 | Internal<br>`printWhenReady()` |
 | downloadResumeWord | Function | [`resume-builder.js`](../../resume-builder.js#L692) | 692–767 | RESUME-001, SHARED-DOWNLOAD-001 | Internal<br>`downloadResumeWord()` |
 | CACHE_NAME | Constant/configuration | [`service-worker.js`](../../service-worker.js#L3) | 3–3 | — | Internal |
-| APP_SHELL | Constant/configuration | [`service-worker.js`](../../service-worker.js#L4) | 4–45 | — | Internal |
-| indexUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L62) | 62–62 | — | Internal |
-| homeUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L63) | 63–63 | — | Internal |
-| url | Constant/configuration | [`service-worker.js`](../../service-worker.js#L67) | 67–67 | — | Internal |
+| APP_SHELL | Constant/configuration | [`service-worker.js`](../../service-worker.js#L4) | 4–47 | — | Internal |
+| indexUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L64) | 64–64 | — | Internal |
+| homeUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L65) | 65–65 | — | Internal |
+| url | Constant/configuration | [`service-worker.js`](../../service-worker.js#L69) | 69–69 | — | Internal |
 | signatureAccountConfig | Constant/configuration | [`signature-account.js`](../../signature-account.js#L17) | 17–17 | PDF-SIGN-001 | Internal |
 | openSignatureAccountDialog | Function | [`signature-account.js`](../../signature-account.js#L28) | 28–31 | PDF-SIGN-001 | Internal<br>`openSignatureAccountDialog()` |
 | signatureAccountUrl | Function | [`signature-account.js`](../../signature-account.js#L60) | 60–68 | PDF-SIGN-001 | Internal<br>`signatureAccountUrl(path)` |
@@ -318,6 +336,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | stopMicrophones | Function | [`text-dictation.js`](../../text-dictation.js#L231) | 231–234 | TEXT-TOOLS-001 | Internal<br>`stopMicrophones()` |
 | apply | Function | [`theme.js`](../../theme.js#L5) | 5–12 | — | Internal<br>`apply()` |
 | fileName | Function property | [`vite.config.mjs`](../../vite.config.mjs#L13) | 13–13 | — | Internal<br>`fileName()` |
+| fileName | Function property | [`vite.document-editor.config.mjs`](../../vite.document-editor.config.mjs#L8) | 8–8 | — | Internal<br>`fileName()` |
 | fileName | Function property | [`vite.pdf-runtime.config.mjs`](../../vite.pdf-runtime.config.mjs#L8) | 8–8 | — | Internal<br>`fileName()` |
 
 ### Static import lookup
@@ -334,6 +353,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`speech-transcription-worker.js`](../../speech-transcription-worker.js#L1) | 1 | `https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js` | env, pipeline |
 | [`vite.config.mjs`](../../vite.config.mjs#L1) | 1 | `vite` | defineConfig |
 | [`vite.config.mjs`](../../vite.config.mjs#L2) | 2 | `@vitejs/plugin-react` | react |
+| [`vite.document-editor.config.mjs`](../../vite.document-editor.config.mjs#L1) | 1 | `vite` | defineConfig |
 | [`vite.pdf-runtime.config.mjs`](../../vite.pdf-runtime.config.mjs#L1) | 1 | `vite` | defineConfig |
 
 ### HTTP route registrations

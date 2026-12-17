@@ -4,10 +4,10 @@
 ## backend-services — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `715c4cb06659269c6e4e79b424f6157cbfe630d6`
+- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
 - Index Schema Version: 1
-- Source Index Status: 863f295b030c1bb57348064e4deaad7273c2702f4db1e14e4792596c6c5c4919
-- Files: 17; symbols: 149; imports: 102; HTTP routes: 52
+- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
+- Files: 17; symbols: 149; imports: 102; HTTP routes: 53
 
 ### Source-file lookup
 
@@ -29,7 +29,7 @@
 | [`backend/signatures.mjs`](../../backend/signatures.mjs) | 59 | INFRA-API-001 |
 | [`backend/worker.mjs`](../../backend/worker.mjs) | 179 | PROCESSING-001, INFRA-API-001 |
 | [`functions/api/ai/[[path]].js`](../../functions/api/ai/%5B%5Bpath%5D%5D.js) | 6 | INFRA-CLOUDFLARE-001 |
-| [`server.mjs`](../../server.mjs) | 143 | WORKSPACE-001, INFRA-API-001 |
+| [`server.mjs`](../../server.mjs) | 146 | WORKSPACE-001, INFRA-API-001 |
 
 ### Function and symbol lookup
 
@@ -183,9 +183,9 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | main | Function | [`backend/worker.mjs`](../../backend/worker.mjs#L151) | 151–174 | PROCESSING-001, INFRA-API-001 | Internal<br>`main()` |
 | onRequest | Function | [`functions/api/ai/[[path]].js`](../../functions/api/ai/%5B%5Bpath%5D%5D.js#L3) | 3–5 | INFRA-CLOUDFLARE-001 | Exported<br>`onRequest({request, env})` |
 | ready | Function | [`server.mjs`](../../server.mjs#L20) | 20–24 | WORKSPACE-001, INFRA-API-001 | Internal<br>`ready()` |
-| createApp | Function | [`server.mjs`](../../server.mjs#L26) | 26–120 | WORKSPACE-001, INFRA-API-001 | Exported<br>`createApp({ deliverCode } = {})` |
-| cleanExpired | Function | [`server.mjs`](../../server.mjs#L122) | 122–129 | WORKSPACE-001, INFRA-API-001 | Internal<br>`cleanExpired()` |
-| stop | Function | [`server.mjs`](../../server.mjs#L136) | 136–139 | WORKSPACE-001, INFRA-API-001 | Internal<br>`stop()` |
+| createApp | Function | [`server.mjs`](../../server.mjs#L26) | 26–123 | WORKSPACE-001, INFRA-API-001 | Exported<br>`createApp({ deliverCode } = {})` |
+| cleanExpired | Function | [`server.mjs`](../../server.mjs#L125) | 125–132 | WORKSPACE-001, INFRA-API-001 | Internal<br>`cleanExpired()` |
+| stop | Function | [`server.mjs`](../../server.mjs#L139) | 139–142 | WORKSPACE-001, INFRA-API-001 | Internal<br>`stop()` |
 
 ### Static import lookup
 
@@ -352,4 +352,5 @@ Routes are statically identified from Express `app`/`router` registrations and F
 | GET | `/api/admin/overview` | [`server.mjs`](../../server.mjs#L83) | 83–92 | asyncRoute (inline callback) |
 | GET | `/react-shell.js` | [`server.mjs`](../../server.mjs#L94) | 94–96 | inline callback |
 | GET | `/pdf-runtime.js` | [`server.mjs`](../../server.mjs#L97) | 97–99 | inline callback |
+| GET | `/document-editor.js` | [`server.mjs`](../../server.mjs#L100) | 100–102 | inline callback |
 <!-- SYMBOL-GROUP:backend-services:END -->

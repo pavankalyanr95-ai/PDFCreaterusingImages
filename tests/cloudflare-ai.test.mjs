@@ -76,6 +76,35 @@ test("Cloudflare Pages and Workers adapters route AI and leave static assets ava
   assert.equal(await staticResponse.text(), "/index.html");
 });
 
+test("Cloudflare document availability is explicit and API paths never fall through to assets", async () => {
+  const assetRequests = [];
+  const env = {
+    ASSETS: { fetch: async (request) => {
+      assetRequests.push(new URL(request.url).pathname);
+      return new Response("static asset");
+    } }
+  };
+  const availability = await cloudflareWorker.fetch(
+    new Request("https://kalstudio.win/api/document-edit/availability"),
+    env
+  );
+  assert.equal(availability.status, 200);
+  assert.equal(availability.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await availability.json(), {
+    editorEnabled: false,
+    processorEnabled: false,
+    browserEditingEnabled: true,
+    reason: "PDF reconstruction, editing, and supported exports run locally in the browser."
+  });
+  const missing = await cloudflareWorker.fetch(
+    new Request("https://kalstudio.win/api/document-edit/sessions"),
+    env
+  );
+  assert.equal(missing.status, 404);
+  assert.match(missing.headers.get("content-type"), /application\/json/u);
+  assert.deepEqual(assetRequests, []);
+});
+
 test("Cloudflare AI translates supported languages, including Telugu", async () => {
   let call;
   const response = await handleAiRequest(request("translate", {

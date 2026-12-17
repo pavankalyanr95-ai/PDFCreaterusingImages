@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb } from "pdf-lib";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
+import { inflateRawSync } from "node:zlib";
 
 let fixture;
 let complexFixture;
@@ -148,13 +149,113 @@ async function inspectPdf(buffer) {
   }
 }
 
+function readDocxDocumentXml(buffer) {
+  const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0) throw new Error("DOCX ZIP directory was not found.");
+  let offset = buffer.readUInt32LE(end + 16);
+  const entries = buffer.readUInt16LE(end + 10);
+  for (let index = 0; index < entries; index += 1) {
+    if (buffer.readUInt32LE(offset) !== 0x02014b50) throw new Error("DOCX ZIP entry is invalid.");
+    const method = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    if (name === "word/document.xml") {
+      const localNameLength = buffer.readUInt16LE(localOffset + 26);
+      const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+      const start = localOffset + 30 + localNameLength + localExtraLength;
+      const compressed = buffer.subarray(start, start + compressedSize);
+      return (method === 0 ? compressed : inflateRawSync(compressed)).toString("utf8");
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  throw new Error("DOCX is missing word/document.xml.");
+}
+
 test("self-hosted Word-like mode stays disabled when its private API is unavailable", async ({ page }) => {
   await openPdfEditor(page);
   await page.locator("#pdf-editor-word-mode").click();
   await expect(page.locator("#pdf-preview-word-mode")).toBeVisible();
   await expect(page.locator("#pdf-editor-word-mode")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#pdf-word-start")).toBeDisabled();
-  await expect(page.locator("#pdf-word-status")).toContainText("self-hosted KAI API");
+  await expect(page.locator("#pdf-word-status")).toContainText("Optional self-hosted document services are unavailable");
+  await expect(page.locator("#pdf-word-status")).toContainText("Browser-based structured editing and exports remain available");
+});
+
+test("structured editing reflows long text and downloads the validated PDF and DOCX artifacts", async ({ page }) => {
+  const documentServiceRequests = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/document-edit/")) documentServiceRequests.push(request.url());
+  });
+  await openPdfEditor(page);
+  const workspace = page.locator("#structured-pdf-workspace");
+  await expect(workspace).toBeVisible();
+  expect(documentServiceRequests).toEqual([]);
+  const editor = page.locator(".kai-structured-document");
+  await expect(editor).toContainText("Regular source line");
+  await expect(page.locator("#structured-pdf-thumbnails button")).toHaveCount(3);
+
+  const longReplacement = `Revised paragraph ${"with enough additional words to wrap naturally and reflow surrounding document content. ".repeat(55)}`;
+  await page.locator("#structured-pdf-find").fill("Regular source line");
+  await page.locator("#structured-pdf-replace").fill(longReplacement);
+  await page.locator("#structured-pdf-replace-button").click();
+  await expect(editor).toContainText(longReplacement);
+  await expect(editor).not.toContainText("Regular source line");
+
+  await page.locator("#structured-pdf-undo").click();
+  await expect(editor).toContainText("Regular source line");
+  await page.locator("#structured-pdf-redo").click();
+  await expect(editor).toContainText(longReplacement);
+
+  await page.locator("#structured-pdf-save").click();
+  await expect(page.locator("#structured-pdf-status")).toContainText("PDF generated and reopened for preview");
+  await expect(page.locator('[data-document-panel="preview"] canvas').first()).toBeVisible();
+  await expect(page.locator("#structured-pdf-download-pdf-top")).toBeEnabled();
+  await expect(page.locator("#structured-pdf-file-info")).toContainText("revision 3");
+  const previewBytes = Buffer.from(await page.evaluate(async () =>
+    Array.from(new Uint8Array(await (await fetch(document.querySelector("#structured-pdf-pdf-link").href)).arrayBuffer()))
+  ));
+  const [pdfDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#structured-pdf-download-pdf-top").click()
+  ]);
+  const pdfPath = await pdfDownload.path();
+  const pdfBytes = Buffer.from(await (await import("node:fs/promises")).readFile(pdfPath));
+  expect(pdfBytes).toEqual(previewBytes);
+  const exportedText = (await readPdf(pdfBytes)).join(" ");
+  expect(exportedText).toContain("Revised paragraph");
+  expect(exportedText).not.toContain("Regular source line");
+  const exportedPdf = await PDFDocument.load(pdfBytes);
+  expect(exportedPdf.getPageCount()).toBeGreaterThan(3);
+
+  const [bottomPdfDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#structured-pdf-download-pdf-bottom").click()
+  ]);
+  expect(Buffer.from(await (await import("node:fs/promises")).readFile(await bottomPdfDownload.path())))
+    .toEqual(previewBytes);
+
+  await page.locator("#structured-pdf-export-docx").click();
+  await expect(page.locator("#structured-pdf-docx-link")).toBeVisible();
+  const [docxDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#structured-pdf-download-docx-top").click()
+  ]);
+  const docxBytes = Buffer.from(await (await import("node:fs/promises")).readFile(await docxDownload.path()));
+  const documentXml = readDocxDocumentXml(docxBytes);
+  expect(documentXml).toContain("Revised paragraph");
+  expect(documentXml).not.toContain("Regular source line");
+
+  const [bottomDocxDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#structured-pdf-download-docx-bottom").click()
+  ]);
+  expect(readDocxDocumentXml(Buffer.from(
+    await (await import("node:fs/promises")).readFile(await bottomDocxDownload.path())
+  ))).toContain("Revised paragraph");
 });
 
 test("PDF editing loads its engine and replaces text without PDF CDN access", async ({ page }) => {

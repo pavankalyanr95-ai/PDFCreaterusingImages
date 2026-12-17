@@ -74,6 +74,41 @@ const LayoutParagraph = Paragraph.extend({
         renderHTML: (attributes: { spaceBefore: number }) => attributes.spaceBefore
           ? { "data-space-before": String(attributes.spaceBefore), style: `margin-top:${attributes.spaceBefore}pt` }
           : {}
+      },
+      spaceAfter: {
+        default: 0,
+        parseHTML: (element: HTMLElement) => Number(element.getAttribute("data-space-after")) || 0,
+        renderHTML: (attributes: { spaceAfter: number }) => attributes.spaceAfter
+          ? { "data-space-after": String(attributes.spaceAfter), style: `margin-bottom:${attributes.spaceAfter}pt` }
+          : {}
+      },
+      lineSpacing: {
+        default: 1.4,
+        parseHTML: (element: HTMLElement) => Number(element.getAttribute("data-line-spacing")) || 1.4,
+        renderHTML: (attributes: { lineSpacing: number }) => attributes.lineSpacing !== 1.4
+          ? { "data-line-spacing": String(attributes.lineSpacing) }
+          : {}
+      },
+      listMarker: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-list-marker"),
+        renderHTML: (attributes: { listMarker: string | null }) => attributes.listMarker
+          ? { "data-list-marker": attributes.listMarker }
+          : {}
+      },
+      sourcePage: {
+        default: null,
+        parseHTML: (element: HTMLElement) => Number(element.getAttribute("data-source-page")) || null,
+        renderHTML: (attributes: { sourcePage: number | null }) => attributes.sourcePage
+          ? { "data-source-page": String(attributes.sourcePage) }
+          : {}
+      },
+      id: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-section-id"),
+        renderHTML: (attributes: { id: string | null }) => attributes.id
+          ? { "data-section-id": attributes.id }
+          : {}
       }
     };
   }
@@ -123,6 +158,25 @@ const DocumentAttributes = Extension.create({
           renderHTML: (attributes) => attributes.firstLineIndent
             ? { "data-first-line-indent": String(attributes.firstLineIndent) }
             : {}
+        },
+        spaceAfter: {
+          default: 0,
+          parseHTML: (element) => Number(element.getAttribute("data-space-after")) || 0,
+          renderHTML: (attributes) => attributes.spaceAfter
+            ? { "data-space-after": String(attributes.spaceAfter) }
+            : {}
+        },
+        sourcePage: {
+          default: null,
+          parseHTML: (element) => Number(element.getAttribute("data-source-page")) || null,
+          renderHTML: (attributes) => attributes.sourcePage
+            ? { "data-source-page": String(attributes.sourcePage) }
+            : {}
+        },
+        id: {
+          default: null,
+          parseHTML: (element) => element.getAttribute("data-section-id"),
+          renderHTML: (attributes) => attributes.id ? { "data-section-id": attributes.id } : {}
         },
         spaceBefore: {
           default: 0,
@@ -305,7 +359,11 @@ function docxBlocks(node: JsonNode, warnings: Set<string>): Array<DocxParagraph 
         left: Math.round(Number(attrs.leftIndent ?? 0) * 20),
         firstLine: Math.round(Number(attrs.firstLineIndent ?? 0) * 20)
       },
-      spacing: { before: Math.round(Number(attrs.spaceBefore ?? 0) * 20) },
+      spacing: {
+        before: Math.round(Number(attrs.spaceBefore ?? 0) * 20),
+        after: Math.round(Number(attrs.spaceAfter ?? 0) * 20),
+        line: Number.isFinite(Number(attrs.lineSpacing)) ? Math.round(Number(attrs.lineSpacing) * 240) : undefined
+      },
       ...(headingLevel ? { heading: headingLevel } : {}),
       ...(typeof attrs.listMarker === "string"
         ? { numbering: { reference: "kai-numbered", level: Math.min(8, Math.max(0, Number(attrs.listLevel) || 0)) } }
@@ -470,7 +528,8 @@ export async function exportStructuredPdf(
     }
     flush();
     const baseSize = Math.max(8, Math.min(24, Number(parts[0]?.size ?? 12)));
-    const lineHeight = Math.max(8, ...parts.map((part) => part.size)) * 1.4;
+    const lineHeight = Math.max(8, ...parts.map((part) => part.size))
+      * Math.max(1, Math.min(3, Number(attrs.lineSpacing) || 1.4));
     cursorY -= Number(attrs.spaceBefore ?? 0);
     for (const [lineIndex, line] of lines.entries()) {
       ensureHeight(lineHeight);

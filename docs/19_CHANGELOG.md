@@ -1,5 +1,15 @@
 # 19 — Documentation changelog
 
+## 2026-12-17 — Activate browser-first structured PDF editor and artifact downloads
+
+- Connect PDF upload to the existing PDF.js reconstruction model and Tiptap editor; preserve page boundaries and inferred paragraph, font, indentation and line-spacing metadata.
+- Add the three-panel structured editing workspace with page thumbnails, formatting controls, paper/target size settings, original/final preview modes and accessible save/download buttons.
+- Generate and validate searchable wrapped/paginated PDF and editable DOCX artifacts from the same revisioned editor state. Final PDF preview and browser download use the same validated Blob; edits invalidate stale exports.
+- Add a shared browser download service with MIME/signature checks, safe filenames, repeatable downloads and delayed object-URL cleanup.
+- Return explicit unavailable optional-backend capability from the Cloudflare Worker and JSON 404 responses for other API paths; stop checking the backend automatically during local PDF upload.
+- Add model, worker-routing, download-service and Playwright download tests. Structured reconstruction does not yet retain source images, vector artwork, page backgrounds or exact embedded fonts; see feature notes and test evidence.
+- Validation: 70 Node tests passed and 3 dependency-gated tests skipped; all 58 Playwright tests and the focused 19-test PDF editor rerun passed in Chromium. Production build and documentation checks passed. Firefox, Safari and live Cloudflare production verification were not run.
+
 ## 2026-12-17 — Add centralized project source index
 
 - Create `documents/PROJECT_INFRA.md` as the primary feature, architecture, source, dependency, route and test navigation reference, with stable feature IDs and architecture diagrams.

@@ -46,7 +46,7 @@
 - **Partially implemented or environment-dependent:** backend account and conversions require a deployed/configured API, database, worker and relevant system tools; ONLYOFFICE editing is optional and its live services require configuration; AI calls require the relevant Workers AI or private service binding and consent; OCR requires browser or host-side OCR data/tools.
 - **Explicitly unavailable:** standards-compliant PDF/A output. The PDF/A route is an explanatory status view; it does not convert the file. Target-size settings do not guarantee every output format meets the requested size.
 - **Planned/placeholders:** AI, Data, Developer and Automation workspace studio tiles do not provide the represented services; subscriptions are plan records without billing. See `docs/17_FUTURE_FEATURES.md`.
-- **Known limitations:** browser document reconstruction is heuristic; PDF visual overlays are not secure redaction; OCR and text/layout conversion require review; PDF-to-Excel and office conversions have limited fidelity; account workspace features are unavailable in browser-only preview; there is no Redis, real-time job push, billing, monitoring stack or automatic production deployment. The unused `frontend/document-editor.ts` module imports Tiptap and `docx` packages not declared in `package.json`; it is included by `tsconfig.json`, so clean-install `npm run typecheck` currently fails on those unresolved imports. It is not imported by the active application entry graph.
+- **Known limitations:** browser document reconstruction is heuristic; structured PDF export rebuilds searchable text but does not yet retain source page images, logos, vector artwork, page backgrounds or exact embedded font resources; PDF visual overlays are not secure redaction; OCR and text/layout conversion require review; PDF-to-Excel and office conversions have limited fidelity; account workspace features are unavailable in browser-only preview; there is no Redis, real-time job push, billing, monitoring stack or automatic production deployment.
 
 ## Feature lookup
 
@@ -60,8 +60,8 @@ Feature IDs are permanent identifiers; retain them when files or routes move. De
 | WORD-PDF-001 | Word to PDF preview/print | Implemented in source | `/tools/word-to-pdf` | `app.js`, `text-converter.js` | `e2e/document-workflows.spec.mjs` |
 | PDF-WORD-001 | PDF to Word: appearance, text and OCR modes | Implemented in source | `/tools/pdf-to-word` | `app.js`, `pdf-to-word-core.mjs`, `ocr.js` | `tests/pdf-to-word.test.mjs`, `e2e/document-workflows.spec.mjs` |
 | WORD-EDIT-001 | Word to Word editing and export | Implemented in source | `/tools/edit-word` | `app.js`, `frontend/document-editor.ts`, `text-converter.js` | `e2e/document-workflows.spec.mjs` |
-| PDF-EDIT-001 | Reconstructed PDF editing through optional ONLYOFFICE | Partially implemented; live services not verified | `/tools/pdf/edit` | `pdf-word-editor.js`, `backend/document-edit.mjs`, `backend/docproc/app.py` | `tests/document-edit.test.mjs`, `e2e/pdf-editor.spec.mjs` |
-| PDF-DIRECT-EDIT-001 | Local PDF form/text overlays and full-document text reflow | Implemented in the browser editor; fidelity limited | `/tools/pdf/edit`, `/tools/pdf/forms` | `pdf-tools.js` dispatches to `pdf-preview-editor.js`; both scripts and editor markup are in `index.html` | `tests/pdf-preview-full-edit.test.mjs`, `e2e/pdf-editor.spec.mjs` |
+| PDF-EDIT-001 | Browser-first structured PDF editor with optional self-hosted reconstruction | Implemented for selectable text, paragraph reflow, validated PDF/DOCX export and download; source asset reconstruction remains limited | `/tools/pdf/edit` | `pdf-preview-editor.js`: `initializeStructuredPdfDocument`, `exportStructuredPdf`, `exportStructuredDocx`, `downloadStructuredArtifact`; `pdf-document-model.mjs`: `reconstructPdfDocument`; `frontend/document-editor.ts`: Tiptap mount and exporters; optional API in `pdf-word-editor.js` | `tests/pdf-document-model.test.mjs`, `tests/document-download-service.test.mjs`, `tests/cloudflare-ai.test.mjs`, `e2e/pdf-editor.spec.mjs` |
+| PDF-DIRECT-EDIT-001 | Local direct PDF overlays/forms plus structured paragraph editing and reflow export | Implemented in browser; reconstructed PDF output does not retain source graphical page assets | `/tools/pdf/edit`, `/tools/pdf/forms` | `pdf-tools.js` dispatches to `pdf-preview-editor.js`; document model in `pdf-document-model.mjs`; editing/export in `frontend/document-editor.ts`; editor UI in `index.html` | `tests/pdf-preview-full-edit.test.mjs`, `tests/pdf-document-model.test.mjs`, `e2e/pdf-editor.spec.mjs` |
 | PDF-MERGE-001 | Merge PDFs and reorder input files | Implemented in source | `/tools/pdf/merge` | `pdf-tools.js`: `mergePdfs`, `renderMergePdfFiles`, `moveMergePdf` | `tests/pdf-tools-navigation.test.mjs`, `e2e/pdf-utilities.spec.mjs` |
 | PDF-SPLIT-001 | Split PDF by page ranges | Implemented in source | `/tools/pdf/split` | `pdf-tools.js`: `splitPdf`, `parsePdfPageGroups` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-REORDER-001 | Reorder PDF pages | Implemented in source | `/tools/pdf/reorder` | `pdf-tools.js`: `organizePdfPages`, `processManagedPdf` | `e2e/pdf-utilities.spec.mjs` |
@@ -112,7 +112,8 @@ Feature IDs are permanent identifiers; retain them when files or routes move. De
 
 - **Image/document conversion:** browser File input → validation/decode/crop/OCR as selected → `app.js` and focused core modules → PDF/DOCX or editable OCR artifact → feature preview → shared download. Source images stay in the browser unless the account workspace upload is separately chosen.
 - **PDF utilities:** tool URL selection → `selectPdfTool()` in `pdf-tools.js` → direct form/text/reflow editor for Edit PDF, PDF-lib operations for basic utilities, or `setupAdvancedTool()`/`runAdvancedTool()` in `pdf-advanced-tools.js` → feature preview/status → `downloadPdfToolBlob()` or `downloadAdvancedBlob()`. AI summarization/translation use `runPdfAi()` and send extracted/entered text only after consent.
-- **Document editing:** the active local form/text/reflow editor is `pdf-preview-editor.js`. The separate optional reconstructed workflow in `pdf-word-editor.js` requires an authenticated self-hosted API, FastAPI processor and configured ONLYOFFICE service.
+- **Document editing:** PDF upload uses local PDF.js to render and extract per-page text/operator metadata, `reconstructPdfDocument()` groups positioned runs into paragraph/heading nodes with page breaks, and `mountDocumentEditor()` opens the editable Tiptap document. Transactions update one revisioned model; PDF-lib generates and validates wrapped/paginated searchable text output, DOCX `Packer` creates a validated editable package, PDF.js previews the exact exported PDF Blob, and `document-download-service.js` handles validated browser downloads. The Cloudflare Worker reports optional self-hosted editor/processor capability as unavailable and returns JSON for unmatched `/api/*` paths rather than forwarding API requests to static assets. Optional ONLYOFFICE reconstruction is checked only after the user requests that mode and requires configured self-hosted services.
+- **Structured PDF limitations:** PDF.js text extraction does not expose original embedded font bytes, exact text colors, or paragraph semantics. The model preserves extracted font names/sizes/weight heuristics, run text, page coordinates, indentation and inferred line spacing; export currently substitutes bundled Liberation faces and reports substitutions. Source images/logos, vector artwork, page backgrounds, fixed page furniture and scanned-page backgrounds are detected where possible but are not reconstructed in the structured export. OCR remains a user-triggered browser feature. Direct overlays/forms remain available for fixed-position edits and are separate from reflow export.
 - **Account processing:** explicit account upload → `backend/processing.mjs` validation/ownership → PostgreSQL queue → `backend/worker.mjs` → Python converter → stored result/status → workspace polling and download.
 - **AI:** browser consent → same-origin Cloudflare route/Workers AI for public AI, or optional self-hosted Express/Python AI path as wired; no AI request occurs simply because a file was selected.
 - **Resume:** local import/field review/state → browser preview and PDF/DOCX export. Optional AI feedback requires consent and uses the configured Workers AI path.
@@ -128,9 +129,11 @@ These are statically visible calls or explicit event/API boundaries, not a compl
 | Advanced Run button | `pdf-advanced-tools.js:runAdvancedTool()` → operation-specific converter or `runPdfAi()` | Event-driven dispatch; feature determines the runtime branch. |
 | PDF/image/document download handlers | `app.js:downloadBlob()`, `pdf-tools.js:downloadPdfToolBlob()`, `pdf-advanced-tools.js:downloadAdvancedBlob()` | Convert a generated Blob into a browser download; helper selection is feature-specific. |
 | `pdf-word-editor.js` Start action | `startPdfWordEditor()` → `/api/document-edit/*` | Optional self-hosted document-edit API, authenticated session, and configured document processor. |
+| PDF upload and parsing | `loadPdfForPreviewEditing()` → `initializeStructuredPdfDocument()` → `reconstructPdfDocument()` → `mountDocumentEditor()` | Runs locally; no document-service request occurs during upload. |
+| Structured exports/downloads | `exportStructuredPdf()` / `exportStructuredDocx()` → `KaiDocumentDownloadService.prepare()`; download controls → `downloadStructuredArtifact()` | Captures model revision, validates PDF/DOCX, renders the generated PDF bytes in final preview, invalidates artifacts on edits/settings changes and downloads the retained artifact. |
 | `server.mjs:createApp()` | `mountProcessing()` and `mountDocumentEdit()` | Mounts separately maintained Express routers and security dependencies. |
 | `backend/worker.mjs` queue loop | `processJob()` → `runConverter()` → child Python worker | Claims an account job, runs a constrained converter, then stores terminal result/status. |
-| `cloudflare-worker.mjs:fetch()` | `cloudflare-ai.mjs:handleAiRequest()` | Routes `/api/ai/*` to Workers AI; all other requests go to the `ASSETS` binding. |
+| `cloudflare-worker.mjs:fetch()` | `cloudflare-ai.mjs:handleAiRequest()` / explicit document capability response | Routes `/api/ai/*`, returns actual unavailable backend flags for `/api/document-edit/availability`, returns JSON 404 for other `/api/*`, and forwards only non-API paths to `ASSETS`. |
 
 ## Source file lookup
 
@@ -146,10 +149,10 @@ See the feature-specific [generated symbol indexes](PROJECT_SOURCE_INDEX.md#targ
 |---|---|---|
 | Page routes and tool selection | `page-routes.mjs`, `frontend/main.tsx`, `frontend/ToolCards.tsx`, `pdf-tools.js` | All routed browser tools; test direct loads/history with `tests/page-routes.test.mjs`, `tests/react-shell.test.mjs`, route E2E |
 | File upload and validation | Browser file inputs in `app.js`, `pdf-tools.js`, `pdf-advanced-tools.js`; account validation in `backend/processing.mjs` | Image/PDF/document tools and account conversions; browser/server trust boundaries differ |
-| PDF parsing/render/export | PDF.js/pdf-lib runtime in `app.js`, `pdf-tools.js`, `pdf-advanced-tools.js`, `pdf-preview-editor.js`, `pdf-word-editor.js` | PDF utilities, conversion, editing, preview, export and download |
+| PDF parsing/render/export | PDF.js/pdf-lib runtime in `app.js`, `pdf-tools.js`, `pdf-advanced-tools.js`, `pdf-preview-editor.js`, `pdf-document-model.mjs`, `frontend/document-editor.ts`, `pdf-word-editor.js` | PDF utilities, structured reconstruction, editing, preview, export and download |
 | Font loading/embedding | `font-manager.js`, `font-manager-core.mjs`, `google-font-catalog.mjs` | PDF text, Word export, image OCR DOCX, resume/document editors; font subset and script shaping limits apply |
 | OCR | Browser `ocr.js`; server `backend/converter.py`; optional `backend/docproc/app.py` OCR | Image/document, PDF OCR, resume image import, account OCR, optional reconstructed PDF OCR |
-| Preview, export, download | Feature-specific preview/export plus `downloadBlob()` in `app.js`, `downloadPdfToolBlob()` in `pdf-tools.js`, advanced download helper and editor fallback | Any generated document/PDF; regression-test actual downloaded artifact, not only the UI link |
+| Preview, export, download | Feature-specific preview/export plus `downloadBlob()` in `app.js`, `downloadPdfToolBlob()` in `pdf-tools.js`, `document-download-service.js`, advanced download helper and editor fallback | Any generated document/PDF; structured PDF preview and downloads share the same revision-tagged validated Blob; regression-test actual downloaded artifact, not only the UI link |
 | Document size and paper controls | `document-size-controls.js`, `document-size-core.mjs`, editor-specific controls | Image outputs, PDF resize and reconstructed PDF editing; target size is best effort, not a universal promise |
 | Authentication/session/CSRF | `backend/security.mjs`, `backend/email-auth.mjs`, `backend/oauth.mjs` | Workspace, file conversion, signatures and document editing; run identity integration tests when available |
 | Database access/job queue | `backend/db.mjs`, `backend/processing.mjs`, `backend/worker.mjs`, migrations | Accounts, files, conversion jobs, audit; preserve migration history and test against disposable PostgreSQL only |
@@ -344,7 +347,7 @@ Use `.env.example` and README's [environment reference](../README.md#environment
 |---|---|---|
 | Routes and React shell | `tests/page-routes.test.mjs`, `tests/react-shell.test.mjs`, `e2e/tool-routes.spec.mjs` | `node --test tests/page-routes.test.mjs tests/react-shell.test.mjs`; `npm run test:e2e -- --grep "tool"` |
 | PDF utility navigation/behavior | `tests/pdf-tools-navigation.test.mjs`, `e2e/pdf-utilities.spec.mjs` | `node --test tests/pdf-tools-navigation.test.mjs`; focused E2E |
-| PDF editor, reflow and actual download | `tests/pdf-preview-full-edit.test.mjs`, `tests/document-edit.test.mjs`, `e2e/pdf-editor.spec.mjs` | Focused `node --test`; `npm run test:e2e -- --grep "PDF"` |
+| PDF editor, reconstruction, validated artifacts and actual downloads | `tests/pdf-document-model.test.mjs`, `tests/document-download-service.test.mjs`, `tests/pdf-preview-full-edit.test.mjs`, `tests/document-edit.test.mjs`, `e2e/pdf-editor.spec.mjs` | `node --test tests/pdf-document-model.test.mjs tests/document-download-service.test.mjs tests/cloudflare-ai.test.mjs tests/pdf-preview-full-edit.test.mjs`; `npm run test:e2e -- --grep "PDF"` |
 | PDF-to-Word/image and Word workflows | `tests/pdf-to-word.test.mjs`, `tests/image-word.test.mjs`, `e2e/document-workflows.spec.mjs` | Focused `node --test`; `npm run test:e2e` |
 | Image OCR | `tests/image-word.test.mjs`, `e2e/image-to-document.spec.mjs` | Browser and system OCR prerequisites vary |
 | Fonts and size controls | `tests/font-manager.test.mjs`, `tests/document-size.test.mjs` | `node --test tests/font-manager.test.mjs tests/document-size.test.mjs` |
@@ -356,6 +359,13 @@ Use `.env.example` and README's [environment reference](../README.md#environment
 | Documentation index | `scripts/update-project-index.mjs` | `npm run docs:update`, `npm run docs:check` |
 
 Tests establish only the behaviors they exercise. Current coverage does not prove production Cloudflare account settings, live OIDC/SMTP, real external CDN availability, full document fidelity, live ONLYOFFICE callbacks or all OS/browser combinations.
+
+### Current PDF editor verification
+
+- `npm test`: 70 passed, 0 failed, 3 skipped (PostgreSQL/external OCR prerequisites unavailable).
+- `npm run test:e2e`: 58 passed in Chromium; the focused `e2e/pdf-editor.spec.mjs` rerun passed all 19 tests after the final export-preview change.
+- `npm run build`, `npm run docs:update` and `npm run docs:check`: passed.
+- The browser test captures PDF and DOCX downloads, reopens the PDF to verify edited text, checks DOCX package XML, and compares downloaded PDF bytes with final-preview bytes. Firefox, Safari and live Cloudflare production browser checks were not run; deployment was not requested.
 
 ## Index maintenance
 
@@ -371,14 +381,15 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 
 | Date | Feature IDs | Summary | Affected files / checks |
 |---|---|---|---|
+| 2026-12-17 | PDF-EDIT-001, PDF-DIRECT-EDIT-001, INFRA-CLOUDFLARE-001 | Activate browser-first structured editing and revision-validated PDF/DOCX downloads; optional Cloudflare document services are accurately reported unavailable. Source graphics and exact embedded fonts remain unsupported in structured reconstruction. | `pdf-document-model.mjs`, `pdf-preview-editor.js`, `frontend/document-editor.ts`, `document-download-service.js`, `cloudflare-worker.mjs`, editor assets/tests, `docs/04_IMPLEMENTED_FEATURES.md`, `docs/19_CHANGELOG.md`; `npm test` 70 passed/3 skipped, full Playwright 58 passed, build/docs checks passed; no production deployment/browser check. |
 | 2026-12-17 | INFRA-CI-001, APP-SHELL-001 | Add the primary infrastructure/source-navigation index, AST index generator, freshness check and Copilot task workflow. Correct contradictory PDF-tool status notes. | `documents/PROJECT_INFRA.md`, `.github/copilot-instructions.md`, `scripts/update-project-index.mjs`, package scripts, CI, README, `docs/04_IMPLEMENTED_FEATURES.md`, `docs/06_COMMAND_REFERENCE.md`, `docs/19_CHANGELOG.md`; validation recorded in task report. |
 
 <!-- PROJECT-INDEX:START -->
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `715c4cb06659269c6e4e79b424f6157cbfe630d6` (base revision; indexed content also includes current working-tree changes)
+- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f` (base revision; indexed content also includes current working-tree changes)
 - Index Schema Version: 1
-- Source Index Status: 863f295b030c1bb57348064e4deaad7273c2702f4db1e14e4792596c6c5c4919
-- Indexed files: 124; AST symbols: 1129; imports: 321; HTTP routes: 52
+- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
+- Indexed files: 127; AST symbols: 1201; imports: 324; HTTP routes: 53
 - Full [source-file, symbol, import and dependency index](PROJECT_SOURCE_INDEX.md#source-file-lookup) is maintained separately to keep this primary navigation document focused.
 
 ### Feature-to-source lookup
@@ -390,9 +401,9 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 | IMG-DOC-OCR-001 | [`app.js`](../app.js), [`image-ocr-word-core.mjs`](../image-ocr-word-core.mjs), [`ocr.js`](../ocr.js) | 24 |
 | WORD-PDF-001 | [`app.js`](../app.js), [`text-converter.js`](../text-converter.js) | 23 |
 | PDF-WORD-001 | [`app.js`](../app.js), [`pdf-to-word-core.mjs`](../pdf-to-word-core.mjs), [`ocr.js`](../ocr.js) | 17 |
-| WORD-EDIT-001 | [`frontend/document-editor.ts`](../frontend/document-editor.ts), [`text-converter.js`](../text-converter.js), [`app.js`](../app.js) | 80 |
+| WORD-EDIT-001 | [`frontend/document-editor.ts`](../frontend/document-editor.ts), [`text-converter.js`](../text-converter.js), [`app.js`](../app.js) | 96 |
 | PDF-EDIT-001 | [`pdf-word-editor.js`](../pdf-word-editor.js), [`backend/document-edit.mjs`](../backend/document-edit.mjs), [`backend/docproc/app.py`](../backend/docproc/app.py) | 75 |
-| PDF-DIRECT-EDIT-001 | [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 66 |
+| PDF-DIRECT-EDIT-001 | [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 81 |
 | PDF-UTILS-001 | [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js) | 53 |
 | APP-CORE-001 | [`app.js`](../app.js) | 89 |
 | PDF-MERGE-001 | [`pdf-tools.js`](../pdf-tools.js) | 3 |
@@ -433,9 +444,9 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 | AUTH-001 | [`backend/email-auth.mjs`](../backend/email-auth.mjs), [`backend/oauth.mjs`](../backend/oauth.mjs), [`backend/security.mjs`](../backend/security.mjs), [`studio.js`](../studio.js) | 42 |
 | WORKSPACE-001 | [`studio.js`](../studio.js), [`server.mjs`](../server.mjs) | 35 |
 | PROCESSING-001 | [`backend/processing.mjs`](../backend/processing.mjs), [`backend/worker.mjs`](../backend/worker.mjs), [`backend/converter.py`](../backend/converter.py), [`backend/docproc/app.py`](../backend/docproc/app.py) | 55 |
-| SHARED-PREVIEW-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`pdf-word-editor.js`](../pdf-word-editor.js) | 52 |
-| SHARED-EXPORT-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`frontend/document-editor.ts`](../frontend/document-editor.ts) | 20 |
-| SHARED-DOWNLOAD-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`pdf-word-editor.js`](../pdf-word-editor.js), [`studio.js`](../studio.js) | 11 |
+| SHARED-PREVIEW-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`pdf-word-editor.js`](../pdf-word-editor.js) | 54 |
+| SHARED-EXPORT-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`frontend/document-editor.ts`](../frontend/document-editor.ts) | 23 |
+| SHARED-DOWNLOAD-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`pdf-word-editor.js`](../pdf-word-editor.js), [`studio.js`](../studio.js) | 13 |
 | INFRA-CLOUDFLARE-001 | [`wrangler.jsonc`](../wrangler.jsonc), [`cloudflare-worker.mjs`](../cloudflare-worker.mjs), [`functions/api/ai/[[path]].js`](../functions/api/ai/%5B%5Bpath%5D%5D.js), [`.github/workflows/platform.yml`](../.github/workflows/platform.yml) | 2 |
 | INFRA-API-001 | [`server.mjs`](../server.mjs), [`backend/`](../backend/) | 148 |
 | INFRA-DATABASE-001 | [`backend/db.mjs`](../backend/db.mjs), [`backend/migrate.mjs`](../backend/migrate.mjs), [`migrations/`](../migrations/) | 6 |

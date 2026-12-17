@@ -4,9 +4,9 @@
 ## browser-documents — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `715c4cb06659269c6e4e79b424f6157cbfe630d6`
+- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
 - Index Schema Version: 1
-- Source Index Status: 863f295b030c1bb57348064e4deaad7273c2702f4db1e14e4792596c6c5c4919
+- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
 - Files: 7; symbols: 213; imports: 0; HTTP routes: 0
 
 ### Source-file lookup

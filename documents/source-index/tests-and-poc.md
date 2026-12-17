@@ -4,10 +4,10 @@
 ## tests-and-poc — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `715c4cb06659269c6e4e79b424f6157cbfe630d6`
+- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
 - Index Schema Version: 1
-- Source Index Status: 863f295b030c1bb57348064e4deaad7273c2702f4db1e14e4792596c6c5c4919
-- Files: 36; symbols: 183; imports: 157; HTTP routes: 0
+- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
+- Files: 36; symbols: 208; imports: 159; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -15,12 +15,12 @@
 |---|---:|---|
 | [`e2e/document-workflows.spec.mjs`](../../e2e/document-workflows.spec.mjs) | 236 | — |
 | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs) | 167 | — |
-| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs) | 437 | — |
+| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs) | 608 | — |
 | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs) | 51 | — |
 | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs) | 179 | — |
 | [`e2e/resume-builder.spec.mjs`](../../e2e/resume-builder.spec.mjs) | 49 | — |
 | [`e2e/support/document-fixtures.mjs`](../../e2e/support/document-fixtures.mjs) | 177 | — |
-| [`e2e/tool-routes.spec.mjs`](../../e2e/tool-routes.spec.mjs) | 71 | — |
+| [`e2e/tool-routes.spec.mjs`](../../e2e/tool-routes.spec.mjs) | 72 | — |
 | [`e2e/workspace-routes.spec.mjs`](../../e2e/workspace-routes.spec.mjs) | 79 | — |
 | [`poc/onlyoffice/evaluate-pdf-to-docx.py`](../../poc/onlyoffice/evaluate-pdf-to-docx.py) | 108 | — |
 | [`poc/onlyoffice/generate-sample.mjs`](../../poc/onlyoffice/generate-sample.mjs) | 59 | — |
@@ -28,10 +28,11 @@
 | [`tests/ai-api.test.mjs`](../../tests/ai-api.test.mjs) | 71 | — |
 | [`tests/ai-service-python.test.mjs`](../../tests/ai-service-python.test.mjs) | 17 | — |
 | [`tests/app-version.test.mjs`](../../tests/app-version.test.mjs) | 11 | — |
-| [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs) | 147 | — |
+| [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs) | 176 | — |
 | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs) | 206 | — |
 | [`tests/compose-config.test.mjs`](../../tests/compose-config.test.mjs) | 18 | — |
 | [`tests/docproc.test.py`](../../tests/docproc.test.py) | 86 | — |
+| [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs) | 53 | — |
 | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs) | 205 | — |
 | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs) | 115 | — |
 | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs) | 91 | — |
@@ -39,13 +40,12 @@
 | [`tests/identity.test.mjs`](../../tests/identity.test.mjs) | 29 | — |
 | [`tests/image-word.test.mjs`](../../tests/image-word.test.mjs) | 98 | — |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs) | 42 | — |
-| [`tests/pdf-editor-routing.test.mjs`](../../tests/pdf-editor-routing.test.mjs) | 38 | — |
+| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs) | 79 | — |
 | [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs) | 104 | — |
 | [`tests/pdf-to-word.test.mjs`](../../tests/pdf-to-word.test.mjs) | 51 | — |
 | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs) | 115 | — |
 | [`tests/processing.test.mjs`](../../tests/processing.test.mjs) | 145 | — |
 | [`tests/project-index.test.mjs`](../../tests/project-index.test.mjs) | 29 | — |
-| [`tests/public-repository-links.test.mjs`](../../tests/public-repository-links.test.mjs) | 26 | — |
 | [`tests/react-shell.test.mjs`](../../tests/react-shell.test.mjs) | 20 | — |
 | [`tests/resume-builder.test.mjs`](../../tests/resume-builder.test.mjs) | 101 | — |
 | [`tests/test_ai_service.py`](../../tests/test_ai_service.py) | 109 | — |
@@ -59,12 +59,18 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | finishImageCropReviews | Function | [`e2e/document-workflows.spec.mjs`](../../e2e/document-workflows.spec.mjs#L11) | 11–22 | — | Internal<br>`finishImageCropReviews(page)` |
 | acceptPendingCropReview | Function | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs#L3) | 3–12 | — | Internal<br>`acceptPendingCropReview(page)` |
 | useImageWorkspace | Function | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs#L14) | 14–26 | — | Internal<br>`useImageWorkspace(page)` |
-| openPdfEditor | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L27) | 27–41 | — | Internal<br>`openPdfEditor(page, buffer = fixture)` |
-| pdfTextTarget | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L43) | 43–45 | — | Internal<br>`pdfTextTarget(page, text)` |
-| readPdfText | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L47) | 47–63 | — | Internal<br>`readPdfText(buffer)` |
-| downloadEditedPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L65) | 65–72 | — | Internal<br>`downloadEditedPdf(page)` |
-| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L122) | 122–124 | — | Internal |
-| boldFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L249) | 249–250 | — | Internal |
+| openPdfEditor | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L69) | 69–83 | — | Internal<br>`openPdfEditor(page, buffer = fixture)` |
+| pdfTextTarget | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L85) | 85–87 | — | Internal<br>`pdfTextTarget(page, text)` |
+| readPdfText | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L89) | 89–105 | — | Internal<br>`readPdfText(buffer)` |
+| downloadEditedPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L107) | 107–114 | — | Internal<br>`downloadEditedPdf(page)` |
+| readPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L116) | 116–129 | — | Internal<br>`readPdf(buffer)` |
+| inspectPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L131) | 131–150 | — | Internal<br>`inspectPdf(buffer)` |
+| readDocxDocumentXml | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L152) | 152–176 | — | Internal<br>`readDocxDocumentXml(buffer)` |
+| previewBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L218) | 218–220 | — | Internal |
+| pdfBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L226) | 226–226 | — | Internal |
+| docxBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L247) | 247–247 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L293) | 293–295 | — | Internal |
+| boldFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L420) | 420–421 | — | Internal |
 | choosePdf | Function | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs#L6) | 6–17 | — | Internal<br>`choosePdf(page, picker)` |
 | openPdfTool | Function | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs#L5) | 5–8 | — | Internal<br>`openPdfTool(page, feature)` |
 | loadManagedPdf | Function | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs#L10) | 10–16 | — | Internal<br>`loadManagedPdf(page, texts = ["First page", "Second page"])` |
@@ -90,7 +96,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | readMockArchive | Function | [`e2e/support/document-fixtures.mjs`](../../e2e/support/document-fixtures.mjs#L159) | 159–161 | — | Exported<br>`readMockArchive(download)` |
 | makePng | Function | [`e2e/support/document-fixtures.mjs`](../../e2e/support/document-fixtures.mjs#L163) | 163–176 | — | Exported<br>`makePng(page, color = "#334455")` |
 | dataUrl | Constant/configuration | [`e2e/support/document-fixtures.mjs`](../../e2e/support/document-fixtures.mjs#L164) | 164–174 | — | Internal |
-| url | Constant/configuration | [`e2e/tool-routes.spec.mjs`](../../e2e/tool-routes.spec.mjs#L44) | 44–44 | — | Internal |
+| url | Constant/configuration | [`e2e/tool-routes.spec.mjs`](../../e2e/tool-routes.spec.mjs#L45) | 45–45 | — | Internal |
 | mockWorkspace | Function | [`e2e/workspace-routes.spec.mjs`](../../e2e/workspace-routes.spec.mjs#L3) | 3–27 | — | Internal<br>`mockWorkspace(page, initialRole)` |
 | conversion | Constant/configuration | [`e2e/workspace-routes.spec.mjs`](../../e2e/workspace-routes.spec.mjs#L57) | 57–57 | — | Internal |
 | tokens | Function | [`poc/onlyoffice/evaluate-pdf-to-docx.py`](../../poc/onlyoffice/evaluate-pdf-to-docx.py#L16) | 16–17 | — | Exported<br>`tokens(value: str)` |
@@ -118,14 +124,16 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | env | Constant/configuration | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L69) | 69–72 | — | Internal |
 | run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L70) | 70–70 | — | Internal<br>`run()` |
 | fetch | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L71) | 71–71 | — | Internal<br>`fetch(request)` |
-| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L86) | 86–89 | — | Internal<br>`run(model, input)` |
-| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L104) | 104–107 | — | Internal<br>`run(model, input)` |
-| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L116) | 116–116 | — | Internal<br>`run()` |
-| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L119) | 119–119 | — | Internal<br>`run()` |
-| ai | Constant/configuration | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L123) | 123–123 | — | Internal |
-| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L123) | 123–123 | — | Internal<br>`run()` |
-| ai | Constant/configuration | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L138) | 138–138 | — | Internal |
-| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L138) | 138–138 | — | Internal<br>`run()` |
+| env | Constant/configuration | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L81) | 81–86 | — | Internal |
+| fetch | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L82) | 82–85 | — | Internal<br>`fetch(request)` |
+| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L115) | 115–118 | — | Internal<br>`run(model, input)` |
+| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L133) | 133–136 | — | Internal<br>`run(model, input)` |
+| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L145) | 145–145 | — | Internal<br>`run()` |
+| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L148) | 148–148 | — | Internal<br>`run()` |
+| ai | Constant/configuration | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L152) | 152–152 | — | Internal |
+| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L152) | 152–152 | — | Internal<br>`run()` |
+| ai | Constant/configuration | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L167) | 167–167 | — | Internal |
+| run | Function property | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs#L167) | 167–167 | — | Internal<br>`run()` |
 | projectFixture | Constant/configuration | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs#L11) | 11–20 | — | Internal |
 | right | Constant/configuration | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs#L37) | 37–37 | — | Internal |
 | left | Constant/configuration | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs#L46) | 46–46 | — | Internal |
@@ -142,6 +150,14 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | DocumentProcessorTests.test_layout_updates_docx_and_revision | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L55) | 55–65 | — | Exported<br>`test_layout_updates_docx_and_revision(self)` |
 | DocumentProcessorTests.test_lossless_optimizer_preserves_page_count_and_text | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L67) | 67–73 | — | Exported<br>`test_lossless_optimizer_preserves_page_count_and_text(self)` |
 | DocumentProcessorTests.test_internal_token_is_required | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L75) | 75–81 | — | Exported<br>`test_internal_token_is_required(self)` |
+| context | Constant/configuration | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L11) | 11–27 | — | Internal |
+| createObjectURL | Function property | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L16) | 16–16 | — | Internal<br>`createObjectURL(blob)` |
+| revokeObjectURL | Function property | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L17) | 17–17 | — | Internal<br>`revokeObjectURL(url)` |
+| append | Method | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L20) | 20–20 | — | Internal<br>`append()` |
+| createElement | Function property | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L21) | 21–24 | — | Internal<br>`createElement()` |
+| click | Method | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L22) | 22–22 | — | Internal<br>`click()` |
+| remove | Method | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L23) | 23–23 | — | Internal<br>`remove()` |
+| setTimeout | Function property | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L26) | 26–26 | — | Internal<br>`setTimeout(callback)` |
 | docxBytes | Constant/configuration | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs#L10) | 10–10 | — | Internal |
 | response | Function | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs#L12) | 12–14 | — | Internal<br>`response(body, status = 200, headers = {})` |
 | signedJwt | Function | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs#L16) | 16–19 | — | Internal<br>`signedJwt(payload)` |
@@ -196,6 +212,15 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | state | Constant/configuration | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L89) | 89–89 | — | Internal |
 | flowCount | Function | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L92) | 92–92 | — | Internal<br>`flowCount()` |
 | freshSession | Constant/configuration | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L109) | 109–109 | — | Internal |
+| makePdfPages | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L5) | 5–22 | — | Internal<br>`makePdfPages(pageItems)` |
+| getPage | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L9) | 9–20 | — | Internal<br>`getPage(pageNumber)` |
+| getViewport | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L12) | 12–12 | — | Internal<br>`getViewport()` |
+| getTextContent | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L13) | 13–16 | — | Internal<br>`getTextContent()` |
+| getOperatorList | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L17) | 17–17 | — | Internal<br>`getOperatorList()` |
+| getAnnotations | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L18) | 18–18 | — | Internal<br>`getAnnotations()` |
+| cleanup | Method | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L19) | 19–19 | — | Internal<br>`cleanup()` |
+| makePdf | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L24) | 24–26 | — | Internal<br>`makePdf(items)` |
+| item | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L28) | 28–37 | — | Internal<br>`item(str, x, y, width = 100)` |
 | expectedFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L6) | 6–12 | — | Internal |
 | menuFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L19) | 19–19 | — | Internal |
 | routedFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L22) | 22–22 | — | Internal |
@@ -250,6 +275,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L1) | 1 | `@playwright/test` | test, expect |
 | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L2) | 2 | `pdf-lib` | degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb |
 | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L3) | 3 | `pdfjs-dist/legacy/build/pdf.mjs` | pdfjs |
+| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L4) | 4 | `node:zlib` | inflateRawSync |
 | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs#L1) | 1 | `@playwright/test` | test, expect |
 | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs#L2) | 2 | `pdf-lib` | PDFDocument |
 | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs#L1) | 1 | `@playwright/test` | test, expect |
@@ -320,6 +346,10 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`tests/docproc.test.py`](../../tests/docproc.test.py#L16) | 16 | `fastapi` | HTTPException |
 | [`tests/docproc.test.py`](../../tests/docproc.test.py#L17) | 17 | `fastapi.security` | HTTPAuthorizationCredentials |
 | [`tests/docproc.test.py`](../../tests/docproc.test.py#L19) | 19 | `backend.docproc` | app |
+| [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L1) | 1 | `node:test` | test |
+| [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L2) | 2 | `node:assert/strict` | assert |
+| [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L3) | 3 | `node:fs/promises` | readFile |
+| [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L4) | 4 | `node:vm` | vm |
 | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs#L1) | 1 | `node:assert/strict` | assert |
 | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs#L2) | 2 | `node:events` | once |
 | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs#L3) | 3 | `express` | express |
@@ -352,9 +382,9 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs#L4) | 4 | `node:test` | test |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs#L5) | 5 | `../page-routes.mjs` | pageRoutes, pdfFeatures, toolPaths |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs#L6) | 6 | `../server.mjs` | createApp |
-| [`tests/pdf-editor-routing.test.mjs`](../../tests/pdf-editor-routing.test.mjs#L1) | 1 | `node:test` | test |
-| [`tests/pdf-editor-routing.test.mjs`](../../tests/pdf-editor-routing.test.mjs#L2) | 2 | `node:assert/strict` | assert |
-| [`tests/pdf-editor-routing.test.mjs`](../../tests/pdf-editor-routing.test.mjs#L3) | 3 | `node:fs/promises` | readFile |
+| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L1) | 1 | `node:test` | test |
+| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L2) | 2 | `node:assert/strict` | assert |
+| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L3) | 3 | `../pdf-document-model.mjs` | reconstructPdfDocument |
 | [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs#L3) | 3 | `node:fs/promises` | readFile |
@@ -380,9 +410,6 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`tests/project-index.test.mjs`](../../tests/project-index.test.mjs#L4) | 4 | `node:path` | path |
 | [`tests/project-index.test.mjs`](../../tests/project-index.test.mjs#L5) | 5 | `node:test` | test |
 | [`tests/project-index.test.mjs`](../../tests/project-index.test.mjs#L6) | 6 | `node:url` | fileURLToPath |
-| [`tests/public-repository-links.test.mjs`](../../tests/public-repository-links.test.mjs#L1) | 1 | `node:assert/strict` | assert |
-| [`tests/public-repository-links.test.mjs`](../../tests/public-repository-links.test.mjs#L2) | 2 | `node:fs/promises` | readFile |
-| [`tests/public-repository-links.test.mjs`](../../tests/public-repository-links.test.mjs#L3) | 3 | `node:test` | test |
 | [`tests/react-shell.test.mjs`](../../tests/react-shell.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/react-shell.test.mjs`](../../tests/react-shell.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/react-shell.test.mjs`](../../tests/react-shell.test.mjs#L3) | 3 | `node:fs/promises` | readFile |

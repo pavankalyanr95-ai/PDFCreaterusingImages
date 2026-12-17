@@ -20,7 +20,7 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=57" rel="stylesheet">
+    <link href="/styles.css?v=58" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
     <script src="/font-manager.js" type="module"></script>
@@ -30,7 +30,8 @@
     <script defer src="/pdf-tools.js?v=27"></script>
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
-    <script defer src="/pdf-preview-editor.js?v=23"></script>
+    <script defer src="/document-download-service.js?v=1"></script>
+    <script defer src="/pdf-preview-editor.js?v=24"></script>
     <script defer src="/pdf-word-editor.js?v=1"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
@@ -747,6 +748,157 @@
                             Process PDFs <span aria-hidden="true">→</span></button>
                         <p aria-live="polite" class="status-message" id="pdf-to-pdf-status" role="status"></p>
                         <div hidden id="pdf-preview-editor">
+                            <p class="conversion-note">Edit reconstructed paragraphs directly in the browser-first
+                                structured workspace. Original-page text selection remains available for fixed-position
+                                edits and forms; the original PDF is never sent to a service by this workflow.</p>
+                            <section aria-label="Structured PDF editor" class="structured-pdf-workspace" hidden
+                                     id="structured-pdf-workspace">
+                                <div class="structured-pdf-toolbar">
+                                    <button class="signature-button" id="structured-pdf-insert-paragraph" type="button">Insert text</button>
+                                    <button class="signature-button" id="structured-pdf-undo" type="button">Undo</button>
+                                    <button class="signature-button" id="structured-pdf-redo" type="button">Redo</button>
+                                    <button class="signature-button" data-document-command="bold" type="button">Bold</button>
+                                    <button class="signature-button" data-document-command="italic" type="button">Italic</button>
+                                    <button class="signature-button" data-document-command="underline" type="button">Underline</button>
+                                    <button class="signature-button" data-document-command="strike" type="button">Strikethrough</button>
+                                    <button class="signature-button" data-document-command="orderedList" type="button">Numbered list</button>
+                                    <button class="signature-button" data-document-command="bulletList" type="button">Bulleted list</button>
+                                    <button class="signature-button" data-document-command="table" type="button">Insert table</button>
+                                    <button class="create-button conversion-button" id="structured-pdf-save"
+                                            type="button">Save Changes and Preview</button>
+                                    <button class="create-button conversion-button" id="structured-pdf-download-pdf-top"
+                                            type="button" disabled>Download Edited PDF</button>
+                                    <button class="signature-button" id="structured-pdf-download-docx-top"
+                                            type="button" disabled>Download Editable DOCX</button>
+                                </div>
+                                <div class="structured-pdf-layout-controls">
+                                    <label class="pdf-output-name" for="structured-pdf-font-family">
+                                        <span>Font family</span>
+                                        <select id="structured-pdf-font-family">
+                                            <option value="Liberation Sans">Liberation Sans</option>
+                                            <option value="Liberation Serif">Liberation Serif</option>
+                                            <option value="Liberation Mono">Liberation Mono</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-font-size">
+                                        <span>Font size</span><input id="structured-pdf-font-size" type="number" min="6" max="72" value="12">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-color">
+                                        <span>Text color</span><input id="structured-pdf-color" type="color" value="#202033">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-align">
+                                        <span>Alignment</span>
+                                        <select id="structured-pdf-align">
+                                            <option value="left">Left</option><option value="center">Center</option>
+                                            <option value="right">Right</option><option value="justify">Justify</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-line-spacing">
+                                        <span>Line spacing</span><input id="structured-pdf-line-spacing" type="number" min="1" max="3" step="0.1" value="1.4">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-space-after">
+                                        <span>Paragraph spacing (pt)</span><input id="structured-pdf-space-after" type="number" min="0" max="72" step="1" value="0">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-paper-size">
+                                        <span>Paper size</span>
+                                        <select id="structured-pdf-paper-size">
+                                            <option value="original">Keep original size</option><option value="a3">A3</option>
+                                            <option value="a4">A4</option><option value="a5">A5</option>
+                                            <option value="letter">Letter</option><option value="legal">Legal</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-orientation">
+                                        <span>Orientation</span>
+                                        <select id="structured-pdf-orientation">
+                                            <option value="original">Original</option><option value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-target-preset">
+                                        <span>Target PDF size</span>
+                                        <select id="structured-pdf-target-preset">
+                                            <option value="0">No limit</option><option value="1048576">Up to 1 MB</option>
+                                            <option value="2097152">Up to 2 MB</option><option value="5242880">Up to 5 MB</option>
+                                            <option value="10485760">Up to 10 MB</option><option value="custom">Custom</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-target-size" hidden
+                                           id="structured-pdf-target-custom-control">
+                                        <span>Custom size</span><input id="structured-pdf-target-size" type="number" min="1" value="5">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-target-unit" hidden
+                                           id="structured-pdf-target-unit-control">
+                                        <span>Unit</span><select id="structured-pdf-target-unit"><option>MB</option><option>KB</option></select>
+                                    </label>
+                                </div>
+                                <div class="structured-pdf-export">
+                                    <label class="pdf-output-name" for="structured-pdf-name">
+                                        <span>Output filename</span><input id="structured-pdf-name" maxlength="100" value="edited-document">
+                                    </label>
+                                    <button class="create-button conversion-button" id="structured-pdf-export-pdf"
+                                            type="button">Export PDF and Preview</button>
+                                    <button class="signature-button" id="structured-pdf-export-docx"
+                                            type="button">Prepare Editable DOCX</button>
+                                    <button class="signature-button" id="structured-pdf-download-pdf"
+                                            type="button" disabled>Download Edited PDF</button>
+                                    <button class="signature-button" id="structured-pdf-download-docx"
+                                            type="button" disabled>Download Editable DOCX</button>
+                                    <a class="pdf-preview-download-link" hidden download id="structured-pdf-pdf-link">Download PDF artifact</a>
+                                    <a class="pdf-preview-download-link" hidden download id="structured-pdf-docx-link">Download DOCX artifact</a>
+                                    <span id="structured-pdf-file-info"></span>
+                                </div>
+                                <p aria-live="polite" class="status-message" id="structured-pdf-status" role="status"></p>
+                                <ul class="document-warning-list" id="structured-pdf-warnings"></ul>
+                                <div class="structured-pdf-workbench">
+                                    <aside aria-label="PDF pages" class="structured-pdf-sidebar">
+                                        <button class="signature-button" id="structured-pdf-sidebar-toggle" type="button">Collapse pages</button>
+                                        <p id="structured-pdf-page-count"></p>
+                                        <nav aria-label="Page thumbnails" id="structured-pdf-thumbnails"></nav>
+                                    </aside>
+                                    <main class="structured-pdf-canvas">
+                                        <div aria-label="Document preview mode" class="pdf-editor-mode-switch">
+                                            <button aria-pressed="false" data-document-mode="original" type="button">Original</button>
+                                            <button aria-pressed="true" data-document-mode="edit" type="button">Edit document</button>
+                                            <button aria-pressed="false" data-document-mode="preview" type="button">Final PDF preview</button>
+                                        </div>
+                                        <label class="structured-pdf-zoom" for="structured-pdf-zoom">
+                                            Zoom <input id="structured-pdf-zoom" type="range" min="50" max="150" step="10" value="100">
+                                            <output id="structured-pdf-zoom-value">100%</output>
+                                        </label>
+                                        <div class="structured-pdf-view" data-document-panel="edit">
+                                            <div class="kai-structured-editor-host" id="structured-pdf-editor"></div>
+                                        </div>
+                                        <div class="structured-pdf-view" data-document-panel="original" hidden
+                                             id="structured-pdf-original"></div>
+                                        <div class="structured-pdf-view" data-document-panel="preview" hidden
+                                             id="structured-pdf-final-preview"></div>
+                                    </main>
+                                    <aside aria-label="Document formatting" class="structured-pdf-properties">
+                                        <h4>Text formatting</h4>
+                                        <p>Select text in the document to apply formatting.</p>
+                                        <label><input type="checkbox" data-format-command="bold"> Bold</label>
+                                        <label><input type="checkbox" data-format-command="italic"> Italic</label>
+                                        <label><input type="checkbox" data-format-command="underline"> Underline</label>
+                                        <label><input type="checkbox" data-format-command="strike"> Strikethrough</label>
+                                        <button class="signature-button" data-document-command="indent" type="button">Indent paragraph</button>
+                                        <label class="pdf-output-name" for="structured-pdf-find"><span>Find text</span><input id="structured-pdf-find"></label>
+                                        <label class="pdf-output-name" for="structured-pdf-replace"><span>Replace with</span><input id="structured-pdf-replace"></label>
+                                        <button class="signature-button" id="structured-pdf-replace-button" type="button">Find and replace</button>
+                                        <button class="signature-button" id="structured-pdf-ocr" type="button">Run OCR on scanned pages</button>
+                                        <label class="pdf-output-name" for="structured-pdf-image-input">
+                                            <span>Insert image</span><input accept="image/png,image/jpeg" id="structured-pdf-image-input" type="file">
+                                        </label>
+                                    </aside>
+                                </div>
+                                <div class="structured-pdf-bottom-downloads">
+                                    <button class="create-button conversion-button" id="structured-pdf-save-bottom"
+                                            type="button">Save Changes and Preview</button>
+                                    <button class="create-button conversion-button" id="structured-pdf-download-pdf-bottom"
+                                            type="button" disabled>Download Edited PDF</button>
+                                    <button class="signature-button" id="structured-pdf-download-docx-bottom"
+                                            type="button" disabled>Download Editable DOCX</button>
+                                </div>
+                            </section>
                             <p class="conversion-note">Click text directly on the page to select it, then edit the
                                 selected line below. Search all 1,961 Google Fonts or choose a system/uploaded font in
                                 Font Manager. The editor also supports form fields and added text. PDF text replacement

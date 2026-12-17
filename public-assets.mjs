@@ -5,6 +5,7 @@ export const publicAssets = [
   "react-shell.js",
   "pdf-runtime.js",
   "document-editor.js",
+  "document-download-service.js",
   "guide.html",
   "policies.html",
   "studio.html",

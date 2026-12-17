@@ -12,6 +12,9 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
   const links = [];
 
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+    if (pageNumber > 1) {
+      content.push({ type: "pageBreak", attrs: { id: `page-break-${pageNumber}` } });
+    }
     const page = await pdf.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1 });
     const pageContent = await page.getTextContent({ includeMarkedContent: false });
@@ -48,7 +51,8 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
       paragraphs: paragraphs.map(({ node }) => node)
     };
     pages.push(pageModel);
-    for (const { node, lineIndexes } of paragraphs) {
+    for (const [paragraphIndex, { node, lineIndexes }] of paragraphs.entries()) {
+      node.attrs.id = `page-${pageNumber}-paragraph-${paragraphIndex + 1}`;
       content.push(node);
       sourceMap.push({
         nodeIndex: content.length - 1,
@@ -64,7 +68,7 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
   if (imageCount) warnings.add(`${imageCount} image painting operation${imageCount === 1 ? "" : "s"} were detected but not embedded into the editable document.`);
   if (vectorCount) warnings.add(`${vectorCount} vector drawing operation${vectorCount === 1 ? "" : "s"} were detected but not reconstructed as editable shapes.`);
   if (fontReferences.size) warnings.add("PDF.js exposes font names and text geometry but not the original embedded font bytes or text colors through this extraction path; export reports font substitutions.");
-  if (signatureFieldCount) warnings.add("The PDF contains digital signature fields. Editing/export creates a new document and cannot preserve signature authentication.");
+  if (signatureFieldCount) warnings.add("The source contains digital signatures. Any edit/export creates a new document and invalidates its original cryptographic approval.");
   if (!links.length) warnings.add("Hyperlinks were not detected in PDF link annotations.");
 
   return {
@@ -157,7 +161,7 @@ function groupLinesIntoParagraphs(lines, pageNumber, warnings) {
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const line = lines[lineIndex];
     const previousLine = lines[lineIndex - 1];
-    const verticalGap = previousLine ? previousLine.baseline - line.baseline : Infinity;
+    const verticalGap = previousLine ? previousLine.baseline - line.baseline : 0;
     const indentDelta = previousLine ? Math.abs(line.left - previousLine.left) : Infinity;
     const likelyNewParagraph = !current
       || verticalGap > Math.max(line.fontSize, previousLine?.fontSize ?? line.fontSize) * 1.7
@@ -170,11 +174,11 @@ function groupLinesIntoParagraphs(lines, pageNumber, warnings) {
         left: line.left,
         firstLineLeft: line.left,
         fontSize: line.fontSize,
-        maxGap: 0
+        spaceBefore: groups.length
+          ? round(Math.max(0, verticalGap - line.fontSize * 1.35))
+          : 0
       };
       groups.push(current);
-    } else {
-      current.maxGap = Math.max(current.maxGap, verticalGap);
     }
     current.lines.push(line);
     current.lineIndexes.push(lineIndex);
@@ -187,10 +191,16 @@ function groupLinesIntoParagraphs(lines, pageNumber, warnings) {
     const isHeading = group.lines.length <= 2 && group.fontSize >= 15
       && group.fontSize > median(lines.map((line) => line.fontSize)) * 1.2;
     const listMatch = firstLineText.match(NUMBERED_ITEM);
+    const lineGaps = group.lines.slice(1).map((line, index) =>
+      group.lines[index].baseline - line.baseline);
+    const lineSpacing = lineGaps.length
+      ? round(Math.max(1, Math.min(3, median(lineGaps) / Math.max(group.fontSize, 1))))
+      : 1.4;
     const paragraphAttrs = {
       leftIndent: round(Math.max(0, continuationLeft - 54)),
       firstLineIndent: round(group.firstLineLeft - continuationLeft),
-      spaceBefore: round(Math.max(0, group.maxGap - group.fontSize * 1.35)),
+      spaceBefore: group.spaceBefore,
+      lineSpacing,
       sourcePage: pageNumber
     };
     const runs = group.lines.flatMap((line, lineIndex) => {

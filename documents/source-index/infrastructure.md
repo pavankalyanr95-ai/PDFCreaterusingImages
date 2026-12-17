@@ -4,9 +4,9 @@
 ## infrastructure — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `715c4cb06659269c6e4e79b424f6157cbfe630d6`
+- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
 - Index Schema Version: 1
-- Source Index Status: 863f295b030c1bb57348064e4deaad7273c2702f4db1e14e4792596c6c5c4919
+- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
 - Files: 20; symbols: 54; imports: 24; HTTP routes: 0
 
 ### Source-file lookup
@@ -15,11 +15,11 @@
 |---|---:|---|
 | [`.github/workflows/platform.yml`](../../.github/workflows/platform.yml) | 69 | INFRA-CLOUDFLARE-001, INFRA-CI-001 |
 | [`guide.html`](../../guide.html) | 91 | — |
-| [`index.html`](../../index.html) | 1495 | — |
+| [`index.html`](../../index.html) | 1645 | — |
 | [`migrations/001_identity.sql`](../../migrations/001_identity.sql) | 66 | INFRA-DATABASE-001 |
 | [`migrations/002_processing.sql`](../../migrations/002_processing.sql) | 41 | INFRA-DATABASE-001 |
 | [`ops/backup.sh`](../../ops/backup.sh) | 18 | — |
-| [`ops/build-static.mjs`](../../ops/build-static.mjs) | 61 | — |
+| [`ops/build-static.mjs`](../../ops/build-static.mjs) | 67 | — |
 | [`ops/init-db.sh`](../../ops/init-db.sh) | 17 | — |
 | [`ops/init-secrets.mjs`](../../ops/init-secrets.mjs) | 26 | — |
 | [`ops/local-defaults.mjs`](../../ops/local-defaults.mjs) | 4 | — |
@@ -29,7 +29,7 @@
 | [`ops/restore.sh`](../../ops/restore.sh) | 13 | — |
 | [`ops/scheduled-backup.sh`](../../ops/scheduled-backup.sh) | 9 | — |
 | [`ops/update-google-font-catalog.mjs`](../../ops/update-google-font-catalog.mjs) | 38 | — |
-| [`policies.html`](../../policies.html) | 78 | — |
+| [`policies.html`](../../policies.html) | 79 | — |
 | [`scripts/update-project-index.mjs`](../../scripts/update-project-index.mjs) | 749 | — |
 | [`src/Main.java`](../../src/Main.java) | 204 | — |
 | [`studio.html`](../../studio.html) | 134 | — |
@@ -40,7 +40,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 
 | Symbol | Type | File | Lines | Feature IDs | Visibility / signature |
 |---|---|---|---|---|---|
-| writePublicAssets | Function | [`ops/build-static.mjs`](../../ops/build-static.mjs#L9) | 9–47 | — | Exported<br>`writePublicAssets(directory)` |
+| writePublicAssets | Function | [`ops/build-static.mjs`](../../ops/build-static.mjs#L9) | 9–53 | — | Exported<br>`writePublicAssets(directory)` |
 | catalogUrl | Constant/configuration | [`ops/update-google-font-catalog.mjs`](../../ops/update-google-font-catalog.mjs#L4) | 4–4 | — | Internal |
 | outputUrl | Constant/configuration | [`ops/update-google-font-catalog.mjs`](../../ops/update-google-font-catalog.mjs#L5) | 5–5 | — | Internal |
 | featurePaths | Constant/configuration | [`scripts/update-project-index.mjs`](../../scripts/update-project-index.mjs#L22) | 22–78 | — | Internal |

@@ -119,7 +119,10 @@ async function loadPdfWordAvailability() {
     await renderPdfWordSource();
     setPdfWordStatus("Ready. Reconstruct the selected PDF to start a private editing session.");
   } catch (error) {
-    setPdfWordStatus(`${error.message} This feature requires the self-hosted KAI API.`, "warning");
+    const unavailable = /failed \(404\)/iu.test(error.message);
+    setPdfWordStatus(unavailable
+      ? "Optional self-hosted document services are unavailable (HTTP 404). Browser-based structured editing and exports remain available."
+      : `${error.message} This optional feature requires the self-hosted KAI API.`, "warning");
   }
 }
 
@@ -163,9 +166,8 @@ async function replacePdfWordSource(file) {
   }
   setPdfWordStatus(cleanupError
     ? `${cleanupError.message} ${file.name} is selected; the abandoned session will expire automatically.`
-    : `${file.name} selected. Check service availability to continue.`,
+    : `${file.name} selected. Browser-based structured editing is ready; optional self-hosted reconstruction is checked only when requested.`,
   cleanupError ? "warning" : undefined);
-  await loadPdfWordAvailability();
 }
 
 async function renderPdfWordSource() {
