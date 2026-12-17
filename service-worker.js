@@ -13,7 +13,6 @@ const APP_SHELL = [
   "./font-manager.js",
   "./font-manager-core.mjs",
   "./google-font-catalog.mjs",
-  "./document-download.js?v=1",
   "./app.js?v=38",
   "./pdf-to-word-core.mjs",
   "./image-ocr-word-core.mjs",

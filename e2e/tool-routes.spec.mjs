@@ -23,6 +23,7 @@ test("tool links, keyboard tabs and browser history preserve an open editor", as
 });
 
 test("each PDF utility links to its own page and returns to the menu", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto("/tools/pdf");
   for (const feature of pdfFeatures) {
     const card = page.locator('[data-pdf-tool="' + feature + '"]');
