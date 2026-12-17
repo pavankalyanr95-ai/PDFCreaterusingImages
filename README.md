@@ -6,7 +6,7 @@ The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). The
 
 ## Technical documentation
 
-This repository's technical documentation is under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) defines maintenance expectations for future coding agents.
+This repository's primary source navigation and architecture index is [`documents/PROJECT_INFRA.md`](documents/PROJECT_INFRA.md). Consult it first for feature IDs, source symbols, dependencies, routes and tests, then read the relevant source and the detailed technical docs under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) and [Copilot instructions](.github/copilot-instructions.md) define maintenance expectations.
 
 The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. In the latest local setup check, Node.js 22.24 and `cloudflared` 2026.12.0 were available; Docker and PostgreSQL client tools were not installed.
 
@@ -25,6 +25,10 @@ The documentation distinguishes behavior verified from source/configuration from
 - **Appearance and offline use:** responsive layout, a centered main column capped at 960px with centered 160×600 left/right ad slots from 1440px viewport width, light/dark theme, and an offline service-worker cache. The PWA manifest and app-install metadata have been removed; generic browser shortcuts remain browser-controlled.
 
 The workspace dashboard also reserves navigation for AI, Data, Developer, and Automation studios; those tiles are placeholders, not implemented services. Subscriptions are currently a basic per-user plan record and do not provide billing.
+
+## Project index maintenance
+
+After installing dependencies, run `npm run docs:update` to refresh generated source-code mappings in `documents/PROJECT_INFRA.md`, `documents/PROJECT_SOURCE_INDEX.md` and its feature-group indexes under `documents/source-index/`. Run `npm run docs:check` to verify the generated index is current; CI runs this check. Update manually maintained feature and architecture notes in the same change as application behavior. The index uses `@babel/parser` and Python's built-in AST; it excludes source bodies, secrets, generated files and dependency lockfile contents.
 
 ## Page URLs
 
