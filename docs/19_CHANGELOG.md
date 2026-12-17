@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-17 — Add centralized project source index
+
+- Create `documents/PROJECT_INFRA.md` as the primary feature, architecture, source, dependency, route and test navigation reference, with stable feature IDs and architecture diagrams.
+- Add `scripts/update-project-index.mjs`, `npm run docs:update` and `npm run docs:check`; use new development dependency `@babel/parser` with Python `ast` to generate syntax-aware symbol/import mappings while preserving manually maintained sections.
+- Add persistent Copilot instructions requiring targeted index-first investigation and documentation updates; run the freshness check in GitHub Actions.
+- Correct the PDF feature inventory's contradictory claims: readable-file rebuild, authorized rasterized unlock and text-only comparison are present; certified PDF/A and cryptographic signatures are not.
+
 ## 2026-12-15 — Wire opt-in ONLYOFFICE PDF editing
 
 - Add private FastAPI/PyMuPDF/pdf2docx/pikepdf processing, Express session/JWT/callback/export routes, and opt-in `document-editing` Docker Compose services.
