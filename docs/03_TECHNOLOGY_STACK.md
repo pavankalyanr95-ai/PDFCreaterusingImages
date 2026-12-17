@@ -12,6 +12,7 @@ Version ranges and Node engine requirement are from `package.json`; resolved ver
 | `jose` | `^5.9.6` (locked 5.10.0) | OIDC ID-token verification and Apple client JWT | MIT |
 | `nodemailer` | `^10.6.6` (locked 10.6.6) | SMTP verification/reset email | MIT-0 |
 | `pg` | `^8.23.1` (locked 8.23.1) | PostgreSQL client/pool | MIT |
+| `@babel/parser` | `^8.1.8` (locked 8.1.8) | Syntax-aware JavaScript/TypeScript source index generator (`scripts/update-project-index.mjs`) | MIT |
 | `react` / `react-dom` | See `package.json` / lockfile | Page routing and tool launcher components | MIT |
 | `vite` / `@vitejs/plugin-react` | See `package.json` / lockfile | Bundle the browser React entrypoint into `react-shell.js` | MIT |
 | `typescript` / `@types/react` / `@types/react-dom` | See `package.json` / lockfile | Strict type checking for the migrated frontend components | Apache-2.0 / MIT |
@@ -19,6 +20,8 @@ Version ranges and Node engine requirement are from `package.json`; resolved ver
 Use the package lock as the authoritative source for resolved package metadata and licenses. No separate license audit was run.
 
 Vite builds the React and TypeScript navigation for the tool and account pages. Browser JavaScript modules handle document conversions, PDF editing and account operations. Express serves the API and Python runs the conversion and AI workers.
+
+The project index uses `@babel/parser` (rather than the repository's TypeScript 7 package, whose package surface does not expose the TypeScript compiler API) for JavaScript/TypeScript syntax trees. Python source declarations use the Python standard-library `ast` module. This is a development-only indexing dependency and is verified by `npm run docs:check`.
 
 ## Browser dependencies
 

@@ -15,6 +15,8 @@
     "deploy:cloudflare": "npx wrangler deploy",
     "preview": "npm run build && node ops/preview.mjs",
     "fonts:update": "node ops/update-google-font-catalog.mjs",
+    "docs:update": "node scripts/update-project-index.mjs",
+    "docs:check": "node scripts/update-project-index.mjs --check",
     "migrate": "node backend/migrate.mjs",
     "worker": "node backend/worker.mjs",
     "import:sqlite": "node backend/import-sqlite.mjs",
@@ -34,6 +36,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@babel/parser": "^8.1.8",
     "@pdf-lib/fontkit": "^1.1.1",
     "@playwright/test": "^1.66.0",
     "@tiptap/core": "3.35.2",

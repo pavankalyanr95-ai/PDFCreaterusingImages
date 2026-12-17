@@ -11,6 +11,8 @@ Commands below are confirmed by repository scripts/configuration unless marked *
 | `npm start` | Start Express API; configured DB and migrations | API listens at `HOST`/`PORT`; native defaults are set by `ops/local.sh` |
 | `npm run migrate` | Apply pending checksummed SQL; DB owner credentials | Logs applied migrations; do not edit an applied migration |
 | `npm run worker` | Start asynchronous worker; DB and Python converter tools | Polls/claims jobs until signal |
+| `npm run docs:update` | Refresh generated source, symbol, import and dependency mappings in the project index and its feature-group indexes | Uses `@babel/parser` and Python `ast`; manually maintained explanations are preserved |
+| `npm run docs:check` | Verify generated project index freshness | Exits non-zero if mappings are missing or stale |
 | `ops/local.sh ai` | Start native Python AI service; activate AI virtualenv and install `requirements-ai.txt` plus CPU PyTorch first | Binds to `127.0.0.1:8001`; first request downloads pinned models to state cache |
 | `npm run admin -- <user-uuid>` | Promote existing user; DB owner/app permissions | Revokes sessions; operator-only |
 | `npm run import:sqlite -- <path>` | Import legacy SQLite users/signatures | Requires compatible source DB; transaction fails on conflicts; inspect source first |
