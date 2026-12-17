@@ -29,7 +29,7 @@ import {
   TextRun,
   WidthType
 } from "docx";
-import { PDFDocument, rgb } from "pdf-lib";
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 
 type JsonNode = {
   type?: string;
@@ -48,6 +48,36 @@ export type ExportSettings = {
   paperSize?: string;
   orientation?: string;
   targetBytes?: number;
+  pdfFontResources?: Record<string, {
+    family?: string;
+    editorFamily?: string;
+    fullName?: string;
+    postScriptName?: string;
+    weight?: number;
+    italic?: boolean;
+    bytes?: Uint8Array;
+    embeddingPermissions?: {
+      restricted?: boolean;
+      bitmapOnly?: boolean;
+      noSubsetting?: boolean;
+    };
+  }>;
+  registeredPdfFonts?: Record<string, {
+    family?: string;
+    editorFamily?: string;
+    fullName?: string;
+    postScriptName?: string;
+    weight?: number;
+    italic?: boolean;
+    standardFont?: string;
+    fallbackNotice?: string;
+    bytes?: Uint8Array;
+    embeddingPermissions?: {
+      restricted?: boolean;
+      bitmapOnly?: boolean;
+      noSubsetting?: boolean;
+    };
+  }>;
 };
 
 const LayoutParagraph = Paragraph.extend({
@@ -86,7 +116,10 @@ const LayoutParagraph = Paragraph.extend({
         default: 1.4,
         parseHTML: (element: HTMLElement) => Number(element.getAttribute("data-line-spacing")) || 1.4,
         renderHTML: (attributes: { lineSpacing: number }) => attributes.lineSpacing !== 1.4
-          ? { "data-line-spacing": String(attributes.lineSpacing) }
+          ? {
+            "data-line-spacing": String(attributes.lineSpacing),
+            style: `line-height:${attributes.lineSpacing}`
+          }
           : {}
       },
       listMarker: {
@@ -122,6 +155,23 @@ const StyledText = TextStyle.extend({
         default: null,
         parseHTML: (element: HTMLElement) => element.style.fontSize || null,
         renderHTML: (attributes: { fontSize: string | null }) => attributes.fontSize ? { style: `font-size:${attributes.fontSize}` } : {}
+      },
+      fontResourceId: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-font-resource"),
+        renderHTML: (attributes: { fontResourceId: string | null }) => attributes.fontResourceId
+          ? { "data-font-resource": attributes.fontResourceId }
+          : {}
+      },
+      fontWeight: {
+        default: null,
+        parseHTML: (element: HTMLElement) => Number(element.getAttribute("data-font-weight")) || null,
+        renderHTML: (attributes: { fontWeight: number | null }) => attributes.fontWeight
+          ? {
+            "data-font-weight": String(attributes.fontWeight),
+            style: `font-weight:${attributes.fontWeight}`
+          }
+          : {}
       }
     };
   }
@@ -472,6 +522,75 @@ export async function exportStructuredPdf(
   output.registerFontkit(fontkit);
   const fontBytes = await loadPdfFonts();
   const fonts = await Promise.all(fontBytes.map((bytes) => output.embedFont(bytes, { subset: true })));
+  const sourceFonts = new Map<string, Awaited<ReturnType<typeof output.embedFont>>>();
+  const fontForToken = async (token: ReturnType<typeof pdfRuns>[number]) => {
+    const source = token.fontResourceId ? settings.pdfFontResources?.[token.fontResourceId] : undefined;
+    const registered = token.fontFamily
+      ? settings.registeredPdfFonts?.[JSON.stringify([token.fontFamily, token.weight, token.italic])]
+      : undefined;
+    const sameFamily = source && (!source.editorFamily || token.fontFamily === source.editorFamily);
+    const sourceStyleMatches = source
+      && token.weight === Number(source.weight ?? 400)
+      && token.italic === Boolean(source.italic);
+    if (source && sameFamily && sourceStyleMatches) {
+      let font = sourceFonts.get(token.fontResourceId!);
+      if (!font) {
+        if (source.embeddingPermissions?.restricted || source.embeddingPermissions?.bitmapOnly) {
+          throw new Error(`The original font "${source.fullName || source.family || source.postScriptName}" restricts embedding.`);
+        }
+        if (source.bytes?.byteLength) {
+          font = await output.embedFont(source.bytes, {
+            subset: !source.embeddingPermissions?.noSubsetting
+          });
+          sourceFonts.set(token.fontResourceId!, font);
+        } else {
+          const standardFont = getPdfStandardFont(source.postScriptName);
+          if (!standardFont) {
+            throw new Error(`The original font "${source.fullName || source.family || source.postScriptName}" is unavailable for PDF embedding. Locate or upload the exact licensed font instead of substituting another family.`);
+          }
+          font = await output.embedFont(standardFont);
+          sourceFonts.set(token.fontResourceId!, font);
+        }
+      }
+      const characters = new Set(font.getCharacterSet());
+      const missing = [...token.text].find((character) =>
+        !/\s/u.test(character) && !characters.has(character.codePointAt(0)!));
+      if (missing) {
+        throw new Error(`The original font "${source.fullName || source.family || source.postScriptName}" does not contain “${missing}”. Select or upload an exact matching full font before exporting.`);
+      }
+      return font;
+    }
+    if (registered) {
+      if (registered.fallbackNotice) warnings.add(registered.fallbackNotice);
+      let font;
+      if (registered.standardFont) {
+        const standard = StandardFonts[registered.standardFont as keyof typeof StandardFonts];
+        if (!standard) throw new Error(`The selected font "${registered.family}" has no compatible PDF standard face.`);
+        font = await output.embedFont(standard);
+      } else if (registered.bytes?.byteLength) {
+        if (registered.embeddingPermissions?.restricted || registered.embeddingPermissions?.bitmapOnly) {
+          throw new Error(`The selected font "${registered.fullName || registered.family}" restricts PDF embedding.`);
+        }
+        font = await output.embedFont(registered.bytes, {
+          subset: !registered.embeddingPermissions?.noSubsetting
+        });
+      } else {
+        throw new Error(`The selected font "${registered.fullName || registered.family}" is unavailable for PDF embedding.`);
+      }
+      const characters = new Set(font.getCharacterSet());
+      const missing = [...token.text].find((character) =>
+        !/\s/u.test(character) && !characters.has(character.codePointAt(0)!));
+      if (missing) {
+        throw new Error(`The selected font "${registered.fullName || registered.family}" does not contain “${missing}”. Choose a matching full font before exporting.`);
+      }
+      return font;
+    }
+    if (source || token.fontFamily) {
+      const originalName = source?.fullName || source?.family || source?.postScriptName || token.fontFamily;
+      throw new Error(`The exact font face "${originalName}" is unavailable for this text style. Locate or upload the matching licensed font instead of substituting another family.`);
+    }
+    return fonts[token.fontIndex];
+  };
   const dimensions = resolvePageSize(settings);
   const margins = settings.pageSetup?.margins ?? { top: 54, right: 54, bottom: 54, left: 54 };
   let page = output.addPage([dimensions.width, dimensions.height]);
@@ -488,19 +607,22 @@ export async function exportStructuredPdf(
   const ensureHeight = (height: number) => {
     if (cursorY - height < pageBottom) addPage();
   };
-  const drawParagraph = (node: JsonNode) => {
+  const drawParagraph = async (node: JsonNode) => {
     const attrs = node.attrs ?? {};
     const paragraphIndent = Number(attrs.leftIndent ?? 0);
     const firstLineIndent = Number(attrs.firstLineIndent ?? 0);
     const align = attrs.textAlign;
     const parts = pdfRuns(node.content ?? [], warnings);
-    const tokens = parts.flatMap((part) => part.text.match(/\s+|\S+/gu)?.map((text) => ({ ...part, text })) ?? []);
-    let lines: Array<Array<{ text: string; fontIndex: number; size: number; color: string }>> = [];
+    const rawTokens = parts.flatMap((part) => part.text.match(/\s+|\S+/gu)?.map((text) => ({ ...part, text })) ?? []);
+    const tokens = await Promise.all(rawTokens.map(async (token) => ({
+      ...token,
+      font: await fontForToken(token)
+    })));
+    let lines: Array<typeof tokens> = [];
     let current: typeof tokens = [];
     let currentWidth = 0;
     const maxWidth = Math.max(40, contentWidth - paragraphIndent);
-    const measure = (token: (typeof tokens)[number]) =>
-      fonts[token.fontIndex].widthOfTextAtSize(token.text, token.size);
+    const measure = (token: (typeof tokens)[number]) => token.font.widthOfTextAtSize(token.text, token.size);
     const flush = () => {
       if (current.length) lines.push(current);
       current = [];
@@ -544,7 +666,7 @@ export async function exportStructuredPdf(
           x,
           y: cursorY - size,
           size: token.size,
-          font: fonts[token.fontIndex],
+          font: token.font,
           color: rgb(...channels)
         });
         x += measure(token);
@@ -557,7 +679,7 @@ export async function exportStructuredPdf(
 
   const drawNode = async (node: JsonNode): Promise<void> => {
     if (node.type === "paragraph" || node.type === "heading") {
-      drawParagraph(node);
+      await drawParagraph(node);
       return;
     }
     if (node.type === "pageBreak") {
@@ -568,7 +690,7 @@ export async function exportStructuredPdf(
       for (const row of node.content ?? []) {
         const text = (row.content ?? []).map((cell) => (cell.content ?? []).map((child) =>
           extractNodeText(child)).join(" ")).join("    |    ");
-        drawParagraph({ type: "paragraph", content: [{ type: "text", text }] });
+        await drawParagraph({ type: "paragraph", content: [{ type: "text", text }] });
       }
       warnings.add("Tables are exported as readable text rows in PDF; editable table layout is retained in DOCX.");
       return;
@@ -601,7 +723,7 @@ export async function exportStructuredPdf(
         for (const child of item.content ?? []) {
           const text = extractNodeText(child);
           const marker = node.type === "bulletList" ? "• " : `${index + 1}. `;
-          drawParagraph({ type: "paragraph", content: [{ type: "text", text: marker + text }] });
+          await drawParagraph({ type: "paragraph", content: [{ type: "text", text: marker + text }] });
         }
       }
       return;
@@ -652,18 +774,42 @@ function pdfRuns(nodes: JsonNode[], warnings: Set<string>) {
     const marks = node.marks ?? [];
     const style = marks.find((mark) => mark.type === "textStyle")?.attrs ?? {};
     const family = typeof style.fontFamily === "string" ? style.fontFamily : "";
-    if (family && !/liberation|arial|calibri|times|helvetica/iu.test(family)) {
-      warnings.add(`Requested font “${family}” was not confirmed in the browser PDF font set; Liberation Sans is used where metrics are unavailable.`);
-    }
-    const bold = marks.some((mark) => mark.type === "bold") || /bold|black|demi|semibold/iu.test(family);
-    const italic = marks.some((mark) => mark.type === "italic") || /italic|oblique/iu.test(family);
+    const bold = marks.some((mark) => mark.type === "bold") || Number(style.fontWeight) >= 700;
+    const italic = marks.some((mark) => mark.type === "italic");
     return [{
       text: node.text,
+      fontFamily: family,
+      fontResourceId: typeof style.fontResourceId === "string" ? style.fontResourceId : undefined,
+      weight: Math.max(100, Math.min(900, Number(style.fontWeight)
+        || (marks.some((mark) => mark.type === "bold") ? 700 : 400))),
+      bold,
+      italic: marks.some((mark) => mark.type === "italic"),
       fontIndex: bold ? italic ? 3 : 1 : italic ? 2 : 0,
       size: typeof style.fontSize === "string" ? Math.max(6, Math.min(72, parseFloat(style.fontSize))) : 12,
       color: typeof style.color === "string" ? style.color : "#202033"
     }];
   });
+}
+
+function getPdfStandardFont(postScriptName: string | undefined) {
+  const name = String(postScriptName ?? "").replace(/^[A-Z]{6}\+/u, "");
+  const standardNames: Record<string, string> = {
+    "Times-Roman": "TimesRoman",
+    "Times-Bold": "TimesRomanBold",
+    "Times-Italic": "TimesRomanItalic",
+    "Times-BoldItalic": "TimesRomanBoldItalic",
+    "Helvetica": "Helvetica",
+    "Helvetica-Bold": "HelveticaBold",
+    "Helvetica-Oblique": "HelveticaOblique",
+    "Helvetica-BoldOblique": "HelveticaBoldOblique",
+    "Courier": "Courier",
+    "Courier-Bold": "CourierBold",
+    "Courier-Oblique": "CourierOblique",
+    "Courier-BoldOblique": "CourierBoldOblique"
+  };
+  const exact = standardNames[name];
+  if (!exact) return undefined;
+  return StandardFonts[exact as keyof typeof StandardFonts];
 }
 
 async function loadPdfFonts(): Promise<Uint8Array[]> {

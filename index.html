@@ -20,7 +20,7 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=58" rel="stylesheet">
+    <link href="/styles.css?v=62" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
     <script src="/font-manager.js" type="module"></script>
@@ -31,7 +31,7 @@
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
     <script defer src="/document-download-service.js?v=1"></script>
-    <script defer src="/pdf-preview-editor.js?v=24"></script>
+    <script defer src="/pdf-preview-editor.js?v=32"></script>
     <script defer src="/pdf-word-editor.js?v=1"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
@@ -857,8 +857,9 @@
                                     </aside>
                                     <main class="structured-pdf-canvas">
                                         <div aria-label="Document preview mode" class="pdf-editor-mode-switch">
-                                            <button aria-pressed="false" data-document-mode="original" type="button">Original</button>
-                                            <button aria-pressed="true" data-document-mode="edit" type="button">Edit document</button>
+                                            <button aria-pressed="true" data-document-mode="original" type="button">Original</button>
+                                            <button aria-pressed="false" data-document-mode="edit" type="button">Edit original PDF</button>
+                                            <button aria-pressed="false" data-document-mode="structure" type="button">Reconstructed text (experimental)</button>
                                             <button aria-pressed="false" data-document-mode="preview" type="button">Final PDF preview</button>
                                         </div>
                                         <label class="structured-pdf-zoom" for="structured-pdf-zoom">
@@ -866,6 +867,13 @@
                                             <output id="structured-pdf-zoom-value">100%</output>
                                         </label>
                                         <div class="structured-pdf-view" data-document-panel="edit">
+                                            <p class="conversion-note">This editing view renders the uploaded PDF as its background. Click a source text line to select it; replacement controls appear here above the page. Selection boundaries are temporary and do not appear in exports.</p>
+                                            <div id="structured-pdf-inline-edit"></div>
+                                            <div aria-label="Original PDF with editable text selections" class="structured-pdf-source-page"
+                                                 id="structured-pdf-source-page"></div>
+                                        </div>
+                                        <div class="structured-pdf-view" data-document-panel="structure" hidden>
+                                            <p class="conversion-note">Experimental text reconstruction: edit extracted paragraphs here. This re-typeset view does not preserve every source graphic or text position.</p>
                                             <div class="kai-structured-editor-host" id="structured-pdf-editor"></div>
                                         </div>
                                         <div class="structured-pdf-view" data-document-panel="original" hidden
@@ -899,10 +907,11 @@
                                             type="button" disabled>Download Editable DOCX</button>
                                 </div>
                             </section>
-                            <p class="conversion-note">Click text directly on the page to select it, then edit the
-                                selected line below. Search all 1,961 Google Fonts or choose a system/uploaded font in
-                                Font Manager. The editor also supports form fields and added text. PDF text replacement
-                                uses a visual overlay; it does not remove the original text from the PDF.</p>
+                            <p class="conversion-note">In “Edit original PDF” mode, click text directly on the page and
+                                edit the selected line using the controls above it. Search all 1,961 Google Fonts or
+                                choose a system/uploaded font in Font Manager. The editor also supports form fields and
+                                added text. PDF text replacement uses a visual overlay; it does not remove the original
+                                text from the PDF.</p>
                             <div aria-label="PDF editing mode" class="pdf-editor-mode-switch">
                                 <button aria-pressed="true" class="signature-button" id="pdf-editor-direct-mode"
                                         type="button">Direct PDF edits</button>
@@ -975,10 +984,6 @@
                                     Clear selection
                                 </button>
                             </div>
-                            <button class="signature-button pdf-preview-reflow-continue" hidden
-                                    id="pdf-preview-reflow-continue" type="button">
-                                Continue this longer edit in full-document mode
-                            </button>
                             <fieldset class="pdf-edit-original-formatting">
                                 <legend>Original formatting</legend>
                                 <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve
@@ -1032,6 +1037,27 @@
                                     automatically and continue onto new pages. Review the generated PDF preview before
                                     downloading. This mode reconstructs text only; it cannot preserve source images,
                                     tables, or exact formatting.</p>
+                                <div aria-label="Reflow page layout" class="pdf-edit-toolbar">
+                                    <label class="pdf-output-name" for="pdf-reflow-paper-size">
+                                        <span>Page size</span>
+                                        <select id="pdf-reflow-paper-size">
+                                            <option value="original">Original page size</option>
+                                            <option value="a3">A3</option>
+                                            <option value="a4">A4</option>
+                                            <option value="a5">A5</option>
+                                            <option value="letter">Letter</option>
+                                            <option value="legal">Legal</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="pdf-reflow-orientation">
+                                        <span>Orientation</span>
+                                        <select id="pdf-reflow-orientation">
+                                            <option value="original">Original</option>
+                                            <option value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </select>
+                                    </label>
+                                </div>
                                 <label class="pdf-output-name" for="pdf-reflow-document-text">
                                     <span>Editable document text</span>
                                     <textarea id="pdf-reflow-document-text" maxlength="200000" rows="20"

@@ -77,6 +77,14 @@ async function openPdfEditor(page, buffer = fixture) {
   });
   await expect(page.locator(".pdf-edit-text-target").first()).toBeVisible();
   await expect(page.locator("#pdf-preview-editor .kai-font-manager-details")).toHaveAttribute("open", "");
+}
+
+async function openPdfEditorInDirectMode(page, buffer = fixture) {
+  await openPdfEditor(page, buffer);
+  const modeButton = page.locator('button[data-document-mode="edit"]');
+  await modeButton.click();
+  await expect(modeButton).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#structured-pdf-inline-edit #pdf-preview-edit-replacement")).toBeVisible();
   await expect.poll(() =>
     page.locator('#pdf-preview-editor [data-font-family] option').count()
   ).toBeGreaterThanOrEqual(1961);
@@ -193,10 +201,15 @@ test("structured editing reflows long text and downloads the validated PDF and D
   await openPdfEditor(page);
   const workspace = page.locator("#structured-pdf-workspace");
   await expect(workspace).toBeVisible();
+  await page.locator('[data-document-mode="structure"]').click();
   expect(documentServiceRequests).toEqual([]);
   const editor = page.locator(".kai-structured-document");
   await expect(editor).toContainText("Regular source line");
   await expect(page.locator("#structured-pdf-thumbnails button")).toHaveCount(3);
+  await expect(editor.locator('[data-font-weight="400"]').filter({ hasText: "Regular source line" }).first())
+    .toHaveCSS("font-weight", "400");
+  await expect(editor.locator('[data-font-weight="700"]').filter({ hasText: "Bold source line" }).first())
+    .toHaveCSS("font-weight", "700");
 
   const longReplacement = `Revised paragraph ${"with enough additional words to wrap naturally and reflow surrounding document content. ".repeat(55)}`;
   await page.locator("#structured-pdf-find").fill("Regular source line");
@@ -258,6 +271,83 @@ test("structured editing reflows long text and downloads the validated PDF and D
   ))).toContain("Revised paragraph");
 });
 
+test("the original PDF remains the initial preview and an untouched PDF download preserves the source bytes", async ({ page }) => {
+  await openPdfEditor(page);
+  await expect(page.locator("#structured-pdf-workspace")).toBeVisible();
+  await expect(page.locator('button[data-document-mode="original"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-document-panel="original"] canvas').first()).toBeVisible();
+  const originalCanvas = await page.locator('[data-document-panel="original"] canvas').first().evaluate((canvas) => ({
+    width: canvas.width,
+    height: canvas.height,
+    pixels: canvas.toDataURL("image/png")
+  }));
+
+  await page.locator("#structured-pdf-save").click();
+  await expect(page.locator("#structured-pdf-status")).toContainText("PDF generated and reopened for preview");
+  const finalCanvas = await page.locator('[data-document-panel="preview"] canvas').first().evaluate((canvas) => ({
+    width: canvas.width,
+    height: canvas.height,
+    pixels: canvas.toDataURL("image/png")
+  }));
+  expect(finalCanvas).toEqual(originalCanvas);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#structured-pdf-download-pdf-top").click()
+  ]);
+  const downloadedBytes = Buffer.from(await (await import("node:fs/promises")).readFile(await download.path()));
+  expect(downloadedBytes).toEqual(fixture);
+});
+
+test("direct original-page edits produce matching final-preview, PDF and DOCX artifacts", async ({ page }) => {
+  await openPdfEditorInDirectMode(page);
+  await pdfTextTarget(page, "Regular source line").click();
+  await expect(page.locator("#structured-pdf-inline-edit #pdf-preview-edit-original")).toHaveValue("Regular source line");
+  await expect(page.locator("#structured-pdf-inline-edit #pdf-preview-edit-replacement")).toBeFocused();
+  await page.locator("#pdf-preview-edit-replacement").fill("New line");
+  await page.locator("#pdf-preview-edit-replace").click();
+
+  const [pdfDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#structured-pdf-save").click()
+  ]);
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("Edited source PDF is ready");
+  await expect(page.locator('[data-document-panel="preview"] canvas').first()).toBeVisible();
+  const previewBytes = Buffer.from(await page.evaluate(async () =>
+    Array.from(new Uint8Array(await (await fetch(document.querySelector("#structured-pdf-pdf-link").href)).arrayBuffer()))
+  ));
+  const downloadedPdf = Buffer.from(await (await import("node:fs/promises")).readFile(await pdfDownload.path()));
+  expect(downloadedPdf).toEqual(previewBytes);
+  const pdfText = (await readPdf(downloadedPdf)).join(" ");
+  expect(pdfText).toContain("New line");
+  expect(pdfText).toContain("Regular source line");
+
+  await page.locator("#structured-pdf-export-docx").click();
+  await expect(page.locator("#structured-pdf-docx-link")).toBeVisible();
+  const [docxDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#structured-pdf-download-docx-top").click()
+  ]);
+  expect(readDocxDocumentXml(Buffer.from(
+    await (await import("node:fs/promises")).readFile(await docxDownload.path())
+  ))).toContain("New line");
+});
+
+test("direct PDF edits reject ambiguous DOCX text mappings", async ({ page }) => {
+  const document = await PDFDocument.create();
+  const sourcePage = document.addPage([612, 792]);
+  sourcePage.drawText("Repeated source phrase", { x: 72, y: 720, size: 14 });
+  sourcePage.drawText("Repeated source phrase", { x: 72, y: 680, size: 14 });
+  await openPdfEditorInDirectMode(page, Buffer.from(await document.save()));
+  await pdfTextTarget(page, "Repeated source phrase").click();
+  await page.locator("#pdf-preview-edit-replacement").fill("Unique replacement");
+  await page.locator("#pdf-preview-edit-replace").click();
+
+  await page.locator("#structured-pdf-export-docx").click();
+  await expect(page.locator("#structured-pdf-status")).toContainText("exactly one reconstructed text match");
+  await expect(page.locator("#structured-pdf-docx-link")).toBeHidden();
+  await expect(page.locator("#structured-pdf-download-docx-top")).toBeDisabled();
+});
+
 test("PDF editing loads its engine and replaces text without PDF CDN access", async ({ page }) => {
   const externalPdfRequests = [];
   const workerRequests = [];
@@ -270,7 +360,7 @@ test("PDF editing loads its engine and replaces text without PDF CDN access", as
     }
   });
   await page.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await expect.poll(() => workerRequests.length).toBeGreaterThan(0);
   expect(new URL(workerRequests[0]).origin).toBe(new URL(page.url()).origin);
   expect(await page.evaluate(() => window.KaiPdfRuntime.pdfjs.version)).toBe("4.10.38");
@@ -334,39 +424,52 @@ test("full-document text reflow wraps expanded paragraphs and exports the review
   await expect(page.locator("#pdf-reflow-export")).toBeEnabled();
 });
 
-test("a replacement wider than its PDF line can continue in reflow mode and download", async ({ page }) => {
-  await openPdfEditor(page);
+test("a replacement wider than its PDF line auto-fits and exports in original-page mode", async ({ page }) => {
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
-  const replacementText = "This longer replacement is reflowed into the editable document.";
+  const replacementText = "A longer replacement fits the original line";
   await page.locator("#pdf-preview-edit-replacement").fill(replacementText);
   await page.locator("#pdf-preview-edit-replace").click();
-  await expect(page.locator("#pdf-preview-edit-status")).toContainText("cannot reflow surrounding content");
+  await expect(page.locator("#pdf-editor-direct-mode")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("Font size reduced");
+  await expect(page.locator("#pdf-preview-edit-size")).toHaveValue(/^(?:[4-9](?:\.\d)?|1[0-3](?:\.\d)?)$/);
+  await expect(page.locator(".pdf-edit-replacement")).toContainText(replacementText);
+  const output = await downloadEditedPdf(page);
+  const pages = await readPdfText(output);
+  expect(pages[0]).toContain(replacementText);
+  const exported = await PDFDocument.load(output);
+  const fontResources = exported.getPage(0).node.Resources().lookup(PDFName.of("Font"), PDFDict);
+  const regularFontCount = fontResources.entries().filter(([, reference]) =>
+    exported.context.lookup(reference).get(PDFName.of("BaseFont"))?.toString() === "/Helvetica").length;
+  expect(regularFontCount).toBeGreaterThanOrEqual(2);
+});
 
-  const continueButton = page.locator("#pdf-preview-reflow-continue");
-  await expect(continueButton).toBeVisible();
-  await continueButton.click();
-  const reflowEditor = page.locator("#pdf-reflow-document-text");
-  await expect(reflowEditor).toHaveValue(new RegExp(replacementText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+test("reflow editor page layout controls change exported PDF dimensions", async ({ page }) => {
+  await openPdfEditor(page);
+  await page.locator("#pdf-editor-reflow-mode").click();
+  await expect(page.locator("#pdf-reflow-paper-size")).toBeVisible();
+  await expect(page.locator("#pdf-reflow-orientation")).toBeVisible();
+  await page.locator("#pdf-reflow-paper-size").selectOption("a4");
+  await page.locator("#pdf-reflow-orientation").selectOption("landscape");
+  await page.locator("#pdf-reflow-document-text").fill("Page layout test.");
 
-  await page.locator("#pdf-reflow-export").click();
-  await expect(page.locator("#pdf-reflow-status")).toContainText("Preview ready");
-  const downloadLink = page.locator("#pdf-reflow-download");
-  await expect(downloadLink).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    downloadLink.click()
+    page.locator("#pdf-reflow-export").click()
   ]);
-  expect(download.suggestedFilename()).toBe("playwright-pdf-editor-fixture-reflowed.pdf");
-  const path = await download.path();
-  const outputText = (await readPdfText(Buffer.from(
-    await (await import("node:fs/promises")).readFile(path)
-  ))).join(" ");
-  expect(outputText).toContain(replacementText);
-  expect(outputText).not.toContain("Regular source line");
+  const output = Buffer.from(await (await import("node:fs/promises")).readFile(await download.path()));
+  const exported = await PDFDocument.load(output);
+  const { width, height } = exported.getPage(0).getSize();
+  expect(width).toBeCloseTo(841.89, 1);
+  expect(height).toBeCloseTo(595.28, 1);
+
+  await page.locator("#pdf-reflow-orientation").selectOption("portrait");
+  await expect(page.locator("#pdf-reflow-download")).toBeHidden();
+  await expect(page.locator("#pdf-reflow-status")).toContainText("Page layout changed");
 });
 
 test("page text selection loads, highlights, and clears the selected line without a text list", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
   await expect(page.locator("#pdf-preview-text-list-search")).toHaveCount(0);
@@ -385,8 +488,20 @@ test("page text selection loads, highlights, and clears the selected line withou
   await expect(page.locator("#pdf-preview-original-font-resource")).not.toHaveText("—");
   await expect(page.locator("#pdf-preview-original-font-style")).toContainText("Regular");
   await expect(page.locator("#pdf-preview-preserve-formatting")).toBeChecked();
+  await expect(page.locator('#pdf-preview-editor [data-font-bold]')).not.toBeChecked();
+  await expect(page.locator('#pdf-preview-editor [data-font-family]')).toHaveValue(/^pdf:/);
+  await expect(page.locator('#pdf-preview-editor [data-font-family] option:checked')).toContainText("Original PDF");
+  await expect(page.locator('#pdf-preview-editor select[data-font-weight]')).toHaveValue("400");
   await expect(regularTarget).toHaveClass(/is-selected/);
   await expect(page.locator("#pdf-preview-edit-replace")).toBeDisabled();
+
+  const fontFamily = page.locator('#pdf-preview-editor [data-font-family]');
+  const selectedSourceFont = await fontFamily.inputValue();
+  await page.locator('#pdf-preview-editor [data-font-search]').fill("Roboto");
+  await expect(fontFamily).toHaveValue(selectedSourceFont);
+  await expect(page.locator('#pdf-preview-editor [data-font-bold]')).not.toBeChecked();
+  await page.locator('#pdf-preview-editor [data-font-search]').fill("");
+  await expect(fontFamily).toHaveValue(selectedSourceFont);
 
   await page.locator("#pdf-preview-edit-clear").click();
   await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("");
@@ -398,12 +513,13 @@ test("page text selection loads, highlights, and clears the selected line withou
 });
 
 test("clicking a page line applies a replacement and preserves its bold source font", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
 
   const boldTarget = page.locator('.pdf-edit-text-target[aria-label^="Select PDF text: Bold source line"]');
   await boldTarget.click();
   await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("Bold source line");
   await expect(page.locator('#pdf-preview-editor [data-font-bold]')).toBeChecked();
+  await expect(page.locator('#pdf-preview-editor select[data-font-weight]')).toHaveValue("700");
 
   await page.locator("#pdf-preview-edit-replacement").fill("Bold revised");
   await page.locator("#pdf-preview-edit-replace").click();
@@ -423,7 +539,7 @@ test("clicking a page line applies a replacement and preserves its bold source f
 });
 
 test("replacement trims accidental edge spaces and explains that surrounding text does not reflow", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   const replacement = page.locator("#pdf-preview-edit-replacement");
   await replacement.fill("  Tidy line  ");
@@ -438,7 +554,7 @@ test("replacement trims accidental edge spaces and explains that surrounding tex
 });
 
 test("short text replacements persist when navigating between pages", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   const longerLine = "Revised line";
   await page.locator("#pdf-preview-edit-replacement").fill(longerLine);
@@ -458,7 +574,7 @@ test("short text replacements persist when navigating between pages", async ({ p
 });
 
 test("form edits and added text are included in the exported PDF", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
 
   await page.getByLabel("reference-code").fill("Updated value");
   await page.locator("#pdf-preview-edit-text").fill("Added note");
@@ -475,7 +591,7 @@ test("form edits and added text are included in the exported PDF", async ({ page
 });
 
 test("blank pages report that no selectable text is available", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await page.locator("#pdf-preview-edit-page").selectOption("3");
 
   await expect(page.locator("#pdf-preview-edit-status")).toContainText("No editable text was detected");
@@ -484,7 +600,7 @@ test("blank pages report that no selectable text is available", async ({ page })
 });
 
 test("changing selected lines resets the previous font override", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Bold source line").click();
   await expect(page.locator('#pdf-preview-editor [data-font-bold]')).toBeChecked();
 
@@ -495,33 +611,25 @@ test("changing selected lines resets the previous font override", async ({ page 
 });
 
 test("a replacement with unavailable glyphs asks for an explicit font instead of substituting", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   await page.locator("#pdf-preview-edit-replacement").fill("New value");
   await page.locator("#pdf-preview-edit-replace").click();
   const pages = await readPdfText(await downloadEditedPdf(page));
   expect(pages[0]).toContain("New value");
-  await expect(page.locator("#pdf-preview-edit-status")).toContainText("original PDF text remains underneath");
+  await expect(page.locator("#pdf-preview-edit-status")).toContainText("replaced source text remains underneath");
 
+  await page.locator('button[data-document-mode="edit"]').click();
   await page.locator("#pdf-preview-edit-replacement").fill("Snow ☃");
   await page.locator("#pdf-preview-edit-replace").click();
   await page.locator("#pdf-preview-edit-export").click();
   await expect(page.locator("#pdf-preview-edit-status")).toContainText("does not contain every replacement character");
   await expect(page.locator("#pdf-preview-edit-status")).not.toContainText("standard PDF font");
-});
-
-test("long replacements offer full-document reflow instead of silently shrinking", async ({ page }) => {
-  await openPdfEditor(page);
-  await pdfTextTarget(page, "Regular source line").click();
-  await page.locator("#pdf-preview-edit-replacement").fill("A replacement that is much too long for the original selected text region");
-  await page.locator("#pdf-preview-edit-replace").click();
-  await expect(page.locator("#pdf-preview-edit-status")).toContainText("cannot reflow surrounding content");
-  await expect(page.locator("#pdf-preview-reflow-continue")).toBeVisible();
-  await expect(page.locator(".pdf-edit-replacement")).toHaveCount(0);
+  await expect(page.locator("#pdf-editor-direct-mode")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("replacement edits can be undone and redone without reopening the document", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   await page.locator("#pdf-preview-edit-replacement").fill("Updated line");
   await page.locator("#pdf-preview-edit-replace").click();
@@ -544,7 +652,7 @@ test("replacement edits can be undone and redone without reopening the document"
 });
 
 test("manual font selection is required and honored when original formatting is disabled", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   await page.locator("#pdf-preview-preserve-formatting").uncheck();
   await page.locator('#pdf-preview-editor [data-font-family]').selectOption("system:Courier New");
@@ -555,8 +663,20 @@ test("manual font selection is required and honored when original formatting is 
   expect(pages[0]).toContain("Alternate");
 });
 
+test("choosing an alternative font preserves original-page mode and exports without disabling preserve formatting", async ({ page }) => {
+  await openPdfEditorInDirectMode(page);
+  await pdfTextTarget(page, "Regular source line").click();
+  await page.locator('#pdf-preview-editor [data-font-family]').selectOption("system:Courier New");
+  await page.locator("#pdf-preview-edit-replacement").fill("Alternate");
+  await page.locator("#pdf-preview-edit-replace").click();
+  await expect(page.locator("#pdf-editor-direct-mode")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#pdf-preview-preserve-formatting")).toBeChecked();
+  const pages = await readPdfText(await downloadEditedPdf(page));
+  expect(pages[0]).toContain("Alternate");
+});
+
 test("restoring the original text removes an applied replacement", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   const replacement = page.locator("#pdf-preview-edit-replacement");
   const apply = page.locator("#pdf-preview-edit-replace");
@@ -578,7 +698,7 @@ test("selection works for rotated text and rotated pages", async ({ page }) => {
   const second = document.addPage();
   second.drawText("Rotated page text", { x: 60, y: 700 });
   second.setRotation(degrees(90));
-  await openPdfEditor(page, Buffer.from(await document.save()));
+  await openPdfEditorInDirectMode(page, Buffer.from(await document.save()));
   await expect(page.locator(".pdf-edit-text-target")).toHaveCount(2);
   await pdfTextTarget(page, "Horizontal text").click();
   await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("Horizontal text");
@@ -593,7 +713,7 @@ test("selection works for rotated text and rotated pages", async ({ page }) => {
 });
 
 test("choosing an unreadable PDF clears the previous document's lines", async ({ page }) => {
-  await openPdfEditor(page);
+  await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   await page.locator("#pdf-to-pdf-input").setInputFiles({
     name: "unreadable.pdf",

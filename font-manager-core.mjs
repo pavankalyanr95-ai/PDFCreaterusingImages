@@ -47,6 +47,21 @@ export const FONT_CATALOG = [
   { family: "Nunito", category: "Sans Serif", languages: ["English"], source: "google" }
 ];
 
+const PDF_POSTSCRIPT_ALIASES = new Map([
+  ["arialmt", "arial"],
+  ["arialboldmt", "arial"],
+  ["arialitalicmt", "arial"],
+  ["arialbolditalicmt", "arial"],
+  ["timesnewromanpsmt", "timesnewroman"],
+  ["timesnewromanpsboldmt", "timesnewroman"],
+  ["timesnewromanpsitalicmt", "timesnewroman"],
+  ["timesnewromanpsbolditalicmt", "timesnewroman"],
+  ["couriernewpsmt", "couriernew"],
+  ["couriernewpsboldmt", "couriernew"],
+  ["couriernewpsitalicmt", "couriernew"],
+  ["couriernewpsbolditalicmt", "couriernew"]
+]);
+
 const knownGoogleFontFamilies = new Map(
   GOOGLE_FONT_CATALOG.map((font) => [normalizeFontFamilyName(font.family), font])
 );
@@ -55,11 +70,23 @@ export function normalizeFontFamilyName(value = "") {
   const firstFamily = String(value).split(",")[0].trim().replace(/^["']|["']$/g, "");
   const withoutSubset = firstFamily.replace(/^[A-Z]{6}\+/i, "");
   const withoutStyle = withoutSubset.replace(/[-\s](?:regular|normal|book|medium|semibold|demibold|bold|extrabold|black|heavy|thin|light|italic|oblique)$/i, "");
-  return withoutStyle.normalize("NFKC").toLowerCase().replace(/[\s_-]+/g, "");
+  const normalized = withoutStyle.normalize("NFKC").toLowerCase().replace(/[\s_-]+/g, "");
+  return PDF_POSTSCRIPT_ALIASES.get(normalized) ?? normalized;
 }
 
 export function findGoogleFont(familyName) {
   return knownGoogleFontFamilies.get(normalizeFontFamilyName(familyName));
+}
+
+export function findFontMatch(familyName, fonts = COMPLETE_FONT_CATALOG) {
+  const normalized = normalizeFontFamilyName(familyName);
+  if (!normalized) return undefined;
+  return fonts.find((font) => [
+    font.family,
+    font.fullName,
+    font.postScriptName,
+    ...(Array.isArray(font.aliases) ? font.aliases : [])
+  ].some((name) => normalizeFontFamilyName(name) === normalized));
 }
 
 export function nearestGoogleFontWeight(font, weight = 400, italic = false) {
@@ -143,7 +170,7 @@ export function detectFontFormat(value) {
 }
 
 export function getFontWeight(subfamily = "") {
-  const style = subfamily.toLowerCase();
+  const style = String(subfamily).toLowerCase().replace(/[-_]+/g, " ");
   if (/thin|hairline/.test(style)) return 100;
   if (/extra.?light|ultra.?light/.test(style)) return 200;
   if (/\blight\b/.test(style)) return 300;

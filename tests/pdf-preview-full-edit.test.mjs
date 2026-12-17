@@ -25,7 +25,6 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(html, /id="pdf-preview-edit-redo"/);
   assert.match(html, /id="pdf-preview-edit-download-link"/);
   assert.match(html, /id="pdf-editor-reflow-mode"/);
-  assert.match(html, /id="pdf-preview-reflow-continue"/);
   assert.match(html, /id="pdf-reflow-document-text"/);
   assert.match(html, /id="pdf-reflow-export"/);
   assert.match(html, /id="pdf-editor-word-mode"/);
@@ -80,7 +79,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(pdfTools, /window\.KaiPdfRuntime\?\.pdfjs/);
   assert.doesNotMatch(pdfTools, /pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
   assert.doesNotMatch(fontManager, /pdf-lib@1\.17\.1\/dist\/pdf-lib\.min\.js/);
-  assert.match(script, /sourceFontBytes: sourceAppearance\?\.bytes/);
+  assert.match(script, /sourceFontBytes: sourceAppearance\?\.reusable \? sourceAppearance\.bytes : undefined/);
   assert.match(script, /preparePdfFontFromBytes\(output, replacement\.sourceFontBytes, replacement\.text\)/);
   assert.match(script, /getPdfOriginalStandardFont\(StandardFonts, replacement\)/);
   assert.match(script, /not available for embedding/);
@@ -88,9 +87,12 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.doesNotMatch(script, /usedFallbackFont/);
   assert.match(script, /function recordPdfPreviewHistory/);
   assert.match(script, /function restorePdfPreviewHistory/);
-  assert.match(script, /function pdfPreviewReplacementFits/);
-  assert.match(script, /if \(!pdfPreviewReplacementFits\(replacement\)\)/);
-  assert.match(script, /continuePdfReplacementInReflow/);
+  assert.match(script, /function fitPdfPreviewReplacement/);
+  assert.match(script, /const fittedReplacement = fitPdfPreviewReplacement\(replacement\)/);
+  assert.match(script, /Font size reduced to \$\{replacement\.size\.toFixed\(1\)\} pt to fit the selected line/);
+  assert.match(script, /minimum 4 pt font size/);
+  assert.match(script, /const sizeChanged = Number\.isFinite\(requestedSize\)/);
+  assert.match(script, /const familyChanged = fontSettings\.modified\.includes\("family"\)/);
   assert.match(script, /KaiFontManager\.setSourceFont\(\s*pdfPreviewFontManager, item\.sourceFontName, item\.catalogFontFamily, item\.fontWeight, item\.fontStyle/);
   assert.match(script, /if \(familyChanged \|\| styleChanged\) \{\s*await KaiFontManager\.loadFontForText/);
   assert.match(fontManager, /Selected PDF text font: \$\{sourceFont\}/);

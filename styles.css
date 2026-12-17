@@ -982,8 +982,12 @@ h1 span {
 .structured-pdf-layout-controls select,
 .structured-pdf-export input { max-width: 180px; }
 .kai-structured-editor-host { max-width: 900px; min-height: 60vh; margin: 16px auto; }
-.kai-structured-document { min-height: 60vh; padding: 48px; background: #fff; color: #202033; box-shadow: 0 2px 16px #211d3020; outline: none; line-height: 1.45; }
+.kai-structured-document { min-height: 60vh; padding: 48px; background: #fff; color: #202033; box-shadow: 0 2px 16px #211d3020; outline: none; }
 .kai-structured-document > * { max-width: 100%; }
+.kai-structured-document > p,
+.kai-structured-document > h1,
+.kai-structured-document > h2,
+.kai-structured-document > h3 { margin: 0; font-size: inherit; font-weight: inherit; }
 .kai-structured-document p { white-space: pre-wrap; }
 .kai-structured-document [data-page-break="true"] { border-top: 2px dashed #888; margin: 24px 0; }
 .document-warning-list:empty { display: none; }
@@ -999,6 +1003,15 @@ h1 span {
 .structured-pdf-sidebar.is-collapsed { display: none; }
 .structured-pdf-workbench:has(.structured-pdf-sidebar.is-collapsed) { grid-template-columns: minmax(0, 1fr) minmax(170px, 220px); }
 .structured-pdf-canvas { min-width: 0; overflow: auto; padding: 8px; background: #f3f1fa; border-radius: 10px; }
+.structured-pdf-source-page { max-width: 100%; overflow: auto; }
+#structured-pdf-inline-edit { margin-bottom: 12px; }
+.structured-pdf-source-page .pdf-edit-pages { display: grid; justify-items: center; gap: 16px; }
+.structured-pdf-source-page .pdf-edit-page { max-width: 100%; }
+.structured-pdf-workbench[data-active-document-mode="edit"] .structured-pdf-sidebar,
+.structured-pdf-workbench[data-active-document-mode="edit"] .structured-pdf-properties { display: none; }
+.structured-pdf-workbench[data-active-document-mode="edit"] { grid-template-columns: minmax(0, 1fr); }
+.structured-pdf-workbench[data-active-document-mode="edit"] .structured-pdf-canvas { background: transparent; padding: 0; }
+.structured-pdf-workbench[data-active-document-mode="edit"] .structured-pdf-source-page { border: 1px solid var(--line); background: #f3f1fa; padding: 12px; }
 .structured-pdf-editor-host { max-width: 900px; min-height: 65vh; margin: 0 auto; }
 .kai-structured-document { min-height: 65vh; padding: 54px; overflow-wrap: anywhere; }
 .kai-structured-document p,

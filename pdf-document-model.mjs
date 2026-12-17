@@ -1,3 +1,5 @@
+import { getFontWeight } from "./font-manager-core.mjs";
+
 const NUMBERED_ITEM = /^\s*((?:\d+|[a-z])[.)])\s+/iu;
 
 export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
@@ -24,12 +26,32 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
     vectorCount += pageAnalysis.vectors;
 
     const pageFonts = new Set();
-    const lines = groupTextItems(pageContent.items, pageContent.styles, pageNumber, pageFonts);
+    const fontMetadata = new Map(await Promise.all([...new Set(pageContent.items
+      .filter((item) => typeof item.str === "string" && item.str.trim())
+      .map((item) => item.fontName))].map(async (fontName) => [
+      fontName,
+      await getPdfFontMetadata(pdf, fontName)
+    ])));
+    const lines = groupTextItems(pageContent.items, pageContent.styles, pageNumber, pageFonts, fontMetadata);
     for (const fontName of pageFonts) {
-      fontReferences.set(fontName, pageContent.styles[fontName]?.fontFamily || fontName);
+      const metadata = fontMetadata.get(fontName) ?? {};
+      fontReferences.set(fontName, {
+        family: metadata.familyName || pageContent.styles[fontName]?.fontFamily || fontName,
+        fullName: metadata.fullName || metadata.familyName || fontName,
+        postScriptName: metadata.postScriptName || metadata.name || fontName,
+        subfamilyName: metadata.subfamilyName || "",
+        weight: metadata.weight,
+        italic: metadata.italic,
+        bold: metadata.weight >= 700,
+        embedded: Boolean(metadata.embedded),
+        subset: Boolean(metadata.subset),
+        encoding: metadata.encoding,
+        isCIDFont: Boolean(metadata.isCIDFont),
+        isType3Font: Boolean(metadata.isType3Font)
+      });
     }
 
-    const paragraphs = groupLinesIntoParagraphs(lines, pageNumber, warnings);
+    const paragraphs = groupLinesIntoParagraphs(lines, pageNumber, viewport.width, viewport.height, warnings);
     const annotations = await page.getAnnotations({ intent: "display" });
     for (const annotation of annotations) {
       if (annotation.subtype === "Link" && annotation.url) links.push({
@@ -67,7 +89,7 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
   }
   if (imageCount) warnings.add(`${imageCount} image painting operation${imageCount === 1 ? "" : "s"} were detected but not embedded into the editable document.`);
   if (vectorCount) warnings.add(`${vectorCount} vector drawing operation${vectorCount === 1 ? "" : "s"} were detected but not reconstructed as editable shapes.`);
-  if (fontReferences.size) warnings.add("PDF.js exposes font names and text geometry but not the original embedded font bytes or text colors through this extraction path; export reports font substitutions.");
+  if (fontReferences.size) warnings.add("Embedded source fonts are loaded into the browser preview where PDF.js exposes usable font data. Structured PDF reconstruction still substitutes bundled fonts and cannot retain exact source text colors.");
   if (signatureFieldCount) warnings.add("The source contains digital signatures. Any edit/export creates a new document and invalidates its original cryptographic approval.");
   if (!links.length) warnings.add("Hyperlinks were not detected in PDF link annotations.");
 
@@ -89,7 +111,7 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
     pages,
     sections: [{ id: "section-1", content }],
     assets: [],
-    fontReferences: [...fontReferences].map(([postScriptName, family]) => ({ postScriptName, family })),
+    fontReferences: [...fontReferences].map(([fontResourceId, metadata]) => ({ fontResourceId, ...metadata })),
     links,
     sourceMap,
     warnings: [...warnings],
@@ -105,15 +127,21 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
   };
 }
 
-function groupTextItems(items, styles, pageNumber, fontReferences) {
+function groupTextItems(items, styles, pageNumber, fontReferences, metadataByFont = new Map()) {
   const sorted = items.filter((item) => typeof item.str === "string" && item.str.trim())
     .map((item, index) => {
       const transform = item.transform ?? [1, 0, 0, 1, 0, 0];
       const style = styles[item.fontName] ?? {};
+      const font = metadataByFont.get(item.fontName) ?? {};
       const fontSize = Math.hypot(transform[0], transform[1]) || Math.hypot(transform[2], transform[3]) || 12;
       const x = transform[4] ?? 0;
       const y = transform[5] ?? 0;
       fontReferences.add(item.fontName || style.fontFamily || "Unknown font");
+      const fontName = `${font.subfamilyName ?? ""} ${font.postScriptName ?? ""} ${font.name ?? ""} ${item.fontName ?? ""}`;
+      const namedWeight = getFontWeight(fontName);
+      const weight = Number.isFinite(font.weight)
+        ? font.weight
+        : namedWeight !== 400 ? namedWeight : font.bold ? 700 : 400;
       return {
         index,
         pageNumber,
@@ -124,9 +152,10 @@ function groupTextItems(items, styles, pageNumber, fontReferences) {
         height: item.height ?? fontSize,
         fontSize,
         fontName: item.fontName || "Unknown font",
-        fontFamily: style.fontFamily || item.fontName || "Arial",
-        bold: /bold|black|demi|semibold/iu.test(item.fontName || ""),
-        italic: /italic|oblique/iu.test(item.fontName || ""),
+        fontFamily: font.familyName || style.fontFamily || font.name || item.fontName || "Unknown PDF font",
+        fontWeight: Math.max(100, Math.min(900, weight)),
+        bold: weight >= 700,
+        italic: typeof font.italic === "boolean" ? font.italic : /italic|oblique/iu.test(fontName),
         hasEOL: Boolean(item.hasEOL)
       };
     }).sort((left, right) => Math.abs(right.y - left.y) > 1
@@ -155,7 +184,7 @@ function groupTextItems(items, styles, pageNumber, fontReferences) {
   return lines.sort((left, right) => right.baseline - left.baseline || left.left - right.left);
 }
 
-function groupLinesIntoParagraphs(lines, pageNumber, warnings) {
+function groupLinesIntoParagraphs(lines, pageNumber, pageWidth, pageHeight, warnings) {
   const groups = [];
   let current;
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
@@ -201,7 +230,16 @@ function groupLinesIntoParagraphs(lines, pageNumber, warnings) {
       firstLineIndent: round(group.firstLineLeft - continuationLeft),
       spaceBefore: group.spaceBefore,
       lineSpacing,
-      sourcePage: pageNumber
+      sourcePage: pageNumber,
+      sourceBounds: {
+        x: Math.min(...group.lines.map((line) => line.left)),
+        y: pageHeight - Math.max(...group.lines.map((line) => line.baseline)),
+        width: Math.min(pageWidth, Math.max(...group.lines.map((line) => line.right)))
+          - Math.min(...group.lines.map((line) => line.left)),
+        height: Math.max(...group.lines.map((line) => line.baseline))
+          - Math.min(...group.lines.map((line) => line.baseline))
+          + group.fontSize
+      }
     };
     const runs = group.lines.flatMap((line, lineIndex) => {
       const items = line.runs.map((run) => ({
@@ -212,7 +250,9 @@ function groupLinesIntoParagraphs(lines, pageNumber, warnings) {
             type: "textStyle",
             attrs: {
               fontFamily: run.fontFamily,
-              fontSize: `${round(run.fontSize)}pt`
+              fontSize: `${run.fontSize}pt`,
+              fontResourceId: run.fontName,
+              fontWeight: run.fontWeight
             }
           },
           ...(run.bold ? [{ type: "bold" }] : []),
@@ -236,6 +276,38 @@ function groupLinesIntoParagraphs(lines, pageNumber, warnings) {
       paragraph.attrs.hangingIndent = true;
     }
     return { node: paragraph, lineIndexes: group.lineIndexes };
+  });
+}
+
+async function getPdfFontMetadata(pdf, fontId) {
+  const commonObjects = pdf?._transport?.commonObjs;
+  if (!fontId || !commonObjects?.has?.(fontId)) return undefined;
+  return new Promise((resolve) => {
+    try {
+      commonObjects.get(fontId, (font) => {
+        if (!font) {
+          resolve(undefined);
+          return;
+        }
+        resolve({
+          name: font.name,
+          familyName: font.familyName,
+          fullName: font.fullName,
+          postScriptName: font.postscriptName ?? font.name,
+          subfamilyName: font.subfamilyName,
+          weight: Number.isFinite(font.weight) ? font.weight : undefined,
+          bold: font.bold === true,
+          italic: font.italic === true,
+          embedded: Boolean(font.data && !font.systemFontInfo),
+          subset: /^[A-Z]{6}\+/u.test(String(font.name ?? "")),
+          encoding: font.cMap?.name ?? font.encodingName,
+          isCIDFont: font.isCIDFont === true,
+          isType3Font: font.isType3Font === true
+        });
+      });
+    } catch {
+      resolve(undefined);
+    }
   });
 }
 

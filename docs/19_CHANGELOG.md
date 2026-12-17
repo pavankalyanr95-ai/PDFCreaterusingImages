@@ -1,5 +1,49 @@
 # 19 — Documentation changelog
 
+## 2026-12-18 — Preserve PDF font identity and resolve export fonts
+
+- Retain PDF.js font resource IDs and exact numeric weights/styles through reconstruction and text selection; selecting text or filtering the Font Manager no longer changes formatting or selects an unrelated face.
+- Reuse original embedded font bytes when possible and resolve explicitly selected registered faces for structured PDF output; validate required glyphs and embedding restrictions instead of silently substituting bundled fonts.
+- Extend the existing Font Manager with authorized local-font discovery where supported and user-uploaded TTF/OTF/WOFF/WOFF2 registration. Non-embeddable formats remain preview-only; licensed TTF/OTF files are required for PDF embedding.
+- Document remaining browser, Google Fonts format, subset-glyph, licensing and complex-script limitations. No new dependency or backend was added.
+- Validation: full Node suite passed (71 passed, 3 skipped); PDF editor Chromium suite passed (23 tests); production build and documentation checks passed. Live Cloudflare behavior was not tested.
+
+## 2026-12-18 — Fit longer replacements in original-page editing
+
+- Automatically reduce oversized replacement text to fit its selected source line, while keeping editing and export in the original-PDF workspace.
+- Honor an explicitly reduced font size even when Preserve Original Formatting remains enabled; reject only text that cannot fit at the 4 pt minimum.
+- Add browser coverage verifying the fitted replacement is visible and present in the exported PDF.
+
+## 2026-12-18 — Add page layout controls to PDF text reflow
+
+- Add page-size presets (original, A3, A4, A5, Letter and Legal) and orientation (original, portrait, landscape) to the text-only reflow editor.
+- Use the selected dimensions for exported pages and invalidate stale preview/download artifacts whenever layout changes.
+- Add browser coverage checking exported PDF dimensions and preview invalidation.
+- Validation: PDF editor Chromium E2E passed all 22 tests; 70 Node tests passed with 3 dependency-gated skips; production build and documentation checks passed.
+
+## 2026-12-18 — Keep font fallback edits in original-page mode
+
+- Honor a Font Manager family selected for a replacement even when Preserve Original Formatting remains checked, while retaining the source size/style settings.
+- Keep missing-glyph errors in the original-page editing workspace and explain that a licensed full font can be selected.
+- Add browser coverage for alternative-font export in original-page mode and for oversized replacement sizing without mode switching.
+- Validation: PDF editor Chromium E2E passed all 23 tests; 70 Node tests passed with 3 dependency-gated skips; production build passed. Documentation checks passed.
+
+## 2026-12-17 — Keep original-PDF editing controls with the page
+
+- Move source-page replacement, page/font/formatting, add-text controls and edit status into the “Edit original PDF” workspace, so selecting a text line exposes its replacement field directly above the page.
+- Add browser coverage for the visible inline controls, selected-text value and focused replacement input; refresh CSS/editor and service-worker asset versions.
+- Validation: 70 Node tests passed with 3 dependency-gated skips; PDF editor browser suite passed all 22 tests; production build and documentation checks passed. Live Cloudflare behavior was not tested.
+
+## 2026-12-17 — Preserve the original PDF for initial preview and untouched export
+
+- Make the original PDF rendering the initial document workspace view instead of immediately replacing it with a generic reconstructed editor layout.
+- Load usable embedded PDF.js font data into the structured editing view; retain PDF font resource identifiers and unrounded source paragraph bounds, and remove browser-default paragraph/heading spacing.
+- Reuse the exact uploaded PDF bytes when content and export settings are unchanged; add a browser regression comparing original/final preview pixels at the same render scale and verify the download matches the source bytes.
+- Keep original-page edits in the source-PDF mode and route their generated PDF through the revision-validated download service and actual-artifact final preview. Map direct replacements to DOCX only when there is exactly one reconstructed text-run match; reject ambiguous mappings.
+- Wait for original and thumbnail rendering to finish before exposing editor-mode controls, and refresh the browser asset cache for the updated editor.
+- Edited-document PDF reconstruction remains text-focused and does not preserve source graphics, exact page layout, colors or all original font resources.
+- Validation: 73 Node tests passed with 3 dependency-gated skips; PDF editor browser suite passed all 22 tests in Chromium; production build and documentation checks passed. Cross-feature Playwright and live Cloudflare production checks were not repeated.
+
 ## 2026-12-17 — Activate browser-first structured PDF editor and artifact downloads
 
 - Connect PDF upload to the existing PDF.js reconstruction model and Tiptap editor; preserve page boundaries and inferred paragraph, font, indentation and line-spacing metadata.
