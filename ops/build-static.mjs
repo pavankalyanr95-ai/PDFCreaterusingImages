@@ -8,7 +8,8 @@ import { pageRoutes } from "../page-routes.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 export async function writePublicAssets(directory) {
   if ((await readdir(directory)).length) throw new Error("Static build destination must be empty.");
-  for (const file of [...publicAssets.filter((asset) => !["react-shell.js", "pdf-runtime.js"].includes(asset)), "_headers"]) {
+  for (const file of [...publicAssets.filter((asset) =>
+    !["react-shell.js", "pdf-runtime.js", "document-editor.js"].includes(asset)), "_headers"]) {
     const destination = join(directory, file);
     await mkdir(dirname(destination), { recursive: true });
     await copyFile(join(root, file), destination);
@@ -27,6 +28,11 @@ export async function writePublicAssets(directory) {
   });
   await build({
     configFile: join(root, "vite.pdf-runtime.config.mjs"),
+    root,
+    build: { outDir: directory, emptyOutDir: false }
+  });
+  await build({
+    configFile: join(root, "vite.document-editor.config.mjs"),
     root,
     build: { outDir: directory, emptyOutDir: false }
   });

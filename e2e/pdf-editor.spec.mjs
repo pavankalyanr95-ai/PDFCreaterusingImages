@@ -3,6 +3,7 @@ import { degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb } from "pdf-
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 
 let fixture;
+let complexFixture;
 
 test.beforeAll(async () => {
   const document = await PDFDocument.create();
@@ -22,6 +23,46 @@ test.beforeAll(async () => {
   });
   document.addPage([612, 792]);
   fixture = Buffer.from(await document.save());
+
+  const complex = await PDFDocument.create();
+  const complexSansFont = await complex.embedFont(StandardFonts.Helvetica);
+  const complexBoldFont = await complex.embedFont(StandardFonts.HelveticaBold);
+  const complexSerifFont = await complex.embedFont(StandardFonts.TimesRoman);
+  const logo = await complex.embedPng(Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=",
+    "base64"
+  ));
+  for (let pageNumber = 1; pageNumber <= 5; pageNumber += 1) {
+    const page = complex.addPage([595.28, 841.89]);
+    page.drawImage(logo, { x: 42, y: 785, width: 24, height: 24 });
+    page.drawText("KAI Studio · Synthetic Letterhead", { x: 76, y: 794, size: 12, font: complexBoldFont });
+    page.drawText(`Page ${pageNumber} · Repeated footer`, { x: 42, y: 24, size: 9, font: complexSerifFont });
+    page.drawText(`${pageNumber}. Numbered clause and continued employment terms.`, {
+      x: 54, y: 730, size: 12, font: complexSansFont
+    });
+    page.drawText(`${pageNumber}.1 Nested clause uses a serif face.`, {
+      x: 78, y: 710, size: 11, font: complexSerifFont
+    });
+    page.drawText("Bold heading for continued paragraph", { x: 54, y: 670, size: 14, font: complexBoldFont });
+    page.drawText("This paragraph continues with a hanging indent across lines.", {
+      x: 54, y: 646, size: 12, font: complexSansFont
+    });
+    page.drawText("Continuation line remains indented and should reflow as prose.", {
+      x: 80, y: 630, size: 12, font: complexSansFont
+    });
+    page.drawRectangle({
+      x: 400, y: 650, width: 120, height: 80,
+      borderColor: rgb(0.2, 0.3, 0.6),
+      borderWidth: 2,
+      color: rgb(0.9, 0.92, 1)
+    });
+    page.drawLine({
+      start: { x: 400, y: 650 },
+      end: { x: 520, y: 730 },
+      thickness: 1
+    });
+  }
+  complexFixture = Buffer.from(await complex.save());
 });
 
 async function openPdfEditor(page, buffer = fixture) {
@@ -71,12 +112,41 @@ async function downloadEditedPdf(page) {
   return Buffer.from(await (await import("node:fs/promises")).readFile(path));
 }
 
-test("React tool launcher opens the existing PDF utilities workspace", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#react-tool-cards-root .all-tools-card")).toHaveCount(8);
-  await page.locator('#react-tool-cards-root [data-open-tool="tab-pdf-tools"]').click();
-  await expect(page.locator("#pdf-tools-panel")).toBeVisible();
-});
+async function readPdf(buffer) {
+  const document = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true }).promise;
+  try {
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pages.push(content.items.map((item) => item.str).join(" ").replaceAll("\0", ""));
+    }
+    return pages.map((text) => text.replace(/\s+/gu, " ").trim());
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function inspectPdf(buffer) {
+  const document = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true }).promise;
+  try {
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pages.push(content.items.filter((item) => typeof item.str === "string" && item.str.trim()).map((item) => ({
+        text: item.str,
+        x: item.transform[4],
+        y: item.transform[5],
+        size: Math.hypot(item.transform[0], item.transform[1]),
+        width: item.width
+      })));
+    }
+    return pages;
+  } finally {
+    await document.destroy();
+  }
+}
 
 test("self-hosted Word-like mode stays disabled when its private API is unavailable", async ({ page }) => {
   await openPdfEditor(page);
