@@ -83,6 +83,7 @@ test("reorder, rotate, remove and extract page tools produce the selected result
 
 for (const operation of ["compress", "resize", "watermark", "flatten"]) {
   test(`${operation} processes PDF pages and reports the result`, async ({page}) => {
+    await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:pdfjs-dist|pdf-lib)\//, (route) => route.abort());
     await installDocumentLibraryMocks(page);
     await openPdfTool(page, operation);
     await page.locator("#pdf-to-pdf-input").setInputFiles({
@@ -100,7 +101,12 @@ for (const operation of ["compress", "resize", "watermark", "flatten"]) {
     expect(typeof entry).toBe("string");
     const output = Buffer.from(entry, "base64");
     expect(await PDFDocument.load(output).then((document) => document.getPageCount())).toBe(1);
-    await expect(page.locator("#pdf-to-pdf-status")).toContainText("Processed 1 PDFs");
+    if (operation === "compress") {
+      await expect(page.locator("#pdf-to-pdf-status")).toContainText("Created converted-document-batch.zip with 1 PDF");
+      await expect(page.locator("#pdf-to-pdf-status")).toContainText("transform-optimized.pdf:");
+    } else {
+      await expect(page.locator("#pdf-to-pdf-status")).toContainText("Processed 1 PDFs into converted-document-batch.zip");
+    }
   });
 }
 
@@ -128,6 +134,7 @@ test("summary text is not sent until consent and then displays the service respo
 });
 
 test("workflow requires a step, then exports a valid output after a selected step", async ({page}) => {
+  await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:pdfjs-dist|pdf-lib)\//, (route) => route.abort());
   await installDocumentLibraryMocks(page);
   await openPdfTool(page, "workflow");
   await page.locator("#pdf-advanced-input-0").setInputFiles({

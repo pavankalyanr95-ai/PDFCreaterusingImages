@@ -3,10 +3,10 @@
 <!-- SYMBOL-GROUP:backend-services:START -->
 ## backend-services — generated source mapping
 
-- Last indexed: 2026-12-17
-- Indexed Git Commit: `d54094928ab460399d8b0e78fb0b1d3ff92e0647`
+- Last indexed: 2026-12-18
+- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22`
 - Index Schema Version: 1
-- Source Index Status: 95b342771a570e5000eeb90720ca91e7cfbe372d9fc97ac85d38de8da5c7cb21
+- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
 - Files: 17; symbols: 153; imports: 102; HTTP routes: 53
 
 ### Source-file lookup

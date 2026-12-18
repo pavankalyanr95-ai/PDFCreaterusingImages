@@ -686,7 +686,6 @@ async function flattenPdf(bytes, quality) {
   });
   const source = await loadingTask.promise;
   try {
-    source = await loadingTask.promise;
     if (source.numPages > 100) throw new Error("This tool supports PDFs with up to 100 pages.");
     const output = await PDFDocument.create();
     for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {

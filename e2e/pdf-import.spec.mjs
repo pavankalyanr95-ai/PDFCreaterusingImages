@@ -19,6 +19,7 @@ async function choosePdf(page, picker) {
 for (const feature of ["summarize", "translate"]) {
   test(`${feature} sends the chosen PDF's text after consent`, async ({ page }) => {
     const requests = [];
+    await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist\//, (route) => route.abort());
     await page.route(`**/api/ai/${feature}`, async (route) => {
       requests.push(route.request().postDataJSON());
       await route.fulfill({ json: { result: "Test response" } });

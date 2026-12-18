@@ -6,6 +6,9 @@
 - Add the missing PDF compression controls and serve/cache the dynamically imported optimizer as a public browser asset.
 - Update PDF AI core tests to assert the active Cloudflare AI request limits and language catalog rather than an unused browser-local model/chunking contract.
 - Correct the advanced PDF page-limit assertion to check PDF.js's `numPages` property.
+- Remove an undefined processing-state assignment that stopped AI and workflow tools before execution, and fix PDF flattening's reassignment of a constant.
+- Reuse the bundled PDF.js and pdf-lib runtimes in advanced PDF tools so PDF extraction, flattening and workflows do not rely on jsDelivr.
+- Align the compression browser assertion with its documented best-effort behavior: validate the generated archive without requiring a size reduction.
 
 ## 2026-12-18 — Preserve reusable PDF source fonts through editing
 

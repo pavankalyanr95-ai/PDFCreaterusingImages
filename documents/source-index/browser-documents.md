@@ -3,17 +3,17 @@
 <!-- SYMBOL-GROUP:browser-documents:START -->
 ## browser-documents — generated source mapping
 
-- Last indexed: 2026-12-17
-- Indexed Git Commit: `d54094928ab460399d8b0e78fb0b1d3ff92e0647`
+- Last indexed: 2026-12-18
+- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22`
 - Index Schema Version: 1
-- Source Index Status: 95b342771a570e5000eeb90720ca91e7cfbe372d9fc97ac85d38de8da5c7cb21
+- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
 - Files: 7; symbols: 213; imports: 0; HTTP routes: 0
 
 ### Source-file lookup
 
 | File | Lines | Feature IDs |
 |---|---:|---|
-| [`app.js`](../../app.js) | 3819 | IMG-DOC-001, IMG-DOC-OCR-001, WORD-PDF-001, PDF-WORD-001, WORD-EDIT-001, APP-CORE-001, OCR-001, SHARED-PREVIEW-001, SHARED-EXPORT-001, SHARED-DOWNLOAD-001 |
+| [`app.js`](../../app.js) | 3824 | IMG-DOC-001, IMG-DOC-OCR-001, WORD-PDF-001, PDF-WORD-001, WORD-EDIT-001, APP-CORE-001, OCR-001, SHARED-PREVIEW-001, SHARED-EXPORT-001, SHARED-DOWNLOAD-001 |
 | [`document-crop-core.mjs`](../../document-crop-core.mjs) | 335 | IMG-DOC-001 |
 | [`document-size-controls.js`](../../document-size-controls.js) | 94 | IMG-DOC-001, SIZE-CONTROLS-001 |
 | [`document-size-core.mjs`](../../document-size-core.mjs) | 161 | PDF-RESIZE-001, SIZE-CONTROLS-001 |
@@ -178,9 +178,9 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | createDocxImage | Function | [`app.js`](../../app.js#L3729) | 3729–3775 | IMG-DOC-001, SHARED-EXPORT-001 | Internal<br>`createDocxImage(element, landscape, fullPageImages = false)` |
 | a4PageProperties | Function | [`app.js`](../../app.js#L3777) | 3777–3786 | APP-CORE-001 | Internal<br>`a4PageProperties(landscape, noMargins = false)` |
 | fullPageImagePosition | Function | [`app.js`](../../app.js#L3788) | 3788–3801 | IMG-DOC-001 | Internal<br>`fullPageImagePosition()` |
-| downloadBlob | Function | [`app.js`](../../app.js#L3803) | 3803–3812 | SHARED-DOWNLOAD-001 | Internal<br>`downloadBlob(blob, filename)` |
+| downloadBlob | Function | [`app.js`](../../app.js#L3803) | 3803–3817 | SHARED-DOWNLOAD-001 | Internal<br>`downloadBlob(blob, filename)` |
 | url | Constant/configuration | [`app.js`](../../app.js#L3804) | 3804–3804 | APP-CORE-001 | Internal |
-| formatBytes | Function | [`app.js`](../../app.js#L3814) | 3814–3818 | APP-CORE-001 | Internal<br>`formatBytes(bytes)` |
+| formatBytes | Function | [`app.js`](../../app.js#L3819) | 3819–3823 | APP-CORE-001 | Internal<br>`formatBytes(bytes)` |
 | closeBinaryMask | Function | [`document-crop-core.mjs`](../../document-crop-core.mjs#L1) | 1–62 | IMG-DOC-001 | Exported<br>`closeBinaryMask(mask, width, height)` |
 | createPaperMask | Function | [`document-crop-core.mjs`](../../document-crop-core.mjs#L64) | 64–106 | IMG-DOC-001 | Exported<br>`createPaperMask(pixels, width, height)` |
 | histogramMedian | Function | [`document-crop-core.mjs`](../../document-crop-core.mjs#L108) | 108–116 | IMG-DOC-001 | Internal<br>`histogramMedian(histogram, count)` |

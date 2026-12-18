@@ -3,11 +3,11 @@
 <!-- SYMBOL-GROUP:browser-features:START -->
 ## browser-features — generated source mapping
 
-- Last indexed: 2026-12-17
-- Indexed Git Commit: `d54094928ab460399d8b0e78fb0b1d3ff92e0647`
+- Last indexed: 2026-12-18
+- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22`
 - Index Schema Version: 1
-- Source Index Status: 95b342771a570e5000eeb90720ca91e7cfbe372d9fc97ac85d38de8da5c7cb21
-- Files: 34; symbols: 297; imports: 13; HTTP routes: 0
+- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
+- Files: 35; symbols: 308; imports: 13; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -21,6 +21,7 @@
 | [`code-tools.js`](../../code-tools.js) | 257 | JSON-COMPARE-001 |
 | [`compose.yaml`](../../compose.yaml) | 292 | — |
 | [`document-download-service.js`](../../document-download-service.js) | 54 | — |
+| [`file-optimizer.mjs`](../../file-optimizer.mjs) | 167 | — |
 | [`font-manager-core.mjs`](../../font-manager-core.mjs) | 202 | FONT-MANAGER-001 |
 | [`font-manager.js`](../../font-manager.js) | 1140 | FONT-MANAGER-001 |
 | [`google-font-catalog.mjs`](../../google-font-catalog.mjs) | 3 | FONT-MANAGER-001 |
@@ -28,19 +29,19 @@
 | [`page-routes.mjs`](../../page-routes.mjs) | 38 | APP-SHELL-001 |
 | [`pdf-document-model.mjs`](../../pdf-document-model.mjs) | 352 | — |
 | [`playwright.config.mjs`](../../playwright.config.mjs) | 29 | — |
-| [`public-assets.mjs`](../../public-assets.mjs) | 54 | — |
+| [`public-assets.mjs`](../../public-assets.mjs) | 55 | — |
 | [`pwa.js`](../../pwa.js) | 14 | — |
 | [`render.yaml`](../../render.yaml) | 23 | — |
 | [`resume-builder-core.mjs`](../../resume-builder-core.mjs) | 233 | RESUME-001 |
 | [`resume-builder.js`](../../resume-builder.js) | 768 | RESUME-001 |
-| [`service-worker.js`](../../service-worker.js) | 80 | — |
+| [`service-worker.js`](../../service-worker.js) | 81 | — |
 | [`signature-account.js`](../../signature-account.js) | 381 | PDF-SIGN-001 |
 | [`signature-config.js`](../../signature-config.js) | 8 | — |
 | [`speech-transcriber.js`](../../speech-transcriber.js) | 111 | TEXT-TOOLS-001 |
 | [`speech-transcription-worker.js`](../../speech-transcription-worker.js) | 39 | — |
 | [`studio.css`](../../studio.css) | 144 | — |
 | [`studio.js`](../../studio.js) | 422 | AUTH-001, WORKSPACE-001, SHARED-DOWNLOAD-001 |
-| [`styles.css`](../../styles.css) | 1058 | — |
+| [`styles.css`](../../styles.css) | 1061 | — |
 | [`text-dictation.js`](../../text-dictation.js) | 260 | TEXT-TOOLS-001 |
 | [`theme.js`](../../theme.js) | 27 | — |
 | [`vite.config.mjs`](../../vite.config.mjs) | 21 | — |
@@ -111,6 +112,17 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | prepare | Function | [`document-download-service.js`](../../document-download-service.js#L10) | 10–22 | — | Internal<br>`prepare(blob, format, revision)` |
 | bytes | Constant/configuration | [`document-download-service.js`](../../document-download-service.js#L16) | 16–16 | — | Internal |
 | download | Function | [`document-download-service.js`](../../document-download-service.js#L24) | 24–50 | — | Internal<br>`download(artifact, filename)` |
+| optimizationLabel | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L4) | 4–14 | — | Exported<br>`optimizationLabel(filename, mimeType = "")` |
+| addFileOptimizationOption | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L16) | 16–76 | — | Exported<br>`addFileOptimizationOption(statusElement, blob, filename)` |
+| url | Constant/configuration | [`file-optimizer.mjs`](../../file-optimizer.mjs#L20) | 20–20 | — | Internal |
+| url | Constant/configuration | [`file-optimizer.mjs`](../../file-optimizer.mjs#L47) | 47–47 | — | Internal |
+| optimizeFile | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L78) | 78–96 | — | Exported<br>`optimizeFile(blob, filename)` |
+| optimizePdf | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L98) | 98–103 | — | Internal<br>`optimizePdf(blob)` |
+| bytes | Constant/configuration | [`file-optimizer.mjs`](../../file-optimizer.mjs#L101) | 101–101 | — | Internal |
+| optimizeImage | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L105) | 105–126 | — | Internal<br>`optimizeImage(blob, extension)` |
+| optimizeZipPackage | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L128) | 128–137 | — | Internal<br>`optimizeZipPackage(blob, extension)` |
+| loadLibrary | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L139) | 139–154 | — | Internal<br>`loadLibrary(name, source)` |
+| formatBytes | Function | [`file-optimizer.mjs`](../../file-optimizer.mjs#L156) | 156–166 | — | Internal<br>`formatBytes(bytes)` |
 | MAX_FONT_FILE_BYTES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L3) | 3–3 | FONT-MANAGER-001 | Exported |
 | MAX_FONT_STORAGE_BYTES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L4) | 4–4 | FONT-MANAGER-001 | Exported |
 | FONT_CATALOG | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L6) | 6–48 | FONT-MANAGER-001 | Exported |
@@ -217,7 +229,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | round | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L345) | 345–347 | — | Internal<br>`round(value)` |
 | createDocumentId | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L349) | 349–351 | — | Internal<br>`createDocumentId()` |
 | baseURL | Constant/configuration | [`playwright.config.mjs`](../../playwright.config.mjs#L4) | 4–4 | — | Internal |
-| publicAssets | Constant/configuration | [`public-assets.mjs`](../../public-assets.mjs#L2) | 2–53 | — | Exported |
+| publicAssets | Constant/configuration | [`public-assets.mjs`](../../public-assets.mjs#L2) | 2–54 | — | Exported |
 | resumeTemplates | Constant/configuration | [`resume-builder-core.mjs`](../../resume-builder-core.mjs#L1) | 1–82 | RESUME-001 | Exported |
 | normalizeResumeTemplate | Function | [`resume-builder-core.mjs`](../../resume-builder-core.mjs#L91) | 91–94 | RESUME-001 | Exported<br>`normalizeResumeTemplate(value)` |
 | appendResumePassage | Function | [`resume-builder-core.mjs`](../../resume-builder-core.mjs#L96) | 96–104 | RESUME-001 | Exported<br>`appendResumePassage(existing, passage, maxLength)` |
@@ -262,10 +274,10 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | printWhenReady | Function | [`resume-builder.js`](../../resume-builder.js#L684) | 684–686 | RESUME-001 | Internal<br>`printWhenReady()` |
 | downloadResumeWord | Function | [`resume-builder.js`](../../resume-builder.js#L692) | 692–767 | RESUME-001, SHARED-DOWNLOAD-001 | Internal<br>`downloadResumeWord()` |
 | CACHE_NAME | Constant/configuration | [`service-worker.js`](../../service-worker.js#L3) | 3–3 | — | Internal |
-| APP_SHELL | Constant/configuration | [`service-worker.js`](../../service-worker.js#L4) | 4–47 | — | Internal |
-| indexUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L64) | 64–64 | — | Internal |
-| homeUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L65) | 65–65 | — | Internal |
-| url | Constant/configuration | [`service-worker.js`](../../service-worker.js#L69) | 69–69 | — | Internal |
+| APP_SHELL | Constant/configuration | [`service-worker.js`](../../service-worker.js#L4) | 4–48 | — | Internal |
+| indexUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L65) | 65–65 | — | Internal |
+| homeUrl | Constant/configuration | [`service-worker.js`](../../service-worker.js#L66) | 66–66 | — | Internal |
+| url | Constant/configuration | [`service-worker.js`](../../service-worker.js#L70) | 70–70 | — | Internal |
 | signatureAccountConfig | Constant/configuration | [`signature-account.js`](../../signature-account.js#L17) | 17–17 | PDF-SIGN-001 | Internal |
 | openSignatureAccountDialog | Function | [`signature-account.js`](../../signature-account.js#L28) | 28–31 | PDF-SIGN-001 | Internal<br>`openSignatureAccountDialog()` |
 | signatureAccountUrl | Function | [`signature-account.js`](../../signature-account.js#L60) | 60–68 | PDF-SIGN-001 | Internal<br>`signatureAccountUrl(path)` |

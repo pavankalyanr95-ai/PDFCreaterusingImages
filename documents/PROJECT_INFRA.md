@@ -32,7 +32,7 @@
 **Backend:** Node.js 22.13+ and Express 4. Optional self-host deployment uses PostgreSQL 17, a Node queue worker, Python document conversion services, Nginx and Docker Compose.
 **Database:** PostgreSQL migrations `migrations/001_identity.sql` and `migrations/002_processing.sql`; no Redis or object-storage service is configured. Account file bytes are stored in PostgreSQL.
 **Authentication:** optional email/password with emailed OTP verification/reset, Google OIDC, optional Apple OIDC, database-backed opaque sessions, CSRF/origin checks and role checks. OAuth/email services require operator configuration.
-**Browser-side processing:** local in-memory File/Blob processing; PDF.js/pdf-lib runtimes are built locally for the deployed editor and selected tools. Several format converters and OCR engines/data load from configured CDNs. Browser permissions/network availability may affect camera, microphone, fonts, OCR and conversions.
+**Browser-side processing:** local in-memory File/Blob processing; the bundled PDF.js/pdf-lib runtimes are reused by the PDF editor and browser PDF utilities without a CDN dependency. Other format converters and OCR engines/data may load from configured CDNs. Browser permissions/network availability may affect camera, microphone, fonts, OCR and conversions.
 **Cloudflare:** `wrangler.jsonc` deploys the static build plus `cloudflare-worker.mjs`, an `ASSETS` binding, `/api/ai/*` routing and Workers AI binding `AI`. This is not the self-hosted account API. `functions/api/ai/[[path]].js` is a Cloudflare Pages-style handler source, while the active Wrangler config uses the Worker entrypoint. No public tunnel is created by the indexer or CI.
 **GitHub integration/CI:** `.github/workflows/platform.yml` runs Node, browser, OCR, PostgreSQL and Compose checks; tagged releases publish API/worker images to GHCR. It does not deploy the hosted application or start a public Cloudflare tunnel.
 **Local development:** `npm ci`; `npm run preview` builds and serves browser tools at `127.0.0.1:8001`; `npm start` starts the API only and needs configured services. Full account/worker workflows use the documented Docker Compose or native setup.
@@ -71,7 +71,7 @@ Feature IDs are permanent identifiers; retain them when files or routes move. De
 | PDF-COMPRESS-001 | Best-effort structural or image-based PDF compression with selectable image quality | Implemented in source; not guaranteed smaller; image mode rasterizes content | `/tools/pdf/compress` | `index.html` compression controls; `pdf-tools.js`: `compressPdf`, `convertPdfToPdf` | `tests/pdf-tools-navigation.test.mjs`, `e2e/pdf-utilities.spec.mjs` |
 | PDF-RESIZE-001 | PDF page resize and paper size selection | Implemented in source | `/tools/pdf/resize` | `pdf-tools.js`: `resizePdfPages`; `document-size-core.mjs` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-WATERMARK-001 | Text watermark | Implemented in source | `/tools/pdf/watermark` | `pdf-tools.js`: `watermarkPdf`, `convertPdfToPdf` | `e2e/pdf-utilities.spec.mjs` |
-| PDF-FLATTEN-001 | Rasterize/flatten PDF pages | Implemented in source; quality/size tradeoff | `/tools/pdf/flatten` | `pdf-tools.js`: `flattenPdf` | `e2e/pdf-utilities.spec.mjs` |
+| PDF-FLATTEN-001 | Rasterize/flatten PDF pages | Implemented in source; quality/size tradeoff | `/tools/pdf/flatten` | `pdf-tools.js`: `flattenPdf`, `loadPdfJsForTools`; uses the bundled PDF runtimes | `e2e/pdf-utilities.spec.mjs` |
 | PDF-TO-PPTX-001 | PDF to PowerPoint (one page image per slide) | Implemented in source | `/tools/pdf/pdf-to-pptx` | `pdf-advanced-tools.js`: `convertPdfToPowerPoint` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-TO-EXCEL-001 | Selectable PDF text to workbook rows | Implemented in source; table cleanup may be needed | `/tools/pdf/pdf-to-excel` | `pdf-advanced-tools.js`: `convertPdfToExcel` | `e2e/pdf-utilities.spec.mjs` |
 | PPTX-TO-PDF-001 | PowerPoint slide text to PDF | Implemented with layout limitations | `/tools/pdf/pptx-to-pdf` | `pdf-advanced-tools.js`: `convertPresentationToPdf` | `e2e/pdf-utilities.spec.mjs` |
@@ -87,10 +87,10 @@ Feature IDs are permanent identifiers; retain them when files or routes move. De
 | PDF-COMPARE-001 | Compare selectable text by page | Implemented; does not compare scanned imagery | `/tools/pdf/compare` | `pdf-advanced-tools.js`: `comparePdfFiles` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-CROP-001 | Crop equal page margins | Implemented in source | `/tools/pdf/crop` | `pdf-advanced-tools.js`: `cropPdf` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-FORMS-001 | Fill supported interactive PDF form fields | Implemented through the browser PDF editor; supported form fields only | `/tools/pdf/forms` | `pdf-tools.js`, `pdf-preview-editor.js`, `index.html` editor markup | `e2e/pdf-editor.spec.mjs` |
-| PDF-AI-SUMMARY-001 | Consent-based selectable-text or pasted-text summary | Implemented; AI binding/service required | `/tools/pdf/summarize` | `pdf-advanced-tools.js`: `runPdfAi`; `backend/ai.mjs`, `cloudflare-ai.mjs` | `tests/cloudflare-ai.test.mjs`, `tests/ai-api.test.mjs` |
-| PDF-TRANSLATE-001 | Consent-based PDF text translation | Implemented; AI binding/service required | `/tools/pdf/translate` | `pdf-advanced-tools.js`: `runPdfAi`; `cloudflare-ai.mjs` | `tests/cloudflare-ai.test.mjs`, `tests/ai-api.test.mjs` |
+| PDF-AI-SUMMARY-001 | Consent-based selectable-text or pasted-text summary | Implemented; AI binding/service required | `/tools/pdf/summarize` | `pdf-advanced-tools.js`: `runAdvancedTool`, `runPdfAi`, `loadPdf`, `loadPdfJsAdvanced`; PDF extraction uses the bundled PDF.js runtime; `backend/ai.mjs`, `cloudflare-ai.mjs` | `tests/cloudflare-ai.test.mjs`, `tests/ai-api.test.mjs`, `e2e/pdf-utilities.spec.mjs`, `e2e/pdf-import.spec.mjs` |
+| PDF-TRANSLATE-001 | Consent-based PDF text translation | Implemented; AI binding/service required | `/tools/pdf/translate` | `pdf-advanced-tools.js`: `runAdvancedTool`, `runPdfAi`, `loadPdf`, `loadPdfJsAdvanced`; PDF extraction uses the bundled PDF.js runtime; `cloudflare-ai.mjs` | `tests/cloudflare-ai.test.mjs`, `tests/ai-api.test.mjs`, `e2e/pdf-import.spec.mjs` |
 | PDF-MARKDOWN-001 | Selectable PDF text to Markdown | Implemented; scanned pages need OCR | `/tools/pdf/markdown` | `pdf-advanced-tools.js`: `convertPdfToMarkdown` | `e2e/pdf-utilities.spec.mjs` |
-| PDF-WORKFLOW-001 | Ordered local PDF operation workflow | Implemented for listed steps | `/tools/pdf/workflow` | `pdf-advanced-tools.js`: `runPdfWorkflow` | `e2e/pdf-utilities.spec.mjs` |
+| PDF-WORKFLOW-001 | Ordered local PDF operation workflow | Implemented for listed steps | `/tools/pdf/workflow` | `pdf-advanced-tools.js`: `runPdfWorkflow`, `loadPdfLibAdvanced`; uses the bundled PDF runtimes | `e2e/pdf-utilities.spec.mjs` |
 | TEXT-TOOLS-001 | Text authoring, dictation and audio transcription | Implemented where browser APIs permit | `/tools/text` | `text-to-word.js`, `text-dictation.js`, `audio-transcript.js`, `speech-transcriber.js`, `speech-transcription-worker.js` | `e2e/document-workflows.spec.mjs` |
 | JSON-COMPARE-001 | Local JSON comparison and value copy | Implemented | `/tools/json-compare` | `code-tools.js`, `code-tools-core.mjs` | `tests/code-tools.test.mjs`, `e2e/document-workflows.spec.mjs` |
 | RESUME-001 | Local resume builder, import, templates and export | Implemented; AI optional | `/tools/resume` | `resume-builder.js`, `resume-builder-core.mjs`, `cloudflare-ai.mjs` | `tests/resume-builder.test.mjs`, `e2e/resume-builder.spec.mjs` |
@@ -422,10 +422,10 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 
 <!-- PROJECT-INDEX:START -->
 - Last indexed: 2026-12-18
-- Indexed Git Commit: `accbe450be1713a248a10bd216b0a2e5814c5980` (base revision; indexed content also includes current working-tree changes)
+- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22` (base revision; indexed content also includes current working-tree changes)
 - Index Schema Version: 1
-- Source Index Status: 0a947c66723ab7d91951b4c923473de7fe48bbd721714f2a3f96a4ea2802b549
-- Indexed files: 130; AST symbols: 1276; imports: 335; HTTP routes: 53
+- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
+- Indexed files: 130; AST symbols: 1274; imports: 335; HTTP routes: 53
 - Full [source-file, symbol, import and dependency index](PROJECT_SOURCE_INDEX.md#source-file-lookup) is maintained separately to keep this primary navigation document focused.
 
 ### Feature-to-source lookup
@@ -440,7 +440,7 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 | WORD-EDIT-001 | [`frontend/document-editor.ts`](../frontend/document-editor.ts), [`text-converter.js`](../text-converter.js), [`app.js`](../app.js) | 103 |
 | PDF-EDIT-001 | [`pdf-word-editor.js`](../pdf-word-editor.js), [`backend/document-edit.mjs`](../backend/document-edit.mjs), [`backend/docproc/app.py`](../backend/docproc/app.py) | 80 |
 | PDF-DIRECT-EDIT-001 | [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 105 |
-| PDF-UTILS-001 | [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js) | 55 |
+| PDF-UTILS-001 | [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js) | 53 |
 | APP-CORE-001 | [`app.js`](../app.js) | 89 |
 | PDF-MERGE-001 | [`pdf-tools.js`](../pdf-tools.js) | 3 |
 | PDF-SPLIT-001 | [`pdf-tools.js`](../pdf-tools.js) | 1 |

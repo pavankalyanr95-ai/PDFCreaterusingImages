@@ -531,9 +531,6 @@ async function runAdvancedTool() {
   const aiFeature = activeFeature === "summarize" || activeFeature === "translate";
   const requestVersion = aiRequestVersion;
   advancedRunButton.disabled = true;
-  advancedProcessing = true;
-  const featureVersion = activeFeatureVersion;
-  const expectedAiRequestVersion = aiRequestVersion + (["summarize", "translate"].includes(activeFeature) ? 1 : 0);
   advancedStatus.textContent = "Processing locally…";
   advancedStatus.classList.remove("is-success", "is-warning");
   try {
@@ -949,13 +946,14 @@ async function loadPdf(file, password) {
 }
 
 async function loadPdfJsAdvanced() {
-  const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  const pdfjs = window.KaiPdfRuntime?.pdfjs;
+  if (!pdfjs) throw new Error("The local PDF engine did not load. Reload the page and try again.");
   return pdfjs;
 }
 
 async function loadPdfLibAdvanced() {
-  return loadGlobal("PDFLib", "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js");
+  if (!window.PDFLib) throw new Error("The local PDF engine did not load. Reload the page and try again.");
+  return window.PDFLib;
 }
 
 async function loadGlobal(name, source) {

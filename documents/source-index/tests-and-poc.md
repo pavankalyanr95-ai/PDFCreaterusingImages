@@ -3,11 +3,11 @@
 <!-- SYMBOL-GROUP:tests-and-poc:START -->
 ## tests-and-poc — generated source mapping
 
-- Last indexed: 2026-12-17
-- Indexed Git Commit: `d54094928ab460399d8b0e78fb0b1d3ff92e0647`
+- Last indexed: 2026-12-18
+- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22`
 - Index Schema Version: 1
-- Source Index Status: 95b342771a570e5000eeb90720ca91e7cfbe372d9fc97ac85d38de8da5c7cb21
-- Files: 36; symbols: 221; imports: 162; HTTP routes: 0
+- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
+- Files: 38; symbols: 221; imports: 169; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -16,8 +16,8 @@
 | [`e2e/document-workflows.spec.mjs`](../../e2e/document-workflows.spec.mjs) | 236 | — |
 | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs) | 167 | — |
 | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs) | 775 | — |
-| [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs) | 51 | — |
-| [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs) | 179 | — |
+| [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs) | 52 | — |
+| [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs) | 186 | — |
 | [`e2e/resume-builder.spec.mjs`](../../e2e/resume-builder.spec.mjs) | 49 | — |
 | [`e2e/support/document-fixtures.mjs`](../../e2e/support/document-fixtures.mjs) | 177 | — |
 | [`e2e/tool-routes.spec.mjs`](../../e2e/tool-routes.spec.mjs) | 72 | — |
@@ -35,15 +35,17 @@
 | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs) | 53 | — |
 | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs) | 205 | — |
 | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs) | 115 | — |
-| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs) | 111 | — |
+| [`tests/file-optimizer.test.mjs`](../../tests/file-optimizer.test.mjs) | 37 | — |
+| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs) | 123 | — |
 | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs) | 119 | — |
 | [`tests/identity.test.mjs`](../../tests/identity.test.mjs) | 29 | — |
 | [`tests/image-word.test.mjs`](../../tests/image-word.test.mjs) | 98 | — |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs) | 42 | — |
-| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs) | 120 | — |
+| [`tests/pdf-ai-core.test.mjs`](../../tests/pdf-ai-core.test.mjs) | 18 | — |
+| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs) | 122 | — |
 | [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs) | 106 | — |
 | [`tests/pdf-to-word.test.mjs`](../../tests/pdf-to-word.test.mjs) | 51 | — |
-| [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs) | 115 | — |
+| [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs) | 135 | — |
 | [`tests/processing.test.mjs`](../../tests/processing.test.mjs) | 145 | — |
 | [`tests/project-index.test.mjs`](../../tests/project-index.test.mjs) | 29 | — |
 | [`tests/react-shell.test.mjs`](../../tests/react-shell.test.mjs) | 20 | — |
@@ -237,22 +239,22 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | expectedFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L6) | 6–12 | — | Internal |
 | menuFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L19) | 19–19 | — | Internal |
 | routedFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L22) | 22–22 | — | Internal |
-| consent | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L58) | 58–58 | — | Internal |
-| source | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L59) | 59–59 | — | Internal |
-| summaryText | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L60) | 60–60 | — | Internal |
-| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L61) | 61–61 | — | Internal<br>`addEventListener()` |
-| run | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L61) | 61–61 | — | Internal |
-| controls | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L62) | 62–65 | — | Internal |
-| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L63) | 63–63 | — | Internal<br>`addEventListener()` |
-| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L64) | 64–64 | — | Internal<br>`querySelector(selector)` |
-| files | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L66) | 66–68 | — | Internal |
-| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L67) | 67–67 | — | Internal<br>`querySelector(selector)` |
-| settings | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L69) | 69–72 | — | Internal |
-| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L70) | 70–70 | — | Internal<br>`addEventListener()` |
-| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L71) | 71–71 | — | Internal<br>`querySelector(selector)` |
-| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L74) | 74–74 | — | Internal<br>`addEventListener()` |
-| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L75) | 75–80 | — | Internal<br>`querySelector(selector)` |
-| update | Function | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L87) | 87–92 | — | Internal<br>`update(files, checked)` |
+| consent | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L78) | 78–78 | — | Internal |
+| source | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L79) | 79–79 | — | Internal |
+| summaryText | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L80) | 80–80 | — | Internal |
+| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L81) | 81–81 | — | Internal<br>`addEventListener()` |
+| run | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L81) | 81–81 | — | Internal |
+| controls | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L82) | 82–85 | — | Internal |
+| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L83) | 83–83 | — | Internal<br>`addEventListener()` |
+| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L84) | 84–84 | — | Internal<br>`querySelector(selector)` |
+| files | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L86) | 86–88 | — | Internal |
+| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L87) | 87–87 | — | Internal<br>`querySelector(selector)` |
+| settings | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L89) | 89–92 | — | Internal |
+| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L90) | 90–90 | — | Internal<br>`addEventListener()` |
+| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L91) | 91–91 | — | Internal<br>`querySelector(selector)` |
+| addEventListener | Method | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L94) | 94–94 | — | Internal<br>`addEventListener()` |
+| querySelector | Function property | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L95) | 95–100 | — | Internal<br>`querySelector(selector)` |
+| update | Function | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L107) | 107–112 | — | Internal<br>`update(files, checked)` |
 | pgUrl | Constant/configuration | [`tests/processing.test.mjs`](../../tests/processing.test.mjs#L12) | 12–12 | — | Internal |
 | url | Constant/configuration | [`tests/processing.test.mjs`](../../tests/processing.test.mjs#L15) | 15–15 | — | Internal |
 | textPdf | Function | [`tests/processing.test.mjs`](../../tests/processing.test.mjs#L25) | 25–43 | — | Internal<br>`textPdf()` |
@@ -375,6 +377,10 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs#L3) | 3 | `../document-size-core.mjs` | evaluateTargetSize, optimizeDocumentBlob, parseSizeRequest |
+| [`tests/file-optimizer.test.mjs`](../../tests/file-optimizer.test.mjs#L1) | 1 | `node:test` | test |
+| [`tests/file-optimizer.test.mjs`](../../tests/file-optimizer.test.mjs#L2) | 2 | `node:assert/strict` | assert |
+| [`tests/file-optimizer.test.mjs`](../../tests/file-optimizer.test.mjs#L3) | 3 | `node:fs/promises` | readFile |
+| [`tests/file-optimizer.test.mjs`](../../tests/file-optimizer.test.mjs#L4) | 4 | `../file-optimizer.mjs` | optimizationLabel |
 | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L3) | 3 | `node:fs/promises` | readFile |
@@ -398,6 +404,9 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs#L4) | 4 | `node:test` | test |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs#L5) | 5 | `../page-routes.mjs` | pageRoutes, pdfFeatures, toolPaths |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs#L6) | 6 | `../server.mjs` | createApp |
+| [`tests/pdf-ai-core.test.mjs`](../../tests/pdf-ai-core.test.mjs#L1) | 1 | `node:test` | test |
+| [`tests/pdf-ai-core.test.mjs`](../../tests/pdf-ai-core.test.mjs#L2) | 2 | `node:assert/strict` | assert |
+| [`tests/pdf-ai-core.test.mjs`](../../tests/pdf-ai-core.test.mjs#L3) | 3 | `../pdf-ai-core.mjs` | pdfAiLanguages, pdfAiModels, resumeAiMaxCharacters |
 | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L3) | 3 | `../pdf-document-model.mjs` | reconstructPdfDocument |
