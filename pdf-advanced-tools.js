@@ -15,7 +15,7 @@ const advancedDescriptions = {
   "xlsx-to-pdf": "Choose an Excel workbook. This local conversion prints worksheet cell values; formatting and print settings may differ.",
   "pdf-to-jpg": "Choose a PDF to render its pages as JPG images in a ZIP download.",
   sign: "Choose a PDF, draw your signature, and select the page to place it on.",
-  "html-to-pdf": "Choose a local HTML file, preview its sanitized content, then print it to PDF.",
+  "html-to-pdf": "Choose a local HTML file, preview its sanitized content, then print it to PDF. Browser print output cannot be optimized here automatically; use the PDF Compress tool after saving.",
   unlock: "Enter the document's password. The new unlocked copy is flattened to images and is not text-searchable.",
   pdfa: "A standards-compliant PDF/A conversion requires an archival profile, embedded fonts and a validated color profile. This app does not create certified PDF/A files.",
   repair: "Choose a PDF that this browser can read. A new image-based PDF is rebuilt locally; selectable text and interactive fields are not retained.",
@@ -34,6 +34,8 @@ const fileRequirements = {
   "pptx-to-pdf": [{ label: "PowerPoint file", accept: ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" }],
   "xlsx-to-pdf": [{ label: "Excel workbook", accept: ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }],
   "pdf-to-jpg": [{ label: "PDF file", accept: ".pdf,application/pdf" }],
+  summarize: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
+  translate: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
   sign: [{ label: "PDF file", accept: ".pdf,application/pdf" }],
   "html-to-pdf": [{ label: "HTML file", accept: ".html,.htm,text/html" }],
   unlock: [{ label: "Password-protected PDF", accept: ".pdf,application/pdf" }],
@@ -529,6 +531,9 @@ async function runAdvancedTool() {
   const aiFeature = activeFeature === "summarize" || activeFeature === "translate";
   const requestVersion = aiRequestVersion;
   advancedRunButton.disabled = true;
+  advancedProcessing = true;
+  const featureVersion = activeFeatureVersion;
+  const expectedAiRequestVersion = aiRequestVersion + (["summarize", "translate"].includes(activeFeature) ? 1 : 0);
   advancedStatus.textContent = "Processing locally…";
   advancedStatus.classList.remove("is-success", "is-warning");
   try {
@@ -545,6 +550,8 @@ async function runAdvancedTool() {
     if (activeFeature === "pdf-to-pptx") return await convertPdfToPowerPoint(file);
     if (activeFeature === "pdf-to-excel") return await convertPdfToExcel(file);
     if (activeFeature === "pdf-to-jpg") return await convertPdfToJpg(file);
+    if (activeFeature === "summarize") return await runPdfAi("summarize");
+    if (activeFeature === "translate") return await runPdfAi("translate");
     if (activeFeature === "markdown") return await convertPdfToMarkdown(file);
     if (activeFeature === "ocr") return await ocrPdf(file);
     if (activeFeature === "repair") return await rebuildPdfAsImages(file);
@@ -794,8 +801,7 @@ async function rebuildPdfAsImages(file, password) {
 }
 
 async function numberPdfPages(file) {
-  const PDFLib = await loadPdfLibAdvanced();
-  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  const { PDFLib, pdf } = await loadBoundedPdfLibDocument(file);
   const font = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
   const start = Number(document.querySelector("#pdf-advanced-page-start").value);
   pdf.getPages().forEach((page, index) => {
@@ -810,8 +816,7 @@ async function numberPdfPages(file) {
 }
 
 async function cropPdf(file) {
-  const PDFLib = await loadPdfLibAdvanced();
-  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  const { PDFLib, pdf } = await loadBoundedPdfLibDocument(file);
   const margin = Number(document.querySelector("#pdf-advanced-margin").value);
   if (!Number.isFinite(margin) || margin < 0) throw new Error("Crop margin must be zero or a positive number of points.");
   for (const page of pdf.getPages()) {
@@ -826,8 +831,7 @@ async function cropPdf(file) {
 async function signPdf(file) {
   const canvas = advancedSettings.querySelector("canvas");
   if (!canvas || canvas.toDataURL() === blankSignatureDataUrl()) throw new Error("Draw your signature before downloading.");
-  const PDFLib = await loadPdfLibAdvanced();
-  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  const { pdf } = await loadBoundedPdfLibDocument(file);
   const pageNumber = Number(document.querySelector("#pdf-advanced-sign-page").value);
   if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > pdf.getPageCount()) {
     throw new Error(`Choose a page from 1 to ${pdf.getPageCount()}.`);
@@ -847,6 +851,10 @@ async function runPdfWorkflow(file) {
   if (!steps.length) throw new Error("Select at least one workflow step.");
   const PDFLib = await loadPdfLibAdvanced();
   let bytes = new Uint8Array(await file.arrayBuffer());
+  const inputPdf = await PDFLib.PDFDocument.load(bytes);
+  if (inputPdf.getPageCount() > maxAdvancedPdfPages) {
+    throw new Error(`This tool supports PDFs with up to ${maxAdvancedPdfPages} pages.`);
+  }
   for (const [index, step] of steps.entries()) {
     advancedStatus.textContent = `Running step ${index + 1} of ${steps.length}…`;
     if (step === "compress") {
@@ -930,7 +938,6 @@ async function loadPdf(file, password) {
   try {
     const pdf = await task.promise;
     if (pdf.numPages > maxAdvancedPdfPages) {
-      await pdf.destroy();
       throw new Error(`This tool supports PDFs with up to ${maxAdvancedPdfPages} pages.`);
     }
     return pdf;
@@ -1039,6 +1046,11 @@ function downloadAdvancedBlob(blob, filename) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+  void import("./file-optimizer.mjs").then(({ addFileOptimizationOption }) => {
+    addFileOptimizationOption(advancedStatus, blob, filename);
+  }).catch((error) => {
+    advancedStatus.textContent += ` Optional file optimization is unavailable: ${error instanceof Error ? error.message : "reload the page and try again."}`;
+  });
 }
 
 function safeName(filename) {

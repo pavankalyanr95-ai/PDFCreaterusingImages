@@ -35,6 +35,10 @@ const pdfToPdfWatermarkControl = document.querySelector("#pdf-to-pdf-watermark-c
 const pdfToPdfWatermark = document.querySelector("#pdf-to-pdf-watermark");
 const pdfToPdfQualityControl = document.querySelector("#pdf-to-pdf-quality-control");
 const pdfToPdfQuality = document.querySelector("#pdf-to-pdf-quality");
+const pdfToPdfCompressionControl = document.querySelector("#pdf-to-pdf-compression-control");
+const pdfToPdfCompressionMode = document.querySelector("#pdf-to-pdf-compression-mode");
+const pdfToPdfCompressionQualityControl = document.querySelector("#pdf-to-pdf-compression-quality-control");
+const pdfToPdfCompressionQuality = document.querySelector("#pdf-to-pdf-compression-quality");
 const pdfToPdfButton = document.querySelector("#pdf-to-pdf-button");
 const pdfToPdfName = document.querySelector("#pdf-to-pdf-name");
 const pdfToPdfStatus = document.querySelector("#pdf-to-pdf-status");
@@ -188,6 +192,11 @@ pdfToPdfOperation.addEventListener("change", () => {
   pdfToPdfStatus.textContent = "";
   pdfToPdfStatus.classList.remove("is-success", "is-warning");
 });
+pdfToPdfCompressionMode.addEventListener("change", () => {
+  updatePdfToPdfMode();
+  pdfToPdfStatus.textContent = "";
+  pdfToPdfStatus.classList.remove("is-success", "is-warning");
+});
 document.addEventListener("DOMContentLoaded", updatePdfToPdfMode, { once: true });
 
 function updatePdfToPdfMode() {
@@ -209,6 +218,8 @@ function updatePdfToPdfMode() {
   pdfToPdfSizeControl.hidden = operation !== "resize";
   pdfToPdfWatermarkControl.hidden = operation !== "watermark";
   pdfToPdfQualityControl.hidden = operation !== "flatten";
+  pdfToPdfCompressionControl.hidden = operation !== "compress";
+  pdfToPdfCompressionQualityControl.hidden = operation !== "compress" || pdfToPdfCompressionMode.value !== "images";
   pdfToPdfDescription.textContent = pdfToolFeatures[operation]?.description ?? "";
   if (editing) {
     loadPdfForPreviewEditing(file);
@@ -297,7 +308,7 @@ async function mergePdfs() {
     }
     const blob = new Blob([await mergedPdf.save()], { type: "application/pdf" });
     const outputName = `${safePdfOutputName(mergePdfName.value, "merged-document")}.pdf`;
-    downloadPdfToolBlob(blob, outputName);
+    downloadPdfToolBlob(blob, outputName, mergePdfStatus);
     mergePdfStatus.classList.add("is-success");
     mergePdfStatus.textContent = `Merged ${mergePdfFiles.length} PDFs into ${outputName}.`;
   } catch (error) {
@@ -333,13 +344,13 @@ async function splitPdf() {
     }
 
     if (parts.length === 1) {
-      downloadPdfToolBlob(new Blob([parts[0].bytes], { type: "application/pdf" }), parts[0].name);
+      downloadPdfToolBlob(new Blob([parts[0].bytes], { type: "application/pdf" }), parts[0].name, splitPdfStatus);
     } else {
       const Zip = await loadDocumentLibrary("JSZip");
       const archive = new Zip();
       parts.forEach((part) => archive.file(part.name, part.bytes));
       const blob = await archive.generateAsync({ type: "blob" });
-      downloadPdfToolBlob(blob, `${outputName}-split.zip`);
+      downloadPdfToolBlob(blob, `${outputName}-split.zip`, splitPdfStatus);
     }
     splitPdfStatus.classList.add("is-success");
     splitPdfStatus.textContent = parts.length === 1
@@ -379,7 +390,7 @@ async function processManagedPdf(action, label, errorAction) {
     const result = await action(PDFDocument, pdf, degrees);
     const outputName = safePdfOutputName(managePdfFile.name.replace(/\.pdf$/i, ""), "document");
     const filename = `${outputName}-${result.suffix}.pdf`;
-    downloadPdfToolBlob(new Blob([await result.pdf.save()], { type: "application/pdf" }), filename);
+    downloadPdfToolBlob(new Blob([await result.pdf.save()], { type: "application/pdf" }), filename, managePdfStatus);
     managePdfStatus.classList.add("is-success");
     managePdfStatus.textContent = `${result.message} Saved as ${filename}.`;
   } catch (error) {
@@ -483,6 +494,8 @@ async function convertPdfToPdf() {
     pdfToPdfPaperSize,
     pdfToPdfWatermark,
     pdfToPdfQuality,
+    pdfToPdfCompressionMode,
+    pdfToPdfCompressionQuality,
     pdfToPdfName
   ].forEach((input) => { input.disabled = true; });
   pdfToPdfButton.textContent = labels[operation];
@@ -494,13 +507,14 @@ async function convertPdfToPdf() {
     const archive = new Zip();
     const completed = [];
     const failures = [];
+    const compressionNotes = [];
     const usedNames = new Set();
     for (const [index, file] of pdfToPdfFiles.entries()) {
       pdfToPdfStatus.textContent = `Processing ${index + 1} of ${pdfToPdfFiles.length}: ${file.name}`;
       try {
         const bytes = await file.arrayBuffer();
         const result = operation === "compress"
-          ? await compressPdf(bytes)
+          ? await compressPdf(bytes, pdfToPdfCompressionMode.value, Number(pdfToPdfCompressionQuality.value))
           : operation === "resize"
             ? await resizePdfPages(bytes, pdfToPdfPaperSize.value)
             : operation === "watermark"
@@ -516,6 +530,9 @@ async function convertPdfToPdf() {
         usedNames.add(filename.toLowerCase());
         archive.file(filename, result.bytes);
         completed.push(filename);
+        if (operation === "compress") {
+          compressionNotes.push(`${filename}: ${result.message}`);
+        }
       } catch (error) {
         failures.push(`${file.name}: ${pdfToolErrorMessage(error)}`);
       }
@@ -525,8 +542,14 @@ async function convertPdfToPdf() {
       throw new Error(`All selected PDFs failed:\n${failures.join("\n")}`);
     }
     const blob = await archive.generateAsync({ type: "blob" });
-    downloadPdfToolBlob(blob, outputName);
-    if (failures.length) {
+    downloadPdfToolBlob(blob, outputName, pdfToPdfStatus);
+    if (operation === "compress") {
+      if (failures.length) pdfToPdfStatus.classList.add("is-warning");
+      else pdfToPdfStatus.classList.add("is-success");
+      pdfToPdfStatus.textContent =
+        `Created ${outputName} with ${completed.length} PDF${completed.length === 1 ? "" : "s"}. ` +
+        [...compressionNotes, ...(failures.length ? [`Failed: ${failures.join("; ")}`] : [])].join(" ");
+    } else if (failures.length) {
       pdfToPdfStatus.classList.add("is-warning");
       pdfToPdfStatus.textContent =
         `Created ${outputName} with ${completed.length} PDF${completed.length === 1 ? "" : "s"}. ` +
@@ -545,6 +568,8 @@ async function convertPdfToPdf() {
       pdfToPdfPaperSize,
       pdfToPdfWatermark,
       pdfToPdfQuality,
+      pdfToPdfCompressionMode,
+      pdfToPdfCompressionQuality,
       pdfToPdfName
     ].forEach((input) => { input.disabled = false; });
     pdfToPdfButton.disabled = !pdfToPdfFiles.length;
@@ -552,16 +577,38 @@ async function convertPdfToPdf() {
   }
 }
 
-async function compressPdf(bytes) {
+async function compressPdf(bytes, mode = "structure", quality = 0.72) {
+  if (!["structure", "images"].includes(mode)) throw new Error("Choose a supported compression method.");
+  if (!Number.isFinite(quality) || quality <= 0 || quality > 1) throw new Error("Choose a valid image quality.");
   pdfToPdfStatus.textContent = "Rebuilding PDF objects…";
   const { PDFDocument } = await loadPdfLib();
   const document = await PDFDocument.load(bytes);
-  const output = await document.save({ useObjectStreams: true });
+  const structural = await document.save({ useObjectStreams: true });
+  const output = structural.length < bytes.byteLength ? structural : new Uint8Array(bytes);
+  if (mode === "images") {
+    pdfToPdfStatus.textContent = "Re-encoding pages as compressed images…";
+    const flattened = await flattenPdf(bytes, quality);
+    if (flattened.bytes.length < output.length && flattened.bytes.length < bytes.byteLength) {
+      const change = Math.max(1, Math.round((1 - flattened.bytes.length / bytes.byteLength) * 100));
+      return {
+        bytes: flattened.bytes,
+        message: `Reduced by ${change}% using image compression; text and vector content are rasterized.`
+      };
+    }
+    return {
+      bytes: output,
+      message: output.length < bytes.byteLength
+        ? "Image compression was not smaller; used the content-preserving version. Text and vectors remain selectable."
+        : "Neither method reduced the file; the original was kept."
+    };
+  }
   const change = Math.round((1 - output.length / bytes.byteLength) * 100);
-  const message = change > 0
-    ? `Best-effort optimization reduced the file by ${change}%.`
-    : `Best-effort optimization did not reduce the file (${change < 0 ? `${Math.abs(change)}% larger` : "same size"}); original image data is retained.`;
-  return { bytes: output, message };
+  return {
+    bytes: output,
+    message: change > 0
+      ? `Reduced by ${change}% while preserving text and vector content.`
+      : "This PDF could not be reduced without rasterizing content; the original was kept."
+  };
 }
 
 async function resizePdfPages(bytes, paperSize) {
@@ -639,31 +686,39 @@ async function flattenPdf(bytes, quality) {
   });
   const source = await loadingTask.promise;
   try {
+    source = await loadingTask.promise;
+    if (source.numPages > 100) throw new Error("This tool supports PDFs with up to 100 pages.");
     const output = await PDFDocument.create();
     for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
       pdfToPdfStatus.textContent = `Rendering page ${pageNumber} of ${source.numPages}…`;
       const sourcePage = await source.getPage(pageNumber);
-      const originalViewport = sourcePage.getViewport({ scale: 1 });
-      const scale = Math.min(2, 2200 / Math.max(originalViewport.width, originalViewport.height));
-      const viewport = sourcePage.getViewport({ scale });
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      const context = canvas.getContext("2d", { alpha: false });
-      if (!context) throw new Error(`Could not render page ${pageNumber}.`);
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      await sourcePage.render({ canvasContext: context, viewport }).promise;
-      const imageBlob = await new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(`Could not flatten page ${pageNumber}.`)),
-          "image/jpeg", quality);
-      });
-      const image = await output.embedJpg(await imageBlob.arrayBuffer());
-      const page = output.addPage([originalViewport.width, originalViewport.height]);
-      page.drawImage(image, { x: 0, y: 0, width: originalViewport.width, height: originalViewport.height });
-      canvas.width = 0;
-      canvas.height = 0;
-      sourcePage.cleanup();
+      let canvas;
+      try {
+        const originalViewport = sourcePage.getViewport({ scale: 1 });
+        const scale = Math.min(2, 2200 / Math.max(originalViewport.width, originalViewport.height));
+        const viewport = sourcePage.getViewport({ scale });
+        canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error(`Could not render page ${pageNumber}.`);
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await sourcePage.render({ canvasContext: context, viewport }).promise;
+        const imageBlob = await new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(`Could not flatten page ${pageNumber}.`)),
+            "image/jpeg", quality);
+        });
+        const image = await output.embedJpg(await imageBlob.arrayBuffer());
+        const page = output.addPage([originalViewport.width, originalViewport.height]);
+        page.drawImage(image, { x: 0, y: 0, width: originalViewport.width, height: originalViewport.height });
+      } finally {
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+        sourcePage.cleanup();
+      }
     }
     return {
       bytes: await output.save(),
@@ -707,7 +762,7 @@ function safePdfOutputName(value, fallback) {
   return name || fallback;
 }
 
-function downloadPdfToolBlob(blob, filename) {
+function downloadPdfToolBlob(blob, filename, statusElement) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -716,6 +771,11 @@ function downloadPdfToolBlob(blob, filename) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+  void import("./file-optimizer.mjs").then(({ addFileOptimizationOption }) => {
+    addFileOptimizationOption(statusElement, blob, filename);
+  }).catch((error) => {
+    if (statusElement) statusElement.textContent += ` Optional file optimization is unavailable: ${error instanceof Error ? error.message : "reload the page and try again."}`;
+  });
 }
 
 function formatPdfToolBytes(bytes) {

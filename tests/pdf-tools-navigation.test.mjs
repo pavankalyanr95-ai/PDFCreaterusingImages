@@ -37,7 +37,8 @@ test("advanced PDF utilities disclose Cloudflare AI consent and PDF/A limitation
   const [html, script, assets] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-advanced-tools.js", import.meta.url), "utf8"),
-    readFile(new URL("../public-assets.mjs", import.meta.url), "utf8")
+    readFile(new URL("../public-assets.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../pdf-tools.js", import.meta.url), "utf8")
   ]);
   assert.match(html, /pdf-advanced-tools\.js/);
   assert.match(assets, /"pdf-advanced-tools\.js"/);
@@ -51,6 +52,25 @@ test("advanced PDF utilities disclose Cloudflare AI consent and PDF/A limitation
   assert.match(assets, /"pdf-ai-core\.mjs"/);
   assert.match(script, /standards-compliant PDF\/A conversion requires an archival profile/);
   assert.match(script, /getDocument\(\{ data: new Uint8Array\(await file\.arrayBuffer\(\)\), \.\.\.\(password \? \{ password \} : \{\}\) \}\)/);
+  assert.match(script, /canvas\.addEventListener\("pointermove",[\s\S]*?updateRunButton\(\)/);
+  assert.match(script, /pdf\.getPageCount\(\) > maxAdvancedPdfPages/);
+  assert.match(html, /id="pdf-to-pdf-compression-mode"/);
+  assert.match(html, /id="pdf-to-pdf-compression-quality"/);
+  assert.match(pdfToolsScript, /compressPdf\(bytes, pdfToPdfCompressionMode\.value/);
+  assert.match(pdfToolsScript, /Neither method reduced the file; the original was kept/);
+});
+
+test("Word and PDF conversions automatically recognize matching Google Fonts", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const fontManager = await readFile(new URL("../font-manager.js", import.meta.url), "utf8");
+  const assets = await readFile(new URL("../public-assets.mjs", import.meta.url), "utf8");
+
+  assert.match(app, /loadSourceFonts\(editor, \[\.\.\.fontAliases\.keys\(\)\]\)/);
+  assert.match(app, /resolveFontFamily\(line\.fontFamily\)/);
+  assert.match(app, /resolvePdfSourceStyles\(pdfDocument, content\)/);
+  assert.match(fontManager, /async function loadSourceFonts\(editor, embeddedFamilies = \[\]\)/);
+  assert.match(fontManager, /Automatically recognized and loaded/);
+  assert.match(assets, /"google-font-catalog\.mjs"/);
 });
 
 test("PDF AI tools require the selected input and explicit consent", async () => {
