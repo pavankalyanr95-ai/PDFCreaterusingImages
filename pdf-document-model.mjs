@@ -89,7 +89,7 @@ export async function reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {}) {
   }
   if (imageCount) warnings.add(`${imageCount} image painting operation${imageCount === 1 ? "" : "s"} were detected but not embedded into the editable document.`);
   if (vectorCount) warnings.add(`${vectorCount} vector drawing operation${vectorCount === 1 ? "" : "s"} were detected but not reconstructed as editable shapes.`);
-  if (fontReferences.size) warnings.add("Embedded source fonts are loaded into the browser preview where PDF.js exposes usable font data. Structured PDF reconstruction still substitutes bundled fonts and cannot retain exact source text colors.");
+  if (fontReferences.size) warnings.add("Structured PDF export reuses original embedded font resources when they are reusable and support the text. Original text colors and unsupported complex shaping may not be retained.");
   if (signatureFieldCount) warnings.add("The source contains digital signatures. Any edit/export creates a new document and invalidates its original cryptographic approval.");
   if (!links.length) warnings.add("Hyperlinks were not detected in PDF link annotations.");
 

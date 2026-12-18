@@ -218,15 +218,64 @@ function renderPdfWordAnalysis(analysis) {
   const summary = document.createElement("p");
   summary.textContent = `${analysis.pageCount} source page${analysis.pageCount === 1 ? "" : "s"}; reconstruction engine: ${analysis.reconstructionEngine}.`;
   pdfWordReport.append(summary);
-  const missingFonts = (analysis.fonts ?? []).filter((font) => !font.exactFamilyInstalledInEditorImage);
-  if (missingFonts.length) {
+  const fonts = analysis.fonts ?? [];
+  const missingFonts = fonts.filter((font) => !font.exactFamilyInstalledInEditorImage);
+  if (!fonts.length) {
+    const fontNote = document.createElement("p");
+    fontNote.textContent = "No PDF font resources were found for this document.";
+    pdfWordReport.append(fontNote);
+  } else if (missingFonts.length) {
     const fontWarning = document.createElement("p");
-    fontWarning.textContent = `Font family availability is not confirmed for: ${missingFonts.map((font) => font.name).join(", ")}. Embedded PDF fonts are reported but are not automatically installed in ONLYOFFICE.`;
+    fontWarning.textContent = `Font family availability is not confirmed for: ${missingFonts.map((font) => font.familyName || font.name).join(", ")}. Embedded PDF fonts are reported but are not automatically installed in ONLYOFFICE.`;
     pdfWordReport.append(fontWarning);
   } else {
     const fontNote = document.createElement("p");
     fontNote.textContent = "The exact PDF font family was found in the processor image; this does not guarantee identical glyphs or font embedding in the DOCX.";
     pdfWordReport.append(fontNote);
+  }
+  if (fonts.length) {
+    const fontHeading = document.createElement("h3");
+    fontHeading.textContent = `Detected PDF fonts (${fonts.length})`;
+    pdfWordReport.append(fontHeading);
+    for (const font of fonts) {
+      const details = document.createElement("details");
+      const heading = document.createElement("summary");
+      heading.textContent = `${font.familyName || font.name} · ${font.subfamilyName || font.postScriptName || font.type}`;
+      details.append(heading);
+      const properties = document.createElement("dl");
+      const addProperty = (label, value) => {
+        if (value === undefined || value === null || value === "") return;
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = String(value);
+        properties.append(term, description);
+      };
+      addProperty("Full font name", font.fullName);
+      addProperty("PostScript name", font.postScriptName);
+      addProperty("PDF font resource", font.fontResourceId || font.name);
+      addProperty("PDF type / format", [font.type, font.extension].filter(Boolean).join(" / "));
+      addProperty("Embedded subset", font.subset ? "Yes" : "No");
+      addProperty("Embedding permission", font.fontEmbeddingPermissions?.embeddingStatus || "Unknown");
+      addProperty("Weight / width class", [
+        font.weightClass ? `${font.weightClass} weight` : "",
+        font.widthClass ? `${font.widthClass} width` : ""
+      ].filter(Boolean).join(" / "));
+      addProperty("Style", font.italic === null ? "Unavailable" : font.italic ? "Italic" : "Upright");
+      addProperty("Distinct Unicode glyphs", font.glyphCount);
+      addProperty("Unicode ranges", (font.unicodeRanges ?? []).join(", "));
+      addProperty("Font copyright", font.license?.copyright);
+      addProperty("License metadata", font.license?.description);
+      addProperty("License URL", font.license?.url);
+      const profiles = (font.usageProfiles ?? []).map((profile) =>
+        `Page${profile.pages?.length === 1 ? "" : "s"} ${profile.pages?.join(", ")}: `
+        + `${profile.fontSizePoints} pt, ${profile.observedWeight} weight, ${profile.observedStyle}, `
+        + `${profile.textRunCount} run${profile.textRunCount === 1 ? "" : "s"}`
+      );
+      addProperty("Observed PDF text styles", profiles.join("; "));
+      details.append(properties);
+      pdfWordReport.append(details);
+    }
   }
   const warnings = document.createElement("ul");
   for (const warning of analysis.warnings ?? []) {

@@ -108,3 +108,15 @@ test('PDF editor reads PDF.js font data and embeds it for text replacements', as
   assert.match(editor, /registeredPdfFonts\[key\] = await KaiFontManager\.resolvePdfFont/);
   assert.match(editor, /fontWeight: sourceAppearance\?\.weight/);
 });
+
+test('PDF source font bytes stay reusable when loaded and source-font failures cannot silently preview a substitute', async () => {
+  const editor = await readFile(new URL('../pdf-preview-editor.js', import.meta.url), 'utf8');
+  assert.match(editor, /function createPdfFontAppearance\(/);
+  assert.match(editor, /reusable: Boolean\(metadata\?\.reusable && bytes\?\.byteLength\)/);
+  assert.match(editor, /font, metadata, bytes, bold, italic, weight, family: undefined/);
+  assert.match(editor, /session\.fontMetadataWarnings\.add\(fontId\)/);
+  assert.match(editor, /Some font metadata could not be inspected/);
+  assert.match(editor, /if \(preserveFormatting && session\.fontWarnings\.has\(selected\.fontResourceId\) && !familyChanged\)/);
+  assert.match(editor, /select or upload an authorized font explicitly before applying it/);
+  assert.doesNotMatch(editor, /similar system fonts are being used for those lines/);
+});

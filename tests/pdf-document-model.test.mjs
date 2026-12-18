@@ -101,6 +101,8 @@ test("reconstruction preserves PDF font identity, exact weight and mixed run for
   assert.deepEqual(model.fontReferences.map(({ fontResourceId, postScriptName }) => [fontResourceId, postScriptName]), [
     ["F1", regular.name], ["F2", semibold.name], ["F3", bold.name]
   ]);
+  assert.ok(model.warnings.some((warning) => warning.includes("reuses original embedded font resources")));
+  assert.ok(!model.warnings.some((warning) => warning.includes("still substitutes bundled fonts")));
 });
 
 test("reconstruction assigns section IDs and explicit source-page breaks", async () => {

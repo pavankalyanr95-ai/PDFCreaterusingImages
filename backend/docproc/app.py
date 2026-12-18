@@ -31,6 +31,9 @@ from starlette.concurrency import run_in_threadpool
 
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 MAX_PAGES = 100
+MAX_FONT_RESOURCES = 512
+MAX_FONT_USAGE_PROFILES = 2048
+MAX_FONT_METADATA_TEXT = 500
 SESSION_TTL_SECONDS = 24 * 60 * 60
 DATA_DIR = Path(os.environ.get("DOC_PROCESSOR_DATA", "/data"))
 TOKEN_FILE = os.environ.get("KAI_DOC_PROCESSOR_TOKEN_FILE", "/run/secrets/docproc_token")
@@ -80,6 +83,175 @@ def installed_font_families() -> set[str]:
         for family in line.split(",")
         if family.strip()
     }
+
+
+def normalized_pdf_font_name(name: str) -> str:
+    return re.sub(r"^[A-Z]{6}\+", "", name)
+
+
+def _name_table_value(font_file: fontTools.ttLib.TTFont, name_ids: tuple[int, ...]) -> str | None:
+    name_table = font_file.get("name")
+    if name_table is None:
+        return None
+    for name_id in name_ids:
+        for record in name_table.names:
+            if record.nameID == name_id:
+                try:
+                    value = record.toUnicode().strip()
+                except (UnicodeDecodeError, LookupError):
+                    continue
+                if value:
+                    return value[:MAX_FONT_METADATA_TEXT]
+    return None
+
+
+def _unicode_ranges(codepoints: set[int], limit: int = 64) -> tuple[list[str], int]:
+    if not codepoints:
+        return [], 0
+    ranges: list[tuple[int, int]] = []
+    start = previous = min(codepoints)
+    for codepoint in sorted(codepoints)[1:]:
+        if codepoint == previous + 1:
+            previous = codepoint
+            continue
+        ranges.append((start, previous))
+        start = previous = codepoint
+    ranges.append((start, previous))
+    formatted = [
+        f"U+{start:04X}" if start == end else f"U+{start:04X}-U+{end:04X}"
+        for start, end in ranges[:limit]
+    ]
+    return formatted, len(ranges)
+
+
+def inspect_embedded_font(font_data: bytes, pdf_name: str) -> dict:
+    normalized_name = normalized_pdf_font_name(pdf_name)
+    metadata = {
+        "familyName": normalized_name,
+        "fullName": normalized_name,
+        "postScriptName": normalized_name,
+        "subfamilyName": None,
+        "weightClass": None,
+        "widthClass": None,
+        "italic": None,
+        "metrics": None,
+        "glyphCount": None,
+        "unicodeRanges": [],
+        "unicodeRangeCount": 0,
+        "unicodeRangesTruncated": False,
+        "variableAxes": [],
+        "license": None,
+        "metadataSource": "pdf-resource-name-only",
+        "fontEmbeddingPermissions": {"metadataAvailable": False, "embeddingStatus": "unknown"},
+    }
+    if not font_data:
+        return metadata
+
+    font_file = None
+    try:
+        font_file = fontTools.ttLib.TTFont(BytesIO(font_data), lazy=True)
+        family_name = _name_table_value(font_file, (16, 1))
+        subfamily_name = _name_table_value(font_file, (17, 2))
+        full_name = _name_table_value(font_file, (4,))
+        post_script_name = _name_table_value(font_file, (6,))
+        metadata.update({
+            "familyName": family_name or normalized_name,
+            "fullName": full_name or " ".join(filter(None, (family_name, subfamily_name))) or normalized_name,
+            "postScriptName": post_script_name or normalized_name,
+            "subfamilyName": subfamily_name,
+            "metadataSource": "embedded-font-name-table",
+        })
+
+        os2 = font_file.get("OS/2")
+        weight_class = int(os2.usWeightClass) if os2 and getattr(os2, "usWeightClass", 0) else None
+        width_class = int(os2.usWidthClass) if os2 and getattr(os2, "usWidthClass", 0) else None
+        head = font_file.get("head")
+        post = font_file.get("post")
+        italic = None
+        if os2:
+            italic = bool(int(os2.fsSelection) & 0x01)
+        if italic is None and head:
+            italic = bool(int(head.macStyle) & 0x02)
+        if italic is None and post:
+            italic = float(post.italicAngle) != 0
+        metadata["weightClass"] = weight_class
+        metadata["widthClass"] = width_class
+        metadata["italic"] = italic
+
+        permissions = {"metadataAvailable": bool(os2)}
+        if os2:
+            embedding_flags = int(os2.fsType)
+            if embedding_flags & 0x0002:
+                embedding_status = "restricted"
+            elif embedding_flags & 0x0004:
+                embedding_status = "preview-and-print-only"
+            elif embedding_flags & 0x0008:
+                embedding_status = "editable"
+            else:
+                embedding_status = "installable"
+            permissions.update({
+                "embeddingStatus": embedding_status,
+                "restrictedEmbedding": bool(embedding_flags & 0x0002),
+                "previewAndPrintEmbedding": bool(embedding_flags & 0x0004),
+                "editableEmbedding": bool(embedding_flags & 0x0008),
+                "noSubsetting": bool(embedding_flags & 0x0100),
+                "bitmapOnly": bool(embedding_flags & 0x0200),
+            })
+        else:
+            permissions["embeddingStatus"] = "unknown"
+        metadata["fontEmbeddingPermissions"] = permissions
+
+        metrics = {}
+        if head:
+            metrics["unitsPerEm"] = int(head.unitsPerEm)
+        hhea = font_file.get("hhea")
+        if hhea:
+            metrics.update({"ascender": int(hhea.ascent), "descender": int(hhea.descent)})
+        if os2:
+            if getattr(os2, "sCapHeight", 0):
+                metrics["capHeight"] = int(os2.sCapHeight)
+            if getattr(os2, "sxHeight", 0):
+                metrics["xHeight"] = int(os2.sxHeight)
+        metadata["metrics"] = metrics or None
+
+        cmap = font_file.getBestCmap() or {}
+        codepoints = set(cmap)
+        ranges, range_count = _unicode_ranges(codepoints)
+        metadata.update({
+            "glyphCount": len(codepoints),
+            "unicodeRanges": ranges,
+            "unicodeRangeCount": range_count,
+            "unicodeRangesTruncated": range_count > len(ranges),
+        })
+
+        variable_axes = []
+        fvar = font_file.get("fvar")
+        if fvar:
+            for axis in fvar.axes:
+                axis_name = _name_table_value(font_file, (axis.axisNameID,))
+                variable_axes.append({
+                    "tag": axis.axisTag,
+                    "name": axis_name,
+                    "minimum": float(axis.minValue),
+                    "default": float(axis.defaultValue),
+                    "maximum": float(axis.maxValue),
+                })
+        metadata["variableAxes"] = variable_axes
+
+        license_name = _name_table_value(font_file, (13,))
+        license_url = _name_table_value(font_file, (14,))
+        copyright_notice = _name_table_value(font_file, (0,))
+        metadata["license"] = {
+            "description": license_name,
+            "url": license_url,
+            "copyright": copyright_notice,
+        } if any((license_name, license_url, copyright_notice)) else None
+    except (fontTools.ttLib.TTLibError, OSError, ValueError, KeyError, AttributeError):
+        metadata["metadataSource"] = "pdf-resource-name-only"
+    finally:
+        if font_file is not None:
+            font_file.close()
+    return metadata
 
 
 def internal_token() -> str:
@@ -150,44 +322,95 @@ def analyze_pdf(data: bytes) -> dict:
             raise HTTPException(status_code=413, detail=f"PDF must contain between 1 and {MAX_PAGES} pages.")
         pages = []
         fonts: dict[str, dict] = {}
+        font_usage_profile_count = 0
+        font_inventory_truncated = False
+        font_usage_truncated = False
         for page_number, page in enumerate(document, start=1):
             page_fonts = page.get_fonts(full=True)
             for item in page_fonts:
                 xref, ext, font_type, base_name = item[:4]
                 name = str(base_name)
+                resource_name = str(item[4]) if len(item) > 4 and item[4] else ""
+                key = f"xref:{xref}" if xref else f"standard:{name}:{font_type}"
+                if key not in fonts and len(fonts) >= MAX_FONT_RESOURCES:
+                    font_inventory_truncated = True
+                    continue
                 extracted = document.extract_font(xref) if xref else ("", "", "", b"")
                 font_data = extracted[3]
-                permissions = None
-                if font_data:
-                    try:
-                        font_file = fontTools.ttLib.TTFont(BytesIO(font_data), lazy=True)
-                        fs_type = int(font_file["OS/2"].fsType)
-                        permissions = {
-                            "restrictedEmbedding": bool(fs_type & 0x0002),
-                            "previewAndPrintEmbedding": bool(fs_type & 0x0004),
-                            "editableEmbedding": bool(fs_type & 0x0008),
-                            "noSubsetting": bool(fs_type & 0x0100),
-                            "bitmapOnly": bool(fs_type & 0x0200),
-                        }
-                        font_file.close()
-                    except (KeyError, OSError, ValueError):
-                        permissions = {"metadataAvailable": False}
-                family_present = name.casefold() in installed_font_families()
-                fonts.setdefault(name, {
+                inspected = inspect_embedded_font(font_data, name)
+                family_present = inspected["familyName"].casefold() in installed_font_families()
+                font = fonts.setdefault(key, {
+                    "fontResourceId": key,
                     "name": name,
+                    **inspected,
                     "type": str(font_type),
                     "extension": str(ext),
                     "embeddedInPdf": bool(font_data),
-                    "subset": bool(re.match(r"^[A-Z]{6}\+", name)),
-                    "fontEmbeddingPermissions": permissions,
+                    "subset": normalized_pdf_font_name(name) != name,
                     "exactFamilyInstalledInEditorImage": family_present,
+                    "resources": [],
+                    "usageProfiles": {},
                 })
+                resource = {
+                    "page": page_number,
+                    "xref": int(xref) if xref else 0,
+                    "resourceName": resource_name or None,
+                    "pdfName": name,
+                }
+                if resource not in font["resources"]:
+                    font["resources"].append(resource)
+
             text = page.get_text("dict", sort=True)
             spans = [
                 span
                 for block in text["blocks"] if "lines" in block
                 for line in block["lines"] for span in line["spans"]
             ]
+            font_name_to_key = {}
+            for item in page_fonts:
+                xref, _, font_type, base_name = item[:4]
+                key = f"xref:{xref}" if xref else f"standard:{base_name}:{font_type}"
+                resource_name = str(item[4]) if len(item) > 4 and item[4] else ""
+                for alias in (str(base_name), normalized_pdf_font_name(str(base_name)), resource_name):
+                    if alias:
+                        font_name_to_key[alias.casefold()] = key
+            for span in spans:
+                span_font = str(span.get("font", ""))
+                key = font_name_to_key.get(span_font.casefold())
+                if not key:
+                    normalized_span_font = normalized_pdf_font_name(span_font).casefold()
+                    key = next((
+                        candidate_key for candidate_key, candidate in fonts.items()
+                        if candidate["familyName"].casefold() == normalized_span_font
+                        or candidate["postScriptName"].casefold() == normalized_span_font
+                    ), None)
+                if not key or key not in fonts:
+                    continue
+                span_flags = int(span.get("flags", 0))
+                weight = 700 if span_flags & 16 else 400
+                style = "italic" if span_flags & 2 else "normal"
+                font_size = round(float(span.get("size", 0)), 3)
+                usage_key = f"{font_size}:{weight}:{style}"
+                profiles = fonts[key]["usageProfiles"]
+                profile = profiles.get(usage_key)
+                if profile is None:
+                    if font_usage_profile_count >= MAX_FONT_USAGE_PROFILES:
+                        font_usage_truncated = True
+                        continue
+                    font_usage_profile_count += 1
+                    profile = profiles.setdefault(usage_key, {
+                        "fontSizePoints": font_size,
+                        "observedWeight": weight,
+                        "observedStyle": style,
+                        "pages": [],
+                        "textRunCount": 0,
+                        "characterCount": 0,
+                    })
+                if page_number not in profile["pages"]:
+                    profile["pages"].append(page_number)
+                profile["textRunCount"] += 1
+                profile["characterCount"] += len(span.get("text", ""))
+
             pages.append({
                 "page": page_number,
                 "widthPoints": round(page.rect.width, 2),
@@ -198,16 +421,27 @@ def analyze_pdf(data: bytes) -> dict:
                 "vectorDrawingCount": len(page.get_drawings()),
                 "fontNames": sorted({span["font"] for span in spans}),
             })
+        font_inventory = []
+        for font in fonts.values():
+            font["usageProfiles"] = list(font["usageProfiles"].values())
+            font_inventory.append(font)
+        warnings = [
+            "PDF-to-DOCX reconstruction is heuristic; verify text order, tables, graphics, font availability and pagination before accepting edits.",
+            "Embedded PDF font data is not automatically equivalent to an installable DOCX font. Font names and subset availability are reported, not guaranteed.",
+        ]
+        if font_inventory_truncated:
+            warnings.append(f"Font inventory reached the {MAX_FONT_RESOURCES}-resource analysis limit; additional font resources were omitted.")
+        if font_usage_truncated:
+            warnings.append(f"Font usage profiles reached the {MAX_FONT_USAGE_PROFILES}-profile analysis limit; additional style profiles were omitted.")
         return {
             "pageCount": document.page_count,
             "pages": pages,
-            "fonts": list(fonts.values()),
+            "fonts": font_inventory,
+            "fontInventoryTruncated": font_inventory_truncated,
+            "fontUsageProfilesTruncated": font_usage_truncated,
             "hasText": any(page["textCharacters"] for page in pages),
             "reconstructionEngine": "pdf2docx",
-            "warnings": [
-                "PDF-to-DOCX reconstruction is heuristic; verify text order, tables, graphics, font availability and pagination before accepting edits.",
-                "Embedded PDF font data is not automatically equivalent to an installable DOCX font. Font names and subset availability are reported, not guaranteed.",
-            ],
+            "warnings": warnings,
         }
     finally:
         document.close()

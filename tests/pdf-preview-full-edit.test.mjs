@@ -65,7 +65,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /const existing = session\.replacements\.findIndex\(\(entry\) => entry\.id === selected\.id\)/);
   assert.match(script, /const rawText = pdfPreviewEditReplacement\.value;\s*const text = rawText\.trim\(\);\s*const trimmedWhitespace = text !== rawText/);
   assert.match(script, /Surrounding PDF text is not reflowed, so shorter replacements can leave a gap/);
-  assert.match(script, /replacement\.pageNumber === pageNumber/);
+  assert.match(script, /replacement\.pageId === pageSpec\.id/);
   assert.match(script, /new FontFace\(family, bytes/);
   assert.match(script, /fontExtraProperties: true/);
   assert.match(script, /window\.KaiPdfRuntime\.documentOptions/);

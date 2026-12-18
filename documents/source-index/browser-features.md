@@ -4,10 +4,10 @@
 ## browser-features — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
+- Indexed Git Commit: `d54094928ab460399d8b0e78fb0b1d3ff92e0647`
 - Index Schema Version: 1
-- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
-- Files: 34; symbols: 284; imports: 12; HTTP routes: 0
+- Source Index Status: 95b342771a570e5000eeb90720ca91e7cfbe372d9fc97ac85d38de8da5c7cb21
+- Files: 34; symbols: 297; imports: 13; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -21,12 +21,12 @@
 | [`code-tools.js`](../../code-tools.js) | 257 | JSON-COMPARE-001 |
 | [`compose.yaml`](../../compose.yaml) | 292 | — |
 | [`document-download-service.js`](../../document-download-service.js) | 54 | — |
-| [`font-manager-core.mjs`](../../font-manager-core.mjs) | 175 | FONT-MANAGER-001 |
-| [`font-manager.js`](../../font-manager.js) | 762 | FONT-MANAGER-001 |
+| [`font-manager-core.mjs`](../../font-manager-core.mjs) | 202 | FONT-MANAGER-001 |
+| [`font-manager.js`](../../font-manager.js) | 1140 | FONT-MANAGER-001 |
 | [`google-font-catalog.mjs`](../../google-font-catalog.mjs) | 3 | FONT-MANAGER-001 |
 | [`ocr.js`](../../ocr.js) | 109 | IMG-DOC-OCR-001, PDF-WORD-001, PDF-OCR-001, OCR-001 |
 | [`page-routes.mjs`](../../page-routes.mjs) | 38 | APP-SHELL-001 |
-| [`pdf-document-model.mjs`](../../pdf-document-model.mjs) | 280 | — |
+| [`pdf-document-model.mjs`](../../pdf-document-model.mjs) | 352 | — |
 | [`playwright.config.mjs`](../../playwright.config.mjs) | 29 | — |
 | [`public-assets.mjs`](../../public-assets.mjs) | 54 | — |
 | [`pwa.js`](../../pwa.js) | 14 | — |
@@ -40,7 +40,7 @@
 | [`speech-transcription-worker.js`](../../speech-transcription-worker.js) | 39 | — |
 | [`studio.css`](../../studio.css) | 144 | — |
 | [`studio.js`](../../studio.js) | 422 | AUTH-001, WORKSPACE-001, SHARED-DOWNLOAD-001 |
-| [`styles.css`](../../styles.css) | 1035 | — |
+| [`styles.css`](../../styles.css) | 1058 | — |
 | [`text-dictation.js`](../../text-dictation.js) | 260 | TEXT-TOOLS-001 |
 | [`theme.js`](../../theme.js) | 27 | — |
 | [`vite.config.mjs`](../../vite.config.mjs) | 21 | — |
@@ -114,70 +114,82 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | MAX_FONT_FILE_BYTES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L3) | 3–3 | FONT-MANAGER-001 | Exported |
 | MAX_FONT_STORAGE_BYTES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L4) | 4–4 | FONT-MANAGER-001 | Exported |
 | FONT_CATALOG | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L6) | 6–48 | FONT-MANAGER-001 | Exported |
-| normalizeFontFamilyName | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L54) | 54–59 | FONT-MANAGER-001 | Exported<br>`normalizeFontFamilyName(value = "")` |
-| findGoogleFont | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L61) | 61–63 | FONT-MANAGER-001 | Exported<br>`findGoogleFont(familyName)` |
-| nearestGoogleFontWeight | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L65) | 65–73 | FONT-MANAGER-001 | Exported<br>`nearestGoogleFontWeight(font, weight = 400, italic = false)` |
-| GOOGLE_SUBSET_LANGUAGES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L75) | 75–98 | FONT-MANAGER-001 | Internal |
-| COMPLETE_FONT_CATALOG | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L104) | 104–121 | FONT-MANAGER-001 | Exported |
-| FONT_CATEGORIES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L123) | 123–125 | FONT-MANAGER-001 | Exported |
-| FONT_LANGUAGES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L127) | 127–131 | FONT-MANAGER-001 | Exported |
-| detectFontFormat | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L133) | 133–143 | FONT-MANAGER-001 | Exported<br>`detectFontFormat(value)` |
-| bytes | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L134) | 134–134 | FONT-MANAGER-001 | Internal |
-| getFontWeight | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L145) | 145–156 | FONT-MANAGER-001 | Exported<br>`getFontWeight(subfamily = "")` |
-| matchesUnicodeRange | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L158) | 158–170 | FONT-MANAGER-001 | Exported<br>`matchesUnicodeRange(range, character)` |
-| requiresComplexShaping | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L172) | 172–174 | FONT-MANAGER-001 | Exported<br>`requiresComplexShaping(text)` |
-| DATABASE_NAME | Constant/configuration | [`font-manager.js`](../../font-manager.js#L16) | 16–16 | FONT-MANAGER-001 | Internal |
-| DATABASE_VERSION | Constant/configuration | [`font-manager.js`](../../font-manager.js#L17) | 17–17 | FONT-MANAGER-001 | Internal |
-| FONT_STORE | Constant/configuration | [`font-manager.js`](../../font-manager.js#L18) | 18–18 | FONT-MANAGER-001 | Internal |
-| GOOGLE_CSS | Constant/configuration | [`font-manager.js`](../../font-manager.js#L19) | 19–19 | FONT-MANAGER-001 | Internal |
-| FONTKIT_URL | Constant/configuration | [`font-manager.js`](../../font-manager.js#L20) | 20–20 | FONT-MANAGER-001 | Internal |
-| GOOGLE_FONT_COUNT | Constant/configuration | [`font-manager.js`](../../font-manager.js#L21) | 21–21 | FONT-MANAGER-001 | Internal |
-| STANDARD_FONTS | Constant/configuration | [`font-manager.js`](../../font-manager.js#L22) | 22–26 | FONT-MANAGER-001 | Internal |
-| ROOTS | Constant/configuration | [`font-manager.js`](../../font-manager.js#L27) | 27–27 | FONT-MANAGER-001 | Internal |
-| fontkitPromise | Constant/configuration | [`font-manager.js`](../../font-manager.js#L29) | 29–29 | FONT-MANAGER-001 | Internal |
-| resolveFontFamily | Function property | [`font-manager.js`](../../font-manager.js#L42) | 42–42 | FONT-MANAGER-001 | Internal<br>`resolveFontFamily(family)` |
-| openDatabase | Function | [`font-manager.js`](../../font-manager.js#L48) | 48–63 | FONT-MANAGER-001 | Internal<br>`openDatabase()` |
-| storeRequest | Function | [`font-manager.js`](../../font-manager.js#L65) | 65–73 | FONT-MANAGER-001 | Internal<br>`storeRequest(mode, operation)` |
-| listStoredFonts | Function | [`font-manager.js`](../../font-manager.js#L75) | 75–77 | FONT-MANAGER-001 | Internal<br>`listStoredFonts()` |
-| renderFontManager | Function | [`font-manager.js`](../../font-manager.js#L79) | 79–211 | FONT-MANAGER-001 | Internal<br>`renderFontManager(root)` |
-| clearSubscript | Function | [`font-manager.js`](../../font-manager.js#L157) | 157–159 | FONT-MANAGER-001 | Internal<br>`clearSubscript()` |
-| clearSuperscript | Function | [`font-manager.js`](../../font-manager.js#L160) | 160–162 | FONT-MANAGER-001 | Internal<br>`clearSuperscript()` |
-| getCatalogEntry | Function | [`font-manager.js`](../../font-manager.js#L213) | 213–218 | FONT-MANAGER-001 | Internal<br>`getCatalogEntry(value)` |
-| refreshFontOptions | Function | [`font-manager.js`](../../font-manager.js#L220) | 220–276 | FONT-MANAGER-001 | Internal<br>`refreshFontOptions()` |
-| googleCount | Constant/configuration | [`font-manager.js`](../../font-manager.js#L273) | 273–273 | FONT-MANAGER-001 | Internal |
-| fontKey | Function | [`font-manager.js`](../../font-manager.js#L278) | 278–280 | FONT-MANAGER-001 | Internal<br>`fontKey(font)` |
-| updateWeightOptions | Function | [`font-manager.js`](../../font-manager.js#L282) | 282–291 | FONT-MANAGER-001 | Internal<br>`updateWeightOptions(root, entry)` |
-| recordFontChange | Function | [`font-manager.js`](../../font-manager.js#L293) | 293–314 | FONT-MANAGER-001 | Internal<br>`recordFontChange(root, target)` |
-| field | Constant/configuration | [`font-manager.js`](../../font-manager.js#L294) | 294–308 | FONT-MANAGER-001 | Internal |
-| getSettings | Function | [`font-manager.js`](../../font-manager.js#L316) | 316–346 | FONT-MANAGER-001 | Internal<br>`getSettings(root)` |
-| updateFontSummary | Function | [`font-manager.js`](../../font-manager.js#L348) | 348–387 | FONT-MANAGER-001 | Internal<br>`updateFontSummary(root)` |
-| setSourceFont | Function | [`font-manager.js`](../../font-manager.js#L389) | 389–414 | FONT-MANAGER-001 | Internal<br>`setSourceFont(root, fontName, family, weight, italic)` |
-| announceSettings | Function | [`font-manager.js`](../../font-manager.js#L416) | 416–426 | FONT-MANAGER-001 | Internal<br>`announceSettings(root)` |
-| rememberSelection | Function | [`font-manager.js`](../../font-manager.js#L428) | 428–433 | FONT-MANAGER-001 | Internal<br>`rememberSelection(root)` |
-| restoreSelection | Function | [`font-manager.js`](../../font-manager.js#L435) | 435–444 | FONT-MANAGER-001 | Internal<br>`restoreSelection(root)` |
-| readStoredList | Function | [`font-manager.js`](../../font-manager.js#L446) | 446–453 | FONT-MANAGER-001 | Internal<br>`readStoredList(key)` |
-| addStoredListValue | Function | [`font-manager.js`](../../font-manager.js#L455) | 455–462 | FONT-MANAGER-001 | Internal<br>`addStoredListValue(key, value, limit)` |
-| toggleFavorite | Function | [`font-manager.js`](../../font-manager.js#L464) | 464–477 | FONT-MANAGER-001 | Internal<br>`toggleFavorite(root)` |
-| addUploadedFont | Function | [`font-manager.js`](../../font-manager.js#L479) | 479–521 | FONT-MANAGER-001 | Internal<br>`addUploadedFont(root, input)` |
-| bytes | Constant/configuration | [`font-manager.js`](../../font-manager.js#L488) | 488–488 | FONT-MANAGER-001 | Internal |
-| totalBytes | Constant/configuration | [`font-manager.js`](../../font-manager.js#L496) | 496–496 | FONT-MANAGER-001 | Internal |
-| removeSelectedFont | Function | [`font-manager.js`](../../font-manager.js#L523) | 523–537 | FONT-MANAGER-001 | Internal<br>`removeSelectedFont(root)` |
-| cacheSelectedFont | Function | [`font-manager.js`](../../font-manager.js#L539) | 539–550 | FONT-MANAGER-001 | Internal<br>`cacheSelectedFont(root)` |
-| loadFontForText | Function | [`font-manager.js`](../../font-manager.js#L552) | 552–577 | FONT-MANAGER-001 | Internal<br>`loadFontForText(settings, text)` |
-| loadSourceFonts | Function | [`font-manager.js`](../../font-manager.js#L579) | 579–641 | FONT-MANAGER-001 | Internal<br>`loadSourceFonts(editor, embeddedFamilies = [])` |
-| variant | Constant/configuration | [`font-manager.js`](../../font-manager.js#L593) | 593–593 | FONT-MANAGER-001 | Internal |
-| settings | Constant/configuration | [`font-manager.js`](../../font-manager.js#L609) | 609–614 | FONT-MANAGER-001 | Internal |
-| fetchGoogleFontFaces | Function | [`font-manager.js`](../../font-manager.js#L643) | 643–679 | FONT-MANAGER-001 | Internal<br>`fetchGoogleFontFaces(settings, text)` |
-| cssUrl | Constant/configuration | [`font-manager.js`](../../font-manager.js#L649) | 649–649 | FONT-MANAGER-001 | Internal |
-| url | Constant/configuration | [`font-manager.js`](../../font-manager.js#L655) | 655–655 | FONT-MANAGER-001 | Internal |
-| bytes | Constant/configuration | [`font-manager.js`](../../font-manager.js#L666) | 666–666 | FONT-MANAGER-001 | Internal |
-| font | Constant/configuration | [`font-manager.js`](../../font-manager.js#L669) | 669–673 | FONT-MANAGER-001 | Internal |
-| installFontFace | Function | [`font-manager.js`](../../font-manager.js#L681) | 681–689 | FONT-MANAGER-001 | Internal<br>`installFontFace(font, unicodeRange = "")` |
-| preparePdfFont | Function | [`font-manager.js`](../../font-manager.js#L691) | 691–722 | FONT-MANAGER-001 | Internal<br>`preparePdfFont(pdf, settings, text)` |
-| preparePdfFontFromBytes | Function | [`font-manager.js`](../../font-manager.js#L724) | 724–734 | FONT-MANAGER-001 | Internal<br>`preparePdfFontFromBytes(pdf, bytes, text)` |
-| loadFontkit | Function | [`font-manager.js`](../../font-manager.js#L736) | 736–750 | FONT-MANAGER-001 | Internal<br>`loadFontkit()` |
-| loadPdfLib | Function | [`font-manager.js`](../../font-manager.js#L752) | 752–755 | FONT-MANAGER-001 | Internal<br>`loadPdfLib()` |
-| setNotice | Function | [`font-manager.js`](../../font-manager.js#L757) | 757–761 | FONT-MANAGER-001 | Internal<br>`setNotice(root, message, state = "")` |
+| PDF_POSTSCRIPT_ALIASES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L50) | 50–63 | FONT-MANAGER-001 | Internal |
+| normalizeFontFamilyName | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L69) | 69–75 | FONT-MANAGER-001 | Exported<br>`normalizeFontFamilyName(value = "")` |
+| findGoogleFont | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L77) | 77–79 | FONT-MANAGER-001 | Exported<br>`findGoogleFont(familyName)` |
+| findFontMatch | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L81) | 81–90 | FONT-MANAGER-001 | Exported<br>`findFontMatch(familyName, fonts = COMPLETE_FONT_CATALOG)` |
+| nearestGoogleFontWeight | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L92) | 92–100 | FONT-MANAGER-001 | Exported<br>`nearestGoogleFontWeight(font, weight = 400, italic = false)` |
+| GOOGLE_SUBSET_LANGUAGES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L102) | 102–125 | FONT-MANAGER-001 | Internal |
+| COMPLETE_FONT_CATALOG | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L131) | 131–148 | FONT-MANAGER-001 | Exported |
+| FONT_CATEGORIES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L150) | 150–152 | FONT-MANAGER-001 | Exported |
+| FONT_LANGUAGES | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L154) | 154–158 | FONT-MANAGER-001 | Exported |
+| detectFontFormat | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L160) | 160–170 | FONT-MANAGER-001 | Exported<br>`detectFontFormat(value)` |
+| bytes | Constant/configuration | [`font-manager-core.mjs`](../../font-manager-core.mjs#L161) | 161–161 | FONT-MANAGER-001 | Internal |
+| getFontWeight | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L172) | 172–183 | FONT-MANAGER-001 | Exported<br>`getFontWeight(subfamily = "")` |
+| matchesUnicodeRange | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L185) | 185–197 | FONT-MANAGER-001 | Exported<br>`matchesUnicodeRange(range, character)` |
+| requiresComplexShaping | Function | [`font-manager-core.mjs`](../../font-manager-core.mjs#L199) | 199–201 | FONT-MANAGER-001 | Exported<br>`requiresComplexShaping(text)` |
+| DATABASE_NAME | Constant/configuration | [`font-manager.js`](../../font-manager.js#L17) | 17–17 | FONT-MANAGER-001 | Internal |
+| DATABASE_VERSION | Constant/configuration | [`font-manager.js`](../../font-manager.js#L18) | 18–18 | FONT-MANAGER-001 | Internal |
+| FONT_STORE | Constant/configuration | [`font-manager.js`](../../font-manager.js#L19) | 19–19 | FONT-MANAGER-001 | Internal |
+| GOOGLE_CSS | Constant/configuration | [`font-manager.js`](../../font-manager.js#L20) | 20–20 | FONT-MANAGER-001 | Internal |
+| FONTKIT_URL | Constant/configuration | [`font-manager.js`](../../font-manager.js#L21) | 21–21 | FONT-MANAGER-001 | Internal |
+| GOOGLE_FONT_COUNT | Constant/configuration | [`font-manager.js`](../../font-manager.js#L22) | 22–22 | FONT-MANAGER-001 | Internal |
+| STANDARD_FONTS | Constant/configuration | [`font-manager.js`](../../font-manager.js#L23) | 23–27 | FONT-MANAGER-001 | Internal |
+| ROOTS | Constant/configuration | [`font-manager.js`](../../font-manager.js#L28) | 28–28 | FONT-MANAGER-001 | Internal |
+| fontkitPromise | Constant/configuration | [`font-manager.js`](../../font-manager.js#L30) | 30–30 | FONT-MANAGER-001 | Internal |
+| resolveFontFamily | Function property | [`font-manager.js`](../../font-manager.js#L48) | 48–52 | FONT-MANAGER-001 | Internal<br>`resolveFontFamily(family)` |
+| openDatabase | Function | [`font-manager.js`](../../font-manager.js#L58) | 58–73 | FONT-MANAGER-001 | Internal<br>`openDatabase()` |
+| storeRequest | Function | [`font-manager.js`](../../font-manager.js#L75) | 75–83 | FONT-MANAGER-001 | Internal<br>`storeRequest(mode, operation)` |
+| listStoredFonts | Function | [`font-manager.js`](../../font-manager.js#L85) | 85–87 | FONT-MANAGER-001 | Internal<br>`listStoredFonts()` |
+| renderFontManager | Function | [`font-manager.js`](../../font-manager.js#L89) | 89–230 | FONT-MANAGER-001 | Internal<br>`renderFontManager(root)` |
+| clearSubscript | Function | [`font-manager.js`](../../font-manager.js#L170) | 170–172 | FONT-MANAGER-001 | Internal<br>`clearSubscript()` |
+| clearSuperscript | Function | [`font-manager.js`](../../font-manager.js#L173) | 173–175 | FONT-MANAGER-001 | Internal<br>`clearSuperscript()` |
+| getCatalogEntry | Function | [`font-manager.js`](../../font-manager.js#L232) | 232–237 | FONT-MANAGER-001 | Internal<br>`getCatalogEntry(value)` |
+| refreshFontOptions | Function | [`font-manager.js`](../../font-manager.js#L239) | 239–333 | FONT-MANAGER-001 | Internal<br>`refreshFontOptions()` |
+| googleCount | Constant/configuration | [`font-manager.js`](../../font-manager.js#L330) | 330–330 | FONT-MANAGER-001 | Internal |
+| fontKey | Function | [`font-manager.js`](../../font-manager.js#L335) | 335–337 | FONT-MANAGER-001 | Internal<br>`fontKey(font)` |
+| updateWeightOptions | Function | [`font-manager.js`](../../font-manager.js#L339) | 339–352 | FONT-MANAGER-001 | Internal<br>`updateWeightOptions(root, entry)` |
+| recordFontChange | Function | [`font-manager.js`](../../font-manager.js#L354) | 354–375 | FONT-MANAGER-001 | Internal<br>`recordFontChange(root, target)` |
+| field | Constant/configuration | [`font-manager.js`](../../font-manager.js#L355) | 355–369 | FONT-MANAGER-001 | Internal |
+| getSettings | Function | [`font-manager.js`](../../font-manager.js#L377) | 377–412 | FONT-MANAGER-001 | Internal<br>`getSettings(root)` |
+| updateFontSummary | Function | [`font-manager.js`](../../font-manager.js#L414) | 414–457 | FONT-MANAGER-001 | Internal<br>`updateFontSummary(root)` |
+| setSourceFont | Function | [`font-manager.js`](../../font-manager.js#L459) | 459–525 | FONT-MANAGER-001 | Internal<br>`setSourceFont(root, fontName, family, weight, italic, source = {})` |
+| announceSettings | Function | [`font-manager.js`](../../font-manager.js#L527) | 527–537 | FONT-MANAGER-001 | Internal<br>`announceSettings(root)` |
+| rememberSelection | Function | [`font-manager.js`](../../font-manager.js#L539) | 539–544 | FONT-MANAGER-001 | Internal<br>`rememberSelection(root)` |
+| restoreSelection | Function | [`font-manager.js`](../../font-manager.js#L546) | 546–555 | FONT-MANAGER-001 | Internal<br>`restoreSelection(root)` |
+| readStoredList | Function | [`font-manager.js`](../../font-manager.js#L557) | 557–564 | FONT-MANAGER-001 | Internal<br>`readStoredList(key)` |
+| addStoredListValue | Function | [`font-manager.js`](../../font-manager.js#L566) | 566–573 | FONT-MANAGER-001 | Internal<br>`addStoredListValue(key, value, limit)` |
+| toggleFavorite | Function | [`font-manager.js`](../../font-manager.js#L575) | 575–588 | FONT-MANAGER-001 | Internal<br>`toggleFavorite(root)` |
+| addUploadedFont | Function | [`font-manager.js`](../../font-manager.js#L590) | 590–655 | FONT-MANAGER-001 | Internal<br>`addUploadedFont(root, input)` |
+| bytes | Constant/configuration | [`font-manager.js`](../../font-manager.js#L599) | 599–599 | FONT-MANAGER-001 | Internal |
+| totalBytes | Constant/configuration | [`font-manager.js`](../../font-manager.js#L623) | 623–623 | FONT-MANAGER-001 | Internal |
+| addLocalFonts | Function | [`font-manager.js`](../../font-manager.js#L657) | 657–694 | FONT-MANAGER-001 | Internal<br>`addLocalFonts(root)` |
+| entry | Constant/configuration | [`font-manager.js`](../../font-manager.js#L671) | 671–684 | FONT-MANAGER-001 | Internal |
+| removeSelectedFont | Function | [`font-manager.js`](../../font-manager.js#L696) | 696–712 | FONT-MANAGER-001 | Internal<br>`removeSelectedFont(root)` |
+| cacheSelectedFont | Function | [`font-manager.js`](../../font-manager.js#L714) | 714–725 | FONT-MANAGER-001 | Internal<br>`cacheSelectedFont(root)` |
+| loadFontForText | Function | [`font-manager.js`](../../font-manager.js#L727) | 727–760 | FONT-MANAGER-001 | Internal<br>`loadFontForText(settings, text)` |
+| loadSourceFonts | Function | [`font-manager.js`](../../font-manager.js#L762) | 762–824 | FONT-MANAGER-001 | Internal<br>`loadSourceFonts(editor, embeddedFamilies = [])` |
+| variant | Constant/configuration | [`font-manager.js`](../../font-manager.js#L776) | 776–776 | FONT-MANAGER-001 | Internal |
+| settings | Constant/configuration | [`font-manager.js`](../../font-manager.js#L792) | 792–797 | FONT-MANAGER-001 | Internal |
+| fetchGoogleFontFaces | Function | [`font-manager.js`](../../font-manager.js#L826) | 826–862 | FONT-MANAGER-001 | Internal<br>`fetchGoogleFontFaces(settings, text)` |
+| cssUrl | Constant/configuration | [`font-manager.js`](../../font-manager.js#L832) | 832–832 | FONT-MANAGER-001 | Internal |
+| url | Constant/configuration | [`font-manager.js`](../../font-manager.js#L838) | 838–838 | FONT-MANAGER-001 | Internal |
+| bytes | Constant/configuration | [`font-manager.js`](../../font-manager.js#L849) | 849–849 | FONT-MANAGER-001 | Internal |
+| font | Constant/configuration | [`font-manager.js`](../../font-manager.js#L852) | 852–856 | FONT-MANAGER-001 | Internal |
+| installFontFace | Function | [`font-manager.js`](../../font-manager.js#L864) | 864–881 | FONT-MANAGER-001 | Internal<br>`installFontFace(font, unicodeRange = "")` |
+| preparePdfFont | Function | [`font-manager.js`](../../font-manager.js#L883) | 883–931 | FONT-MANAGER-001 | Internal<br>`preparePdfFont(pdf, settings, text)` |
+| resolvePdfFont | Function | [`font-manager.js`](../../font-manager.js#L933) | 933–1004 | FONT-MANAGER-001 | Internal<br>`resolvePdfFont(family, weight, italic, text)` |
+| settings | Constant/configuration | [`font-manager.js`](../../font-manager.js#L978) | 978–978 | FONT-MANAGER-001 | Internal |
+| preparePdfFontFromBytes | Function | [`font-manager.js`](../../font-manager.js#L1006) | 1006–1018 | FONT-MANAGER-001 | Internal<br>`preparePdfFontFromBytes(pdf, bytes, text)` |
+| loadLocalFontFile | Function | [`font-manager.js`](../../font-manager.js#L1020) | 1020–1038 | FONT-MANAGER-001 | Internal<br>`loadLocalFontFile(local, entry)` |
+| bytes | Constant/configuration | [`font-manager.js`](../../font-manager.js#L1025) | 1025–1025 | FONT-MANAGER-001 | Internal |
+| findMissingGlyph | Function | [`font-manager.js`](../../font-manager.js#L1040) | 1040–1048 | FONT-MANAGER-001 | Internal<br>`findMissingGlyph(bytes, text)` |
+| inspectFontBytes | Function | [`font-manager.js`](../../font-manager.js#L1050) | 1050–1054 | FONT-MANAGER-001 | Internal<br>`inspectFontBytes(bytes)` |
+| readFontMetadata | Function | [`font-manager.js`](../../font-manager.js#L1056) | 1056–1105 | FONT-MANAGER-001 | Internal<br>`readFontMetadata(parsed)` |
+| assertFontEmbeddingAllowed | Function | [`font-manager.js`](../../font-manager.js#L1107) | 1107–1112 | FONT-MANAGER-001 | Internal<br>`assertFontEmbeddingAllowed(font)` |
+| loadFontkit | Function | [`font-manager.js`](../../font-manager.js#L1114) | 1114–1128 | FONT-MANAGER-001 | Internal<br>`loadFontkit()` |
+| loadPdfLib | Function | [`font-manager.js`](../../font-manager.js#L1130) | 1130–1133 | FONT-MANAGER-001 | Internal<br>`loadPdfLib()` |
+| setNotice | Function | [`font-manager.js`](../../font-manager.js#L1135) | 1135–1139 | FONT-MANAGER-001 | Internal<br>`setNotice(root, message, state = "")` |
 | GOOGLE_FONT_CATALOG_UPDATED | Constant/configuration | [`google-font-catalog.mjs`](../../google-font-catalog.mjs#L1) | 1–1 | FONT-MANAGER-001 | Exported |
 | GOOGLE_FONT_CATALOG | Constant/configuration | [`google-font-catalog.mjs`](../../google-font-catalog.mjs#L2) | 2–2 | FONT-MANAGER-001 | Exported |
 | engineVersion | Constant/configuration | [`ocr.js`](../../ocr.js#L4) | 4–4 | IMG-DOC-OCR-001, PDF-WORD-001, PDF-OCR-001, OCR-001 | Internal |
@@ -192,17 +204,18 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | toolPaths | Constant/configuration | [`page-routes.mjs`](../../page-routes.mjs#L1) | 1–10 | APP-SHELL-001 | Exported |
 | pdfFeatures | Constant/configuration | [`page-routes.mjs`](../../page-routes.mjs#L12) | 12–18 | APP-SHELL-001 | Exported |
 | pageRoutes | Constant/configuration | [`page-routes.mjs`](../../page-routes.mjs#L26) | 26–37 | APP-SHELL-001 | Exported |
-| NUMBERED_ITEM | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L1) | 1–1 | — | Internal |
-| reconstructPdfDocument | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L3) | 3–106 | — | Exported<br>`reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {})` |
-| pageModel | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L42) | 42–52 | — | Internal |
-| groupTextItems | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L108) | 108–156 | — | Internal<br>`groupTextItems(items, styles, pageNumber, fontReferences)` |
-| groupLinesIntoParagraphs | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L158) | 158–240 | — | Internal<br>`groupLinesIntoParagraphs(lines, pageNumber, warnings)` |
-| paragraphAttrs | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L199) | 199–205 | — | Internal |
-| paragraph | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L225) | 225–229 | — | Internal |
-| analyzeOperators | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L242) | 242–265 | — | Internal<br>`analyzeOperators(operatorList, ops = {})` |
-| median | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L267) | 267–271 | — | Internal<br>`median(values)` |
-| round | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L273) | 273–275 | — | Internal<br>`round(value)` |
-| createDocumentId | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L277) | 277–279 | — | Internal<br>`createDocumentId()` |
+| NUMBERED_ITEM | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L3) | 3–3 | — | Internal |
+| reconstructPdfDocument | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L5) | 5–128 | — | Exported<br>`reconstructPdfDocument(pdf, file, ops = pdf.OPS ?? {})` |
+| pageModel | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L64) | 64–74 | — | Internal |
+| groupTextItems | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L130) | 130–185 | — | Internal<br>`groupTextItems(items, styles, pageNumber, fontReferences, metadataByFont = new Map())` |
+| groupLinesIntoParagraphs | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L187) | 187–280 | — | Internal<br>`groupLinesIntoParagraphs(lines, pageNumber, pageWidth, pageHeight, warnings)` |
+| paragraphAttrs | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L228) | 228–243 | — | Internal |
+| paragraph | Constant/configuration | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L265) | 265–269 | — | Internal |
+| getPdfFontMetadata | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L282) | 282–312 | — | Internal<br>`getPdfFontMetadata(pdf, fontId)` |
+| analyzeOperators | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L314) | 314–337 | — | Internal<br>`analyzeOperators(operatorList, ops = {})` |
+| median | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L339) | 339–343 | — | Internal<br>`median(values)` |
+| round | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L345) | 345–347 | — | Internal<br>`round(value)` |
+| createDocumentId | Function | [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L349) | 349–351 | — | Internal<br>`createDocumentId()` |
 | baseURL | Constant/configuration | [`playwright.config.mjs`](../../playwright.config.mjs#L4) | 4–4 | — | Internal |
 | publicAssets | Constant/configuration | [`public-assets.mjs`](../../public-assets.mjs#L2) | 2–53 | — | Exported |
 | resumeTemplates | Constant/configuration | [`resume-builder-core.mjs`](../../resume-builder-core.mjs#L1) | 1–82 | RESUME-001 | Exported |
@@ -347,7 +360,8 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`cloudflare-worker.mjs`](../../cloudflare-worker.mjs#L1) | 1 | `./cloudflare-ai.mjs` | handleAiRequest |
 | [`code-tools.js`](../../code-tools.js#L1) | 1 | `./code-tools-core.mjs` | applyJsonCopy, compareJson, formatJson, formatJsonDifference, mapJsonLines, parseJson |
 | [`font-manager-core.mjs`](../../font-manager-core.mjs#L1) | 1 | `./google-font-catalog.mjs` | GOOGLE_FONT_CATALOG |
-| [`font-manager.js`](../../font-manager.js#L1) | 1 | `./font-manager-core.mjs` | detectFontFormat, COMPLETE_FONT_CATALOG, FONT_CATEGORIES, FONT_LANGUAGES, getFontWeight, findGoogleFont, nearestGoogleFontWeight, matchesUnicodeRange, normalizeFontFamilyName, MAX_FONT_FILE_BYTES, MAX_FONT_STORAGE_BYTES, requiresComplexShaping |
+| [`font-manager.js`](../../font-manager.js#L1) | 1 | `./font-manager-core.mjs` | detectFontFormat, COMPLETE_FONT_CATALOG, FONT_CATEGORIES, FONT_LANGUAGES, getFontWeight, findFontMatch, findGoogleFont, nearestGoogleFontWeight, matchesUnicodeRange, normalizeFontFamilyName, MAX_FONT_FILE_BYTES, MAX_FONT_STORAGE_BYTES, requiresComplexShaping |
+| [`pdf-document-model.mjs`](../../pdf-document-model.mjs#L1) | 1 | `./font-manager-core.mjs` | getFontWeight |
 | [`playwright.config.mjs`](../../playwright.config.mjs#L1) | 1 | `@playwright/test` | defineConfig, devices |
 | [`service-worker.js`](../../service-worker.js#L1) | 1 | `./page-routes.mjs` | pageRoutes |
 | [`speech-transcription-worker.js`](../../speech-transcription-worker.js#L1) | 1 | `https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js` | env, pipeline |

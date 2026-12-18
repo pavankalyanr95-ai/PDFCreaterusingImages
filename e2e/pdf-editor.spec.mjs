@@ -590,6 +590,53 @@ test("form edits and added text are included in the exported PDF", async ({ page
   expect(exported.getForm().getTextField("reference-code").getText()).toBe("Updated value");
 });
 
+test("original-page workspace inserts blank pages and exports the updated page order", async ({ page }) => {
+  await openPdfEditorInDirectMode(page);
+  await page.locator("#pdf-page-insert-blank").click();
+  await expect(page.locator("#pdf-preview-edit-page")).toHaveValue("2");
+  await expect(page.locator("#pdf-preview-edit-pages .pdf-edit-page")).toHaveAttribute("aria-label", "Page 2 blank page");
+  await expect(page.locator("#pdf-preview-edit-undo")).toBeEnabled();
+
+  await page.locator("#pdf-preview-edit-undo").click();
+  await expect(page.locator("#pdf-preview-edit-page")).toHaveValue("1");
+  await expect(page.locator("#pdf-preview-edit-redo")).toBeEnabled();
+  await page.locator("#pdf-preview-edit-redo").click();
+  await expect(page.locator("#pdf-preview-edit-page")).toHaveValue("2");
+
+  const output = await downloadEditedPdf(page);
+  const exported = await PDFDocument.load(output);
+  expect(exported.getPageCount()).toBe(4);
+  const pages = await readPdfText(output);
+  expect(pages[0]).toContain("Regular source line");
+  expect(pages[1]).toBe("");
+  expect(pages[2]).toContain("Page two source line");
+});
+
+test("original-page workspace reorders and deletes pages without losing source page content", async ({ page }) => {
+  await openPdfEditorInDirectMode(page);
+  await page.getByLabel("reference-code").fill("After page management");
+  await page.locator("#pdf-preview-edit-page").selectOption("2");
+  await pdfTextTarget(page, "Page two source line").click();
+  await page.locator("#pdf-preview-edit-replacement").fill("Page two revised after moving");
+  await page.locator("#pdf-preview-edit-replace").click();
+
+  await page.locator("#pdf-preview-edit-page").selectOption("1");
+  await page.locator("#pdf-page-move-down").click();
+  await expect(page.locator("#pdf-preview-edit-page")).toHaveValue("2");
+  await expect(page.locator("#pdf-preview-edit-pages .pdf-edit-page")).toHaveAttribute("aria-label", "Page 2 preview");
+
+  await page.locator("#pdf-preview-edit-page").selectOption("3");
+  await page.locator("#pdf-page-delete").click();
+  await expect(page.locator("#pdf-page-manager-status")).toContainText("2 pages");
+  const output = await downloadEditedPdf(page);
+  const exported = await PDFDocument.load(output);
+  expect(exported.getPageCount()).toBe(2);
+  expect(exported.getForm().getTextField("reference-code").getText()).toBe("After page management");
+  const pages = await readPdfText(output);
+  expect(pages[0]).toContain("Page two revised after moving");
+  expect(pages[1]).toContain("Regular source line");
+});
+
 test("blank pages report that no selectable text is available", async ({ page }) => {
   await openPdfEditorInDirectMode(page);
   await page.locator("#pdf-preview-edit-page").selectOption("3");

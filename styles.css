@@ -410,6 +410,16 @@ h1 span {
 .pdf-tool-card .status-message.is-warning { color: #94620d; }
 .pdf-edit-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 10px 0; }
 .pdf-edit-toolbar .pdf-output-name { margin: 0; }
+.pdf-page-manager { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 9px; border: 1px solid var(--line); border-radius: 9px; }
+.pdf-page-manager legend { padding: 0 5px; color: var(--ink); font-size: 12px; font-weight: 650; }
+.pdf-page-manager-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.pdf-page-manager-actions button { min-height: 34px; }
+.pdf-page-manager > small { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; }
+.pdf-word-report details { margin: 8px 0; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.pdf-word-report summary { color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 650; }
+.pdf-word-report details dl { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 2fr); gap: 5px 10px; margin: 9px 0 0; font-size: 11px; }
+.pdf-word-report details dt { color: var(--muted); }
+.pdf-word-report details dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--ink); }
 .pdf-edit-text-setting { grid-column: 1 / -1; }
 .pdf-edit-text-setting textarea { width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: #fff; font: inherit; resize: vertical; }
 .pdf-edit-toolbar > button { grid-column: 1 / -1; justify-self: start; }

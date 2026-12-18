@@ -4,10 +4,10 @@
 ## backend-services — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
+- Indexed Git Commit: `d54094928ab460399d8b0e78fb0b1d3ff92e0647`
 - Index Schema Version: 1
-- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
-- Files: 17; symbols: 149; imports: 102; HTTP routes: 53
+- Source Index Status: 95b342771a570e5000eeb90720ca91e7cfbe372d9fc97ac85d38de8da5c7cb21
+- Files: 17; symbols: 153; imports: 102; HTTP routes: 53
 
 ### Source-file lookup
 
@@ -17,7 +17,7 @@
 | [`backend/ai.mjs`](../../backend/ai.mjs) | 53 | PDF-AI-SUMMARY-001, PDF-TRANSLATE-001, INFRA-API-001 |
 | [`backend/converter.py`](../../backend/converter.py) | 96 | PROCESSING-001, INFRA-API-001 |
 | [`backend/db.mjs`](../../backend/db.mjs) | 39 | INFRA-API-001, INFRA-DATABASE-001 |
-| [`backend/docproc/app.py`](../../backend/docproc/app.py) | 635 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 |
+| [`backend/docproc/app.py`](../../backend/docproc/app.py) | 869 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 |
 | [`backend/document-edit.mjs`](../../backend/document-edit.mjs) | 427 | PDF-EDIT-001, INFRA-API-001 |
 | [`backend/email-auth.mjs`](../../backend/email-auth.mjs) | 140 | AUTH-001, INFRA-API-001 |
 | [`backend/import-sqlite.mjs`](../../backend/import-sqlite.mjs) | 26 | INFRA-API-001 |
@@ -62,38 +62,42 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | pool | Constant/configuration | [`backend/db.mjs`](../../backend/db.mjs#L11) | 11–18 | INFRA-API-001, INFRA-DATABASE-001 | Exported |
 | transaction | Function | [`backend/db.mjs`](../../backend/db.mjs#L21) | 21–34 | INFRA-API-001, INFRA-DATABASE-001 | Exported<br>`transaction(fn)` |
 | audit | Function | [`backend/db.mjs`](../../backend/db.mjs#L36) | 36–38 | INFRA-API-001, INFRA-DATABASE-001 | Exported<br>`audit(client, userId, action)` |
-| lifespan | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L42) | 42–51 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`lifespan(_app: FastAPI)` |
-| installed_font_families | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L66) | 66–82 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`installed_font_families()` |
-| internal_token | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L85) | 85–89 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`internal_token()` |
-| read_bounded_body | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L92) | 92–108 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`read_bounded_body(request: Request, limit: int, label: str)` |
-| require_internal_token | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L111) | 111–117 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`require_internal_token(credentials: Annotated[HTTPAuthorizationCredentials \| None, Depends(bearer)])` |
-| session_dir | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L120) | 120–128 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`session_dir(session_id: str)` |
-| load_metadata | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L131) | 131–138 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`load_metadata(directory: Path, owner_id: str)` |
-| analyze_pdf | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L141) | 141–213 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`analyze_pdf(data: bytes)` |
-| create_docx | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L216) | 216–224 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`create_docx(source_path: Path, output_path: Path)` |
-| persist_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L227) | 227–259 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`persist_session(raw_pdf: bytes, owner_id: str)` |
-| public_metadata | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L262) | 262–268 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`public_metadata(metadata: dict)` |
-| cleanup_expired | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L271) | 271–286 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`cleanup_expired()` |
-| expiry_sweep | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L289) | 289–295 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`expiry_sweep()` |
-| health | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L299) | 299–300 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`health()` |
-| create_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L304) | 304–310 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`create_session(request: Request, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| get_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L314) | 314–319 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_session(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| EditorKey | Class | [`backend/docproc/app.py`](../../backend/docproc/app.py#L322) | 322–323 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`EditorKey()` |
-| set_editor_key | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L327) | 327–338 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`set_editor_key(session_id: str, editor_key: EditorKey, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| get_editor_key | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L342) | 342–349 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_editor_key(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| get_source | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L353) | 353–359 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_source(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| get_docx | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L363) | 363–375 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_docx(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| save_docx | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L379) | 379–401 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`save_docx(session_id: str, request: Request, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| LayoutSettings | Class | [`backend/docproc/app.py`](../../backend/docproc/app.py#L404) | 404–406 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`LayoutSettings()` |
-| set_layout | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L410) | 410–445 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`set_layout(session_id: str, settings: LayoutSettings, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| update_layout | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L424) | 424–434 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`update_layout()` |
-| delete_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L449) | 449–456 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`delete_session(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| ocr_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L460) | 460–540 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`ocr_session(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| run_ocr | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L471) | 471–510 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`run_ocr()` |
-| optimize_pdf_upload | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L544) | 544–600 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize_pdf_upload(request: Request)` |
-| optimize | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L552) | 552–579 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize()` |
-| optimize_pdf | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L604) | 604–634 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize_pdf(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
-| optimize | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L613) | 613–631 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize()` |
+| lifespan | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L45) | 45–54 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`lifespan(_app: FastAPI)` |
+| installed_font_families | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L69) | 69–85 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`installed_font_families()` |
+| normalized_pdf_font_name | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L88) | 88–89 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`normalized_pdf_font_name(name: str)` |
+| _name_table_value | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L92) | 92–105 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Internal<br>`_name_table_value(font_file: fontTools.ttLib.TTFont, name_ids: tuple[int, ...])` |
+| _unicode_ranges | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L108) | 108–124 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Internal<br>`_unicode_ranges(codepoints: set[int], limit: int=64)` |
+| inspect_embedded_font | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L127) | 127–254 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`inspect_embedded_font(font_data: bytes, pdf_name: str)` |
+| internal_token | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L257) | 257–261 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`internal_token()` |
+| read_bounded_body | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L264) | 264–280 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`read_bounded_body(request: Request, limit: int, label: str)` |
+| require_internal_token | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L283) | 283–289 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`require_internal_token(credentials: Annotated[HTTPAuthorizationCredentials \| None, Depends(bearer)])` |
+| session_dir | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L292) | 292–300 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`session_dir(session_id: str)` |
+| load_metadata | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L303) | 303–310 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`load_metadata(directory: Path, owner_id: str)` |
+| analyze_pdf | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L313) | 313–447 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`analyze_pdf(data: bytes)` |
+| create_docx | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L450) | 450–458 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`create_docx(source_path: Path, output_path: Path)` |
+| persist_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L461) | 461–493 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`persist_session(raw_pdf: bytes, owner_id: str)` |
+| public_metadata | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L496) | 496–502 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`public_metadata(metadata: dict)` |
+| cleanup_expired | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L505) | 505–520 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`cleanup_expired()` |
+| expiry_sweep | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L523) | 523–529 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`expiry_sweep()` |
+| health | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L533) | 533–534 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`health()` |
+| create_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L538) | 538–544 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`create_session(request: Request, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| get_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L548) | 548–553 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_session(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| EditorKey | Class | [`backend/docproc/app.py`](../../backend/docproc/app.py#L556) | 556–557 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`EditorKey()` |
+| set_editor_key | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L561) | 561–572 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`set_editor_key(session_id: str, editor_key: EditorKey, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| get_editor_key | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L576) | 576–583 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_editor_key(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| get_source | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L587) | 587–593 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_source(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| get_docx | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L597) | 597–609 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`get_docx(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| save_docx | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L613) | 613–635 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`save_docx(session_id: str, request: Request, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| LayoutSettings | Class | [`backend/docproc/app.py`](../../backend/docproc/app.py#L638) | 638–640 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`LayoutSettings()` |
+| set_layout | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L644) | 644–679 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`set_layout(session_id: str, settings: LayoutSettings, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| update_layout | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L658) | 658–668 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`update_layout()` |
+| delete_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L683) | 683–690 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`delete_session(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| ocr_session | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L694) | 694–774 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`ocr_session(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| run_ocr | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L705) | 705–744 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`run_ocr()` |
+| optimize_pdf_upload | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L778) | 778–834 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize_pdf_upload(request: Request)` |
+| optimize | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L786) | 786–813 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize()` |
+| optimize_pdf | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L838) | 838–868 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize_pdf(session_id: str, x_kai_owner_id: Annotated[str, Header(min_length=1, max_length=128)])` |
+| optimize | Function | [`backend/docproc/app.py`](../../backend/docproc/app.py#L847) | 847–865 | PDF-EDIT-001, PROCESSING-001, INFRA-API-001 | Exported<br>`optimize()` |
 | MAX_FILE_BYTES | Constant/configuration | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L4) | 4–4 | PDF-EDIT-001, INFRA-API-001 | Internal |
 | DOCX_MIME | Constant/configuration | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L5) | 5–5 | PDF-EDIT-001, INFRA-API-001 | Internal |
 | documentSecret | Function | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L7) | 7–10 | PDF-EDIT-001, INFRA-API-001 | Internal<br>`documentSecret(value, name)` |
@@ -239,10 +243,10 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`backend/docproc/app.py`](../../backend/docproc/app.py#L28) | 28 | `fastapi.security` | HTTPAuthorizationCredentials, HTTPBearer |
 | [`backend/docproc/app.py`](../../backend/docproc/app.py#L29) | 29 | `pdf2docx` | Converter |
 | [`backend/docproc/app.py`](../../backend/docproc/app.py#L30) | 30 | `starlette.concurrency` | run_in_threadpool |
-| [`backend/docproc/app.py`](../../backend/docproc/app.py#L467) | 467 | `paddleocr` | PaddleOCR |
-| [`backend/docproc/app.py`](../../backend/docproc/app.py#L472) | 472 | `numpy` | numpy |
-| [`backend/docproc/app.py`](../../backend/docproc/app.py#L473) | 473 | `PIL` | Image |
-| [`backend/docproc/app.py`](../../backend/docproc/app.py#L474) | 474 | `io` | BytesIO |
+| [`backend/docproc/app.py`](../../backend/docproc/app.py#L701) | 701 | `paddleocr` | PaddleOCR |
+| [`backend/docproc/app.py`](../../backend/docproc/app.py#L706) | 706 | `numpy` | numpy |
+| [`backend/docproc/app.py`](../../backend/docproc/app.py#L707) | 707 | `PIL` | Image |
+| [`backend/docproc/app.py`](../../backend/docproc/app.py#L708) | 708 | `io` | BytesIO |
 | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L1) | 1 | `express` | express |
 | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L2) | 2 | `jose` | SignJWT, jwtVerify |
 | [`backend/email-auth.mjs`](../../backend/email-auth.mjs#L1) | 1 | `node:crypto` | createHmac, randomInt |
@@ -301,19 +305,19 @@ Routes are statically identified from Express `app`/`router` registrations and F
 | Method | Path | Handler file | Registration / handler lines | Handler |
 |---|---|---|---:|---|
 | POST | `/api/ai/:feature` | [`backend/ai.mjs`](../../backend/ai.mjs#L13) | 13–51 | asyncRoute (inline callback) |
-| GET | `/health` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L298) | 298–300 | health |
-| POST | `/internal/sessions` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L303) | 303–310 | create_session |
-| GET | `/internal/sessions/{session_id}` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L313) | 313–319 | get_session |
-| PUT | `/internal/sessions/{session_id}/editor-key` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L326) | 326–338 | set_editor_key |
-| GET | `/internal/sessions/{session_id}/editor-key` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L341) | 341–349 | get_editor_key |
-| GET | `/internal/sessions/{session_id}/source` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L352) | 352–359 | get_source |
-| GET | `/internal/sessions/{session_id}/docx` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L362) | 362–375 | get_docx |
-| PUT | `/internal/sessions/{session_id}/docx` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L378) | 378–401 | save_docx |
-| POST | `/internal/sessions/{session_id}/layout` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L409) | 409–445 | set_layout |
-| DELETE | `/internal/sessions/{session_id}` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L448) | 448–456 | delete_session |
-| POST | `/internal/sessions/{session_id}/ocr` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L459) | 459–540 | ocr_session |
-| POST | `/internal/optimize` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L543) | 543–600 | optimize_pdf_upload |
-| POST | `/internal/sessions/{session_id}/optimize` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L603) | 603–634 | optimize_pdf |
+| GET | `/health` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L532) | 532–534 | health |
+| POST | `/internal/sessions` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L537) | 537–544 | create_session |
+| GET | `/internal/sessions/{session_id}` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L547) | 547–553 | get_session |
+| PUT | `/internal/sessions/{session_id}/editor-key` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L560) | 560–572 | set_editor_key |
+| GET | `/internal/sessions/{session_id}/editor-key` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L575) | 575–583 | get_editor_key |
+| GET | `/internal/sessions/{session_id}/source` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L586) | 586–593 | get_source |
+| GET | `/internal/sessions/{session_id}/docx` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L596) | 596–609 | get_docx |
+| PUT | `/internal/sessions/{session_id}/docx` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L612) | 612–635 | save_docx |
+| POST | `/internal/sessions/{session_id}/layout` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L643) | 643–679 | set_layout |
+| DELETE | `/internal/sessions/{session_id}` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L682) | 682–690 | delete_session |
+| POST | `/internal/sessions/{session_id}/ocr` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L693) | 693–774 | ocr_session |
+| POST | `/internal/optimize` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L777) | 777–834 | optimize_pdf_upload |
+| POST | `/internal/sessions/{session_id}/optimize` | [`backend/docproc/app.py`](../../backend/docproc/app.py#L837) | 837–868 | optimize_pdf |
 | GET | `/api/document-edit/availability` | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L106) | 106–114 | inline callback |
 | POST | `/api/document-edit/sessions` | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L116) | 116–134 | asyncRoute (inline callback) |
 | GET | `/api/document-edit/sessions/:sessionId` | [`backend/document-edit.mjs`](../../backend/document-edit.mjs#L136) | 136–144 | asyncRoute (inline callback) |

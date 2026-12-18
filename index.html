@@ -20,7 +20,7 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=62" rel="stylesheet">
+    <link href="/styles.css?v=63" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
     <script src="/font-manager.js" type="module"></script>
@@ -31,8 +31,8 @@
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
     <script defer src="/document-download-service.js?v=1"></script>
-    <script defer src="/pdf-preview-editor.js?v=32"></script>
-    <script defer src="/pdf-word-editor.js?v=1"></script>
+    <script defer src="/pdf-preview-editor.js?v=33"></script>
+    <script defer src="/pdf-word-editor.js?v=2"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
     <script defer src="/speech-transcriber.js"></script>
@@ -939,6 +939,20 @@
                                         <option value="">Choose PDF first</option>
                                     </select>
                                 </label>
+                                <fieldset class="pdf-page-manager">
+                                    <legend>Manage pages</legend>
+                                    <div class="pdf-page-manager-actions">
+                                        <button class="signature-button" disabled id="pdf-page-insert-blank"
+                                                type="button">Insert blank after</button>
+                                        <button class="signature-button" disabled id="pdf-page-move-up"
+                                                type="button">Move earlier</button>
+                                        <button class="signature-button" disabled id="pdf-page-move-down"
+                                                type="button">Move later</button>
+                                        <button class="signature-delete" disabled id="pdf-page-delete"
+                                                type="button">Delete page</button>
+                                    </div>
+                                    <small id="pdf-page-manager-status" aria-live="polite">Open a PDF to manage its pages.</small>
+                                </fieldset>
                                 <label class="pdf-output-name" for="pdf-preview-edit-size">
                                     <span>Font size</span>
                                     <input id="pdf-preview-edit-size" max="72" min="4" step="0.5" type="number"

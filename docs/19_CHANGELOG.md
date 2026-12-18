@@ -1,5 +1,24 @@
 # 19 — Documentation changelog
 
+## 2026-12-18 — Preserve reusable PDF source fonts through editing
+
+- Fix source-font handling so PDF.js embedded font bytes and the reusable-font flag reach direct and structured PDF export; previously only the nested metadata flag was set, while exporters checked the missing top-level flag and skipped the embedded resource.
+- Keep original font metadata and bytes when browser `FontFace` loading fails. The editor now warns and requires explicit font selection before applying a replacement that would otherwise preview with an unverified fallback.
+- Add regression assertions for font-resource propagation and failed-font handling. This does not resolve source text color extraction, missing glyphs, unsupported shaping, or unavailable/licensing-restricted font resources.
+
+## 2026-12-18 — Add optional Python PDF font diagnostics
+
+- Enrich the existing self-hosted PyMuPDF analysis with fontTools metadata: PDF resource IDs, embedded family/full/PostScript names, numeric weight/width, style, metrics, Unicode coverage, variable axes, embedding flags and any available license metadata.
+- Summarize observed font sizes/styles by page without returning PDF text, and show the inventory in the optional Word-like editing report.
+- Keep the feature behind the existing authenticated, explicit self-hosted workflow; it does not install fonts, silently substitute them, or change browser-local PDF editing/Font Manager behavior on Cloudflare. No dependencies or public backend endpoints were added.
+
+## 2026-12-18 — Manage PDF pages in the original-page editor
+
+- Add browser-local controls to insert a blank page after the selected page, move pages earlier/later, and delete pages without allowing removal of the final page.
+- Keep each source-page edit attached to its page through reordering; preserve original page objects/resources in the PDF-lib output and include page changes in undo/redo.
+- Add Chromium regression coverage for insertion, export order, deletion, reordered text edits, undo and redo. Inserting pages from another PDF remains unsupported.
+- Validation: PDF editor Chromium E2E passed (25 tests); Node tests passed (71 passed, 3 skipped); production build/typecheck and documentation checks passed. No live Cloudflare deployment test was run.
+
 ## 2026-12-18 — Preserve PDF font identity and resolve export fonts
 
 - Retain PDF.js font resource IDs and exact numeric weights/styles through reconstruction and text selection; selecting text or filtering the Font Manager no longer changes formatting or selects an unrelated face.

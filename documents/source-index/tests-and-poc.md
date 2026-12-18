@@ -4,10 +4,10 @@
 ## tests-and-poc — generated source mapping
 
 - Last indexed: 2026-12-17
-- Indexed Git Commit: `c594d80a560fec58b884e13637ff093fd4285f5f`
+- Indexed Git Commit: `d54094928ab460399d8b0e78fb0b1d3ff92e0647`
 - Index Schema Version: 1
-- Source Index Status: ac772adf1c34375159af1162129bc1952cce68027f675d4c6d0a669cfab4778f
-- Files: 36; symbols: 208; imports: 159; HTTP routes: 0
+- Source Index Status: 95b342771a570e5000eeb90720ca91e7cfbe372d9fc97ac85d38de8da5c7cb21
+- Files: 36; symbols: 221; imports: 162; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -15,7 +15,7 @@
 |---|---:|---|
 | [`e2e/document-workflows.spec.mjs`](../../e2e/document-workflows.spec.mjs) | 236 | — |
 | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs) | 167 | — |
-| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs) | 608 | — |
+| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs) | 775 | — |
 | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs) | 51 | — |
 | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs) | 179 | — |
 | [`e2e/resume-builder.spec.mjs`](../../e2e/resume-builder.spec.mjs) | 49 | — |
@@ -31,17 +31,17 @@
 | [`tests/cloudflare-ai.test.mjs`](../../tests/cloudflare-ai.test.mjs) | 176 | — |
 | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs) | 206 | — |
 | [`tests/compose-config.test.mjs`](../../tests/compose-config.test.mjs) | 18 | — |
-| [`tests/docproc.test.py`](../../tests/docproc.test.py) | 86 | — |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py) | 202 | — |
 | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs) | 53 | — |
 | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs) | 205 | — |
 | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs) | 115 | — |
-| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs) | 91 | — |
+| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs) | 111 | — |
 | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs) | 119 | — |
 | [`tests/identity.test.mjs`](../../tests/identity.test.mjs) | 29 | — |
 | [`tests/image-word.test.mjs`](../../tests/image-word.test.mjs) | 98 | — |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs) | 42 | — |
-| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs) | 79 | — |
-| [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs) | 104 | — |
+| [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs) | 120 | — |
+| [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs) | 106 | — |
 | [`tests/pdf-to-word.test.mjs`](../../tests/pdf-to-word.test.mjs) | 51 | — |
 | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs) | 115 | — |
 | [`tests/processing.test.mjs`](../../tests/processing.test.mjs) | 145 | — |
@@ -59,18 +59,22 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | finishImageCropReviews | Function | [`e2e/document-workflows.spec.mjs`](../../e2e/document-workflows.spec.mjs#L11) | 11–22 | — | Internal<br>`finishImageCropReviews(page)` |
 | acceptPendingCropReview | Function | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs#L3) | 3–12 | — | Internal<br>`acceptPendingCropReview(page)` |
 | useImageWorkspace | Function | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs#L14) | 14–26 | — | Internal<br>`useImageWorkspace(page)` |
-| openPdfEditor | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L69) | 69–83 | — | Internal<br>`openPdfEditor(page, buffer = fixture)` |
-| pdfTextTarget | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L85) | 85–87 | — | Internal<br>`pdfTextTarget(page, text)` |
-| readPdfText | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L89) | 89–105 | — | Internal<br>`readPdfText(buffer)` |
-| downloadEditedPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L107) | 107–114 | — | Internal<br>`downloadEditedPdf(page)` |
-| readPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L116) | 116–129 | — | Internal<br>`readPdf(buffer)` |
-| inspectPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L131) | 131–150 | — | Internal<br>`inspectPdf(buffer)` |
-| readDocxDocumentXml | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L152) | 152–176 | — | Internal<br>`readDocxDocumentXml(buffer)` |
-| previewBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L218) | 218–220 | — | Internal |
-| pdfBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L226) | 226–226 | — | Internal |
-| docxBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L247) | 247–247 | — | Internal |
-| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L293) | 293–295 | — | Internal |
-| boldFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L420) | 420–421 | — | Internal |
+| openPdfEditor | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L69) | 69–80 | — | Internal<br>`openPdfEditor(page, buffer = fixture)` |
+| openPdfEditorInDirectMode | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L82) | 82–91 | — | Internal<br>`openPdfEditorInDirectMode(page, buffer = fixture)` |
+| pdfTextTarget | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L93) | 93–95 | — | Internal<br>`pdfTextTarget(page, text)` |
+| readPdfText | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L97) | 97–113 | — | Internal<br>`readPdfText(buffer)` |
+| downloadEditedPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L115) | 115–122 | — | Internal<br>`downloadEditedPdf(page)` |
+| readPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L124) | 124–137 | — | Internal<br>`readPdf(buffer)` |
+| inspectPdf | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L139) | 139–158 | — | Internal<br>`inspectPdf(buffer)` |
+| readDocxDocumentXml | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L160) | 160–184 | — | Internal<br>`readDocxDocumentXml(buffer)` |
+| previewBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L231) | 231–233 | — | Internal |
+| pdfBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L239) | 239–239 | — | Internal |
+| docxBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L260) | 260–260 | — | Internal |
+| downloadedBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L297) | 297–297 | — | Internal |
+| previewBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L315) | 315–317 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L383) | 383–385 | — | Internal |
+| regularFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L442) | 442–443 | — | Internal |
+| boldFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L536) | 536–537 | — | Internal |
 | choosePdf | Function | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs#L6) | 6–17 | — | Internal<br>`choosePdf(page, picker)` |
 | openPdfTool | Function | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs#L5) | 5–8 | — | Internal<br>`openPdfTool(page, feature)` |
 | loadManagedPdf | Function | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs#L10) | 10–16 | — | Internal<br>`loadManagedPdf(page, texts = ["First page", "Second page"])` |
@@ -140,16 +144,20 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | right | Constant/configuration | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs#L47) | 47–47 | — | Internal |
 | cross | Function | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs#L143) | 143–144 | — | Internal<br>`cross(origin, first, second)` |
 | point | Constant/configuration | [`tests/code-tools.test.mjs`](../../tests/code-tools.test.mjs#L147) | 147–147 | — | Internal |
-| InMemoryRequest | Class | [`tests/docproc.test.py`](../../tests/docproc.test.py#L22) | 22–28 | — | Exported<br>`InMemoryRequest()` |
-| InMemoryRequest.__init__ | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L23) | 23–25 | — | Internal<br>`__init__(self, data: bytes, headers: dict[str, str] \| None=None)` |
-| InMemoryRequest.stream | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L27) | 27–28 | — | Exported<br>`stream(self)` |
-| DocumentProcessorTests | Class | [`tests/docproc.test.py`](../../tests/docproc.test.py#L31) | 31–81 | — | Exported<br>`DocumentProcessorTests()` |
-| DocumentProcessorTests.setUp | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L32) | 32–41 | — | Exported<br>`setUp(self)` |
-| DocumentProcessorTests.tearDown | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L43) | 43–44 | — | Exported<br>`tearDown(self)` |
-| DocumentProcessorTests.test_analysis_and_session_isolation | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L46) | 46–53 | — | Exported<br>`test_analysis_and_session_isolation(self)` |
-| DocumentProcessorTests.test_layout_updates_docx_and_revision | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L55) | 55–65 | — | Exported<br>`test_layout_updates_docx_and_revision(self)` |
-| DocumentProcessorTests.test_lossless_optimizer_preserves_page_count_and_text | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L67) | 67–73 | — | Exported<br>`test_lossless_optimizer_preserves_page_count_and_text(self)` |
-| DocumentProcessorTests.test_internal_token_is_required | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L75) | 75–81 | — | Exported<br>`test_internal_token_is_required(self)` |
+| InMemoryRequest | Class | [`tests/docproc.test.py`](../../tests/docproc.test.py#L25) | 25–31 | — | Exported<br>`InMemoryRequest()` |
+| InMemoryRequest.__init__ | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L26) | 26–28 | — | Internal<br>`__init__(self, data: bytes, headers: dict[str, str] \| None=None)` |
+| InMemoryRequest.stream | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L30) | 30–31 | — | Exported<br>`stream(self)` |
+| DocumentProcessorTests | Class | [`tests/docproc.test.py`](../../tests/docproc.test.py#L34) | 34–197 | — | Exported<br>`DocumentProcessorTests()` |
+| DocumentProcessorTests.setUp | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L35) | 35–44 | — | Exported<br>`setUp(self)` |
+| DocumentProcessorTests.tearDown | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L46) | 46–47 | — | Exported<br>`tearDown(self)` |
+| DocumentProcessorTests.test_analysis_and_session_isolation | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L49) | 49–63 | — | Exported<br>`test_analysis_and_session_isolation(self)` |
+| DocumentProcessorTests.test_subset_font_names_are_normalized_without_losing_pdf_identity | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L65) | 65–71 | — | Exported<br>`test_subset_font_names_are_normalized_without_losing_pdf_identity(self)` |
+| DocumentProcessorTests.test_embedded_font_inspection_reads_identity_metrics_glyphs_and_permissions | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L73) | 73–121 | — | Exported<br>`test_embedded_font_inspection_reads_identity_metrics_glyphs_and_permissions(self)` |
+| DocumentProcessorTests.test_analysis_reports_mixed_font_sizes_and_styles_without_document_text | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L123) | 123–145 | — | Exported<br>`test_analysis_reports_mixed_font_sizes_and_styles_without_document_text(self)` |
+| DocumentProcessorTests.test_analysis_limits_font_inventory_and_usage_profiles_with_warnings | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L147) | 147–169 | — | Exported<br>`test_analysis_limits_font_inventory_and_usage_profiles_with_warnings(self)` |
+| DocumentProcessorTests.test_layout_updates_docx_and_revision | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L171) | 171–181 | — | Exported<br>`test_layout_updates_docx_and_revision(self)` |
+| DocumentProcessorTests.test_lossless_optimizer_preserves_page_count_and_text | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L183) | 183–189 | — | Exported<br>`test_lossless_optimizer_preserves_page_count_and_text(self)` |
+| DocumentProcessorTests.test_internal_token_is_required | Method | [`tests/docproc.test.py`](../../tests/docproc.test.py#L191) | 191–197 | — | Exported<br>`test_internal_token_is_required(self)` |
 | context | Constant/configuration | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L11) | 11–27 | — | Internal |
 | createObjectURL | Function property | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L16) | 16–16 | — | Internal<br>`createObjectURL(blob)` |
 | revokeObjectURL | Function property | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L17) | 17–17 | — | Internal<br>`revokeObjectURL(url)` |
@@ -199,7 +207,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | FakeZip.file | Method | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs#L101) | 101–101 | — | Internal<br>`file(name, bytes)` |
 | FakeZip.folder | Method | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs#L102) | 102–102 | — | Internal<br>`folder()` |
 | FakeZip.generateAsync | Method | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs#L103) | 103–103 | — | Internal<br>`generateAsync()` |
-| signature | Function | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L21) | 21–21 | — | Internal<br>`signature(value)` |
+| signature | Function | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L22) | 22–22 | — | Internal<br>`signature(value)` |
 | dbUrl | Constant/configuration | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L8) | 8–8 | — | Internal |
 | deliverCode | Function property | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L37) | 37–37 | — | Internal<br>`deliverCode({email,code})` |
 | request | Function | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L40) | 40–46 | — | Internal<br>`request(path, {method='GET',body,session,origin=process.env.APP_ORIGIN,omitCsrf=false}={})` |
@@ -212,15 +220,20 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | state | Constant/configuration | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L89) | 89–89 | — | Internal |
 | flowCount | Function | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L92) | 92–92 | — | Internal<br>`flowCount()` |
 | freshSession | Constant/configuration | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L109) | 109–109 | — | Internal |
-| makePdfPages | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L5) | 5–22 | — | Internal<br>`makePdfPages(pageItems)` |
-| getPage | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L9) | 9–20 | — | Internal<br>`getPage(pageNumber)` |
-| getViewport | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L12) | 12–12 | — | Internal<br>`getViewport()` |
-| getTextContent | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L13) | 13–16 | — | Internal<br>`getTextContent()` |
-| getOperatorList | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L17) | 17–17 | — | Internal<br>`getOperatorList()` |
-| getAnnotations | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L18) | 18–18 | — | Internal<br>`getAnnotations()` |
-| cleanup | Method | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L19) | 19–19 | — | Internal<br>`cleanup()` |
-| makePdf | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L24) | 24–26 | — | Internal<br>`makePdf(items)` |
-| item | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L28) | 28–37 | — | Internal<br>`item(str, x, y, width = 100)` |
+| makePdfPages | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L5) | 5–28 | — | Internal<br>`makePdfPages(pageItems, fonts = {})` |
+| has | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L11) | 11–11 | — | Internal<br>`has(fontId)` |
+| get | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L12) | 12–12 | — | Internal<br>`get(fontId, callback)` |
+| getPage | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L15) | 15–26 | — | Internal<br>`getPage(pageNumber)` |
+| getViewport | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L18) | 18–18 | — | Internal<br>`getViewport()` |
+| getTextContent | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L19) | 19–22 | — | Internal<br>`getTextContent()` |
+| getOperatorList | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L23) | 23–23 | — | Internal<br>`getOperatorList()` |
+| getAnnotations | Function property | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L24) | 24–24 | — | Internal<br>`getAnnotations()` |
+| cleanup | Method | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L25) | 25–25 | — | Internal<br>`cleanup()` |
+| makePdf | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L30) | 30–32 | — | Internal<br>`makePdf(items, fonts)` |
+| item | Function | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L34) | 34–43 | — | Internal<br>`item(str, x, y, width = 100)` |
+| regular | Constant/configuration | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L81) | 81–81 | — | Internal |
+| semibold | Constant/configuration | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L82) | 82–82 | — | Internal |
+| bold | Constant/configuration | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs#L83) | 83–83 | — | Internal |
 | expectedFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L6) | 6–12 | — | Internal |
 | menuFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L19) | 19–19 | — | Internal |
 | routedFeatures | Constant/configuration | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs#L22) | 22–22 | — | Internal |
@@ -340,12 +353,15 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`tests/docproc.test.py`](../../tests/docproc.test.py#L3) | 3 | `sys` | sys |
 | [`tests/docproc.test.py`](../../tests/docproc.test.py#L4) | 4 | `tempfile` | tempfile |
 | [`tests/docproc.test.py`](../../tests/docproc.test.py#L5) | 5 | `unittest` | unittest |
-| [`tests/docproc.test.py`](../../tests/docproc.test.py#L6) | 6 | `pathlib` | Path |
-| [`tests/docproc.test.py`](../../tests/docproc.test.py#L14) | 14 | `fitz` | fitz |
-| [`tests/docproc.test.py`](../../tests/docproc.test.py#L15) | 15 | `docx` | Document |
-| [`tests/docproc.test.py`](../../tests/docproc.test.py#L16) | 16 | `fastapi` | HTTPException |
-| [`tests/docproc.test.py`](../../tests/docproc.test.py#L17) | 17 | `fastapi.security` | HTTPAuthorizationCredentials |
-| [`tests/docproc.test.py`](../../tests/docproc.test.py#L19) | 19 | `backend.docproc` | app |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L6) | 6 | `io` | BytesIO |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L7) | 7 | `pathlib` | Path |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L15) | 15 | `fitz` | fitz |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L16) | 16 | `fontTools.fontBuilder` | FontBuilder |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L17) | 17 | `fontTools.pens.ttGlyphPen` | TTGlyphPen |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L18) | 18 | `docx` | Document |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L19) | 19 | `fastapi` | HTTPException |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L20) | 20 | `fastapi.security` | HTTPAuthorizationCredentials |
+| [`tests/docproc.test.py`](../../tests/docproc.test.py#L22) | 22 | `backend.docproc` | app |
 | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/document-download-service.test.mjs`](../../tests/document-download-service.test.mjs#L3) | 3 | `node:fs/promises` | readFile |
@@ -362,8 +378,8 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L3) | 3 | `node:fs/promises` | readFile |
-| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L4) | 4 | `../font-manager-core.mjs` | detectFontFormat, COMPLETE_FONT_CATALOG, FONT_CATALOG, FONT_CATEGORIES, FONT_LANGUAGES, getFontWeight, findGoogleFont, nearestGoogleFontWeight, matchesUnicodeRange, MAX_FONT_FILE_BYTES, normalizeFontFamilyName, requiresComplexShaping |
-| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L18) | 18 | `../google-font-catalog.mjs` | GOOGLE_FONT_CATALOG, GOOGLE_FONT_CATALOG_UPDATED |
+| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L4) | 4 | `../font-manager-core.mjs` | detectFontFormat, COMPLETE_FONT_CATALOG, FONT_CATALOG, FONT_CATEGORIES, FONT_LANGUAGES, getFontWeight, findFontMatch, findGoogleFont, nearestGoogleFontWeight, matchesUnicodeRange, MAX_FONT_FILE_BYTES, normalizeFontFamilyName, requiresComplexShaping |
+| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs#L19) | 19 | `../google-font-catalog.mjs` | GOOGLE_FONT_CATALOG, GOOGLE_FONT_CATALOG_UPDATED |
 | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L1) | 1 | `node:test` | test |
 | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L2) | 2 | `node:assert/strict` | assert |
 | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs#L3) | 3 | `node:crypto` | randomBytes, randomUUID |
