@@ -1,5 +1,25 @@
 # 19 — Documentation changelog
 
+## 2026-12-19 — Keep PDF editing open when a text color is unknown
+
+- Matched RGB text across split and combined PDF.js runs by font. Replaced the color confirmation dialog with an inline note and kept the picker value for preview and export. Font substitution and glyph checks remain in place.
+- Added a browser regression test for split text, unknown colors, manual overrides and exported RGB.
+
+## 2026-12-19 — Edit text and place annotations on PDF pages
+
+- Added a responsive PDF workspace with page thumbnails, pan, zoom, fit width, toggleable text guides, on-page typing and a Text styles panel. Save changes validates a pending draft and includes style-only changes and page order edits.
+- Added draggable, resizable highlights, rectangles, ellipses and local PNG/JPEG images with undo, redo and PDF export. Text replacement remains a visual overlay and cannot redact source content.
+- Updated the offline shell, initialized the shared font catalog once and added browser coverage for navigation, inline editing, styles, objects and exported files.
+
+## 2026-12-19 — Preserve PDF replacement sizes and check font permissions
+
+- Keep fractional point sizes, measure replacements with PDF fonts and wrap within available space. Check glyph availability before applying edits. Detect simple RGB fills and ask before using an unknown color in preservation mode.
+- Read Fontkit embedding flags and request approval for system-to-PDF font substitutions in direct replacements and structured exports. Add download checks for wrapping, size and color.
+
+## 2026-12-19 — Fix offline PDF editor caching
+
+- Refresh the app-shell cache with the exact PDF editor and font manager URLs loaded by the page. The regression test now checks both scripts when their versions change.
+
 ## 2026-12-18 — Fix PDF optimization integration and stale assertions
 
 - Pass the PDF editor status element to the shared local optimization option so reflowed exports expose the optional optimized-copy action.

@@ -4,10 +4,10 @@
 ## browser-pdf — generated source mapping
 
 - Last indexed: 2026-12-18
-- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22`
+- Indexed Git Commit: `667aeff9e6fd24c4572667c97a8e73d9a308711d`
 - Index Schema Version: 1
-- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
-- Files: 6; symbols: 223; imports: 0; HTTP routes: 0
+- Source Index Status: 755ed651f01e40be6a0510b040fade239a1e7a329c221e1bbd7ba4dde49267a1
+- Files: 6; symbols: 253; imports: 0; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -15,7 +15,7 @@
 |---|---:|---|
 | [`pdf-advanced-tools.js`](../../pdf-advanced-tools.js) | 1067 | PDF-UTILS-001, PDF-TO-PPTX-001, PDF-TO-EXCEL-001, PPTX-TO-PDF-001, XLSX-TO-PDF-001, PDF-TO-JPG-001, PDF-SIGN-001, HTML-TO-PDF-001, PDF-UNLOCK-001, PDF-PDFA-001, PDF-REPAIR-001, PDF-PAGENUM-001, PDF-OCR-001, PDF-COMPARE-001, PDF-CROP-001, PDF-AI-SUMMARY-001, PDF-TRANSLATE-001, PDF-MARKDOWN-001, PDF-WORKFLOW-001, SHARED-PREVIEW-001, SHARED-EXPORT-001, SHARED-DOWNLOAD-001 |
 | [`pdf-ai-core.mjs`](../../pdf-ai-core.mjs) | 48 | — |
-| [`pdf-preview-editor.js`](../../pdf-preview-editor.js) | 2638 | PDF-DIRECT-EDIT-001, PDF-FORMS-001 |
+| [`pdf-preview-editor.js`](../../pdf-preview-editor.js) | 3150 | PDF-DIRECT-EDIT-001, PDF-FORMS-001 |
 | [`pdf-to-word-core.mjs`](../../pdf-to-word-core.mjs) | 81 | PDF-WORD-001 |
 | [`pdf-tools.js`](../../pdf-tools.js) | 795 | PDF-UTILS-001, PDF-MERGE-001, PDF-SPLIT-001, PDF-REORDER-001, PDF-ROTATE-001, PDF-REMOVE-001, PDF-EXTRACT-001, PDF-COMPRESS-001, PDF-RESIZE-001, PDF-WATERMARK-001, PDF-FLATTEN-001, PDF-FORMS-001, PDF-WORKFLOW-001, SHARED-PREVIEW-001, SHARED-EXPORT-001, SHARED-DOWNLOAD-001 |
 | [`pdf-word-editor.js`](../../pdf-word-editor.js) | 486 | PDF-EDIT-001, PDF-FORMS-001, SIZE-CONTROLS-001, SHARED-PREVIEW-001, SHARED-DOWNLOAD-001 |
@@ -81,111 +81,141 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | pdfAiModels | Constant/configuration | [`pdf-ai-core.mjs`](../../pdf-ai-core.mjs#L1) | 1–4 | — | Exported |
 | resumeAiMaxCharacters | Constant/configuration | [`pdf-ai-core.mjs`](../../pdf-ai-core.mjs#L6) | 6–6 | — | Exported |
 | pdfAiLanguages | Constant/configuration | [`pdf-ai-core.mjs`](../../pdf-ai-core.mjs#L8) | 8–47 | — | Exported |
-| count | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L145) | 145–145 | PDF-DIRECT-EDIT-001 | Internal |
-| detectPdfFontFormat | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L275) | 275–284 | PDF-FORMS-001, PDF-DIRECT-EDIT-001 | Internal<br>`detectPdfFontFormat(bytes)` |
-| setPdfPreviewStatus | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L286) | 286–290 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`setPdfPreviewStatus(message, state)` |
-| setPdfReflowStatus | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L292) | 292–296 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`setPdfReflowStatus(message, state)` |
-| selectPdfEditorMode | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L298) | 298–345 | PDF-DIRECT-EDIT-001 | Internal<br>`selectPdfEditorMode(mode)` |
-| extractPdfPageReflowText | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L347) | 347–388 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`extractPdfPageReflowText(content)` |
-| finishLine | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L354) | 354–367 | PDF-DIRECT-EDIT-001 | Internal<br>`finishLine(baseline, fontSize)` |
-| loadPdfForPreviewEditing | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L390) | 390–486 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`loadPdfForPreviewEditing(file)` |
-| pageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L459) | 459–459 | PDF-DIRECT-EDIT-001 | Internal |
-| setStructuredPdfStatus | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L488) | 488–492 | PDF-DIRECT-EDIT-001 | Internal<br>`setStructuredPdfStatus(message, state)` |
-| clearStructuredPdfDownloads | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L494) | 494–519 | SHARED-DOWNLOAD-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearStructuredPdfDownloads()` |
-| markStructuredPdfSettingsChanged | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L521) | 521–525 | PDF-DIRECT-EDIT-001 | Internal<br>`markStructuredPdfSettingsChanged()` |
-| initializeStructuredPdfDocument | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L527) | 527–576 | PDF-DIRECT-EDIT-001 | Internal<br>`initializeStructuredPdfDocument(session, pdfjs)` |
-| loadStructuredPdfFonts | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L578) | 578–603 | PDF-DIRECT-EDIT-001 | Internal<br>`loadStructuredPdfFonts(model, session)` |
-| visit | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L584) | 584–600 | PDF-DIRECT-EDIT-001 | Internal<br>`visit(node)` |
-| renderStructuredPdfThumbnails | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L605) | 605–652 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderStructuredPdfThumbnails(pdf, pages, isCurrent)` |
-| count | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L607) | 607–607 | PDF-DIRECT-EDIT-001 | Internal |
-| selectStructuredPdfMode | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L654) | 654–685 | PDF-DIRECT-EDIT-001 | Internal<br>`selectStructuredPdfMode(mode)` |
-| renderStructuredPdfPages | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L687) | 687–713 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderStructuredPdfPages(pdf, host, isCurrent)` |
-| currentStructuredExportSettings | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L715) | 715–732 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`currentStructuredExportSettings({ includeTarget = true } = {})` |
-| getStructuredPdfFontResources | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L734) | 734–781 | PDF-DIRECT-EDIT-001 | Internal<br>`getStructuredPdfFontResources(session, model)` |
-| registeredPdfFonts | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L751) | 751–751 | PDF-DIRECT-EDIT-001 | Internal |
-| visit | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L753) | 753–775 | PDF-DIRECT-EDIT-001 | Internal<br>`visit(node)` |
-| exportStructuredPdf | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L783) | 783–854 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportStructuredPdf()` |
-| settings | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L797) | 797–800 | PDF-DIRECT-EDIT-001 | Internal |
-| pageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L845) | 845–845 | PDF-DIRECT-EDIT-001 | Internal |
-| hasDirectPdfEdits | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L856) | 856–860 | PDF-DIRECT-EDIT-001 | Internal<br>`hasDirectPdfEdits(session = pdfPreviewSession)` |
-| hasStructuredPdfEdits | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L862) | 862–865 | PDF-DIRECT-EDIT-001 | Internal<br>`hasStructuredPdfEdits()` |
-| saveStructuredPdf | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L867) | 867–894 | PDF-DIRECT-EDIT-001 | Internal<br>`saveStructuredPdf()` |
-| exportStructuredDocx | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L896) | 896–934 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportStructuredDocx()` |
-| applyDirectPdfReplacementsToDocument | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L936) | 936–963 | PDF-DIRECT-EDIT-001 | Internal<br>`applyDirectPdfReplacementsToDocument(content, session)` |
-| visit | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L941) | 941–952 | PDF-DIRECT-EDIT-001 | Internal<br>`visit(node)` |
-| downloadStructuredArtifact | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L965) | 965–981 | SHARED-DOWNLOAD-001, PDF-DIRECT-EDIT-001 | Internal<br>`downloadStructuredArtifact(format)` |
-| runStructuredPdfOcr | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L983) | 983–1032 | PDF-DIRECT-EDIT-001 | Internal<br>`runStructuredPdfOcr()` |
-| renderPdfEditPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1034) | 1034–1117 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfEditPage(session, pageNumber)` |
-| preview | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1038) | 1038–1038 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal |
-| isCurrent | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1040) | 1040–1040 | PDF-DIRECT-EDIT-001 | Internal<br>`isCurrent()` |
-| selectableCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1097) | 1097–1097 | PDF-DIRECT-EDIT-001 | Internal |
-| renderBlankPdfEditPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1119) | 1119–1153 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderBlankPdfEditPage(session, preview, pageSpec)` |
-| renderPdfPreviewTextTargets | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1155) | 1155–1270 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewTextTargets(session, preview, textContent)` |
-| textItem | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1202) | 1202–1241 | PDF-DIRECT-EDIT-001 | Internal |
-| selectTarget | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1263) | 1263–1263 | PDF-DIRECT-EDIT-001 | Internal<br>`selectTarget(focusReplacement = true)` |
-| selectPdfPreviewTextAtPoint | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1272) | 1272–1287 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`selectPdfPreviewTextAtPoint(session, preview, event)` |
-| getPdfPreviewSourceFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1289) | 1289–1293 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`getPdfPreviewSourceFont(session, fontId)` |
-| loadPdfPreviewSourceFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1295) | 1295–1384 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`loadPdfPreviewSourceFont(session, fontId)` |
-| createPdfFontAppearance | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1386) | 1386–1407 | PDF-DIRECT-EDIT-001 | Internal<br>`createPdfFontAppearance({ font, metadata, bytes, family, bold, italic, weight, fontFaceLoaded = false })` |
-| getPdfPreviewFontBytes | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1409) | 1409–1416 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`getPdfPreviewFontBytes(data)` |
-| releasePdfSourceFontFaces | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1418) | 1418–1422 | PDF-DIRECT-EDIT-001 | Internal<br>`releasePdfSourceFontFaces(session)` |
-| getPdfPreviewFontFamily | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1424) | 1424–1429 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`getPdfPreviewFontFamily(fontName, fallback)` |
-| selectPdfPreviewText | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1431) | 1431–1478 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`selectPdfPreviewText(item, { focusReplacement = true } = {})` |
-| applyPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1480) | 1480–1611 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`applyPdfPreviewReplacement()` |
-| clearPdfPreviewSelection | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1613) | 1613–1624 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearPdfPreviewSelection()` |
-| resetPdfPreviewFontProperties | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1626) | 1626–1632 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`resetPdfPreviewFontProperties()` |
-| renderPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1634) | 1634–1669 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewReplacement(preview, replacement)` |
-| selectSource | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1660) | 1660–1660 | PDF-DIRECT-EDIT-001 | Internal<br>`selectSource()` |
-| fitPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1671) | 1671–1692 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`fitPdfPreviewReplacement(replacement)` |
-| renderPdfPreviewFormFields | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1694) | 1694–1732 | SHARED-PREVIEW-001, PDF-FORMS-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewFormFields(session, preview, fields)` |
-| addPdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1734) | 1734–1780 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`addPdfPreviewAnnotation()` |
-| samePageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1738) | 1738–1738 | PDF-DIRECT-EDIT-001 | Internal |
-| annotation | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1749) | 1749–1772 | PDF-DIRECT-EDIT-001 | Internal |
-| renderPdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1782) | 1782–1852 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewAnnotation(session, preview, annotation)` |
-| directions | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1839) | 1839–1839 | PDF-DIRECT-EDIT-001 | Internal |
-| movePdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1854) | 1854–1864 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`movePdfPreviewAnnotation(box, annotation, x, y)` |
-| startPdfAnnotationDrag | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1866) | 1866–1894 | PDF-DIRECT-EDIT-001 | Internal<br>`startPdfAnnotationDrag(event, annotation, box, overlay)` |
-| move | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1873) | 1873–1878 | PDF-DIRECT-EDIT-001 | Internal<br>`move(moveEvent)` |
-| trackMove | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1881) | 1881–1884 | PDF-DIRECT-EDIT-001 | Internal<br>`trackMove(moveEvent)` |
-| finish | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1885) | 1885–1890 | PDF-DIRECT-EDIT-001 | Internal<br>`finish()` |
-| updatePdfPreviewEditControls | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1896) | 1896–1913 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`updatePdfPreviewEditControls()` |
-| refreshPdfPageControls | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1915) | 1915–1928 | PDF-DIRECT-EDIT-001 | Internal<br>`refreshPdfPageControls(session, selectedPageNumber)` |
-| updatePdfPageManagerControls | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1930) | 1930–1940 | PDF-DIRECT-EDIT-001 | Internal<br>`updatePdfPageManagerControls(session)` |
-| pageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1933) | 1933–1933 | PDF-DIRECT-EDIT-001 | Internal |
-| isPdfPageOrderChanged | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1942) | 1942–1947 | PDF-DIRECT-EDIT-001 | Internal<br>`isPdfPageOrderChanged(session)` |
-| insertBlankPdfPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1949) | 1949–1974 | PDF-DIRECT-EDIT-001 | Internal<br>`insertBlankPdfPage()` |
-| page | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1961) | 1961–1965 | PDF-DIRECT-EDIT-001 | Internal |
-| movePdfPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1976) | 1976–1989 | PDF-DIRECT-EDIT-001 | Internal<br>`movePdfPage(direction)` |
-| deletePdfPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1991) | 1991–2006 | PDF-DIRECT-EDIT-001 | Internal<br>`deletePdfPage()` |
-| renderPdfPageOrderThumbnails | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2008) | 2008–2064 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPageOrderThumbnails(session)` |
-| isCurrent | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2011) | 2011–2011 | PDF-DIRECT-EDIT-001 | Internal<br>`isCurrent()` |
-| count | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2013) | 2013–2013 | PDF-DIRECT-EDIT-001 | Internal |
-| recordPdfPreviewHistory | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2066) | 2066–2090 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`recordPdfPreviewHistory(session, baseline = false)` |
-| snapshot | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2073) | 2073–2079 | PDF-DIRECT-EDIT-001 | Internal |
-| clearPdfPreviewDownload | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2092) | 2092–2100 | SHARED-DOWNLOAD-001, SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearPdfPreviewDownload(session)` |
-| clearPdfReflowArtifact | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2102) | 2102–2119 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearPdfReflowArtifact(session)` |
-| exportPdfReflowCopy | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2121) | 2121–2236 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportPdfReflowCopy()` |
-| paperDimensions | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2137) | 2137–2143 | PDF-DIRECT-EDIT-001 | Internal |
-| fontBytes | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2157) | 2157–2157 | PDF-DIRECT-EDIT-001 | Internal |
-| addPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2169) | 2169–2173 | PDF-DIRECT-EDIT-001 | Internal<br>`addPage()` |
-| ensureSpace | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2174) | 2174–2176 | PDF-DIRECT-EDIT-001 | Internal<br>`ensureSpace()` |
-| drawLine | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2177) | 2177–2196 | PDF-DIRECT-EDIT-001 | Internal<br>`drawLine(line)` |
-| bytes | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2203) | 2203–2203 | PDF-DIRECT-EDIT-001 | Internal |
-| wrapPdfReflowLine | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2238) | 2238–2263 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`wrapPdfReflowLine(line, font, fontSize, maxWidth)` |
-| renderPdfReflowPreview | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2265) | 2265–2313 | SHARED-PREVIEW-001, SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfReflowPreview(bytes, session)` |
-| renderPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2290) | 2290–2303 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPage(pageNumber)` |
-| restorePdfPreviewHistory | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2315) | 2315–2347 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`restorePdfPreviewHistory(direction)` |
-| applyPdfPageOrder | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2349) | 2349–2367 | PDF-DIRECT-EDIT-001 | Internal<br>`applyPdfPageOrder(output, session)` |
-| exportEditedPdfPreview | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2369) | 2369–2465 | SHARED-PREVIEW-001, SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportEditedPdfPreview()` |
-| pdfFontCoversText | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2467) | 2467–2470 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfFontCoversText(font, text)` |
-| getPdfOriginalStandardFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2472) | 2472–2493 | PDF-DIRECT-EDIT-001 | Internal<br>`getPdfOriginalStandardFont(standardFonts, replacement)` |
-| standardFontNames | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2475) | 2475–2490 | PDF-DIRECT-EDIT-001 | Internal |
-| drawPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2495) | 2495–2548 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`drawPdfPreviewReplacement(replacement, page, font, rgb)` |
-| pdfFontSize | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2550) | 2550–2552 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfFontSize(replacement)` |
-| drawPdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2554) | 2554–2610 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`drawPdfPreviewAnnotation(annotation, page, font, degrees, rgb)` |
-| options | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2572) | 2572–2572 | PDF-DIRECT-EDIT-001 | Internal |
-| wrapPdfAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2612) | 2612–2637 | PDF-DIRECT-EDIT-001 | Internal<br>`wrapPdfAnnotation(text, font, size, maxWidth, characterSpacing = 0)` |
-| measure | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2614) | 2614–2615 | PDF-DIRECT-EDIT-001 | Internal<br>`measure(value)` |
+| count | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L143) | 143–143 | PDF-DIRECT-EDIT-001 | Internal |
+| navigatePdfPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L281) | 281–291 | PDF-DIRECT-EDIT-001 | Internal<br>`navigatePdfPage(number)` |
+| updatePdfPageNavigation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L293) | 293–308 | PDF-DIRECT-EDIT-001 | Internal<br>`updatePdfPageNavigation(session)` |
+| setPdfPageZoom | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L310) | 310–325 | PDF-DIRECT-EDIT-001 | Internal<br>`setPdfPageZoom(zoom)` |
+| setPdfPanMode | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L338) | 338–342 | PDF-DIRECT-EDIT-001 | Internal<br>`setPdfPanMode(enabled)` |
+| move | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L350) | 350–350 | PDF-DIRECT-EDIT-001 | Internal<br>`move(next)` |
+| addPdfSwatch | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L368) | 368–381 | PDF-DIRECT-EDIT-001 | Internal<br>`addPdfSwatch(color, custom = false)` |
+| detectPdfFontFormat | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L387) | 387–396 | PDF-FORMS-001, PDF-DIRECT-EDIT-001 | Internal<br>`detectPdfFontFormat(bytes)` |
+| setPdfPreviewStatus | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L398) | 398–407 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`setPdfPreviewStatus(message, state)` |
+| setPdfReflowStatus | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L409) | 409–413 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`setPdfReflowStatus(message, state)` |
+| selectPdfEditorMode | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L415) | 415–462 | PDF-DIRECT-EDIT-001 | Internal<br>`selectPdfEditorMode(mode)` |
+| extractPdfPageReflowText | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L464) | 464–505 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`extractPdfPageReflowText(content)` |
+| finishLine | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L471) | 471–484 | PDF-DIRECT-EDIT-001 | Internal<br>`finishLine(baseline, fontSize)` |
+| loadPdfForPreviewEditing | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L507) | 507–608 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`loadPdfForPreviewEditing(file)` |
+| pageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L581) | 581–581 | PDF-DIRECT-EDIT-001 | Internal |
+| setStructuredPdfStatus | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L610) | 610–617 | PDF-DIRECT-EDIT-001 | Internal<br>`setStructuredPdfStatus(message, state)` |
+| clearStructuredPdfDownloads | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L619) | 619–644 | SHARED-DOWNLOAD-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearStructuredPdfDownloads()` |
+| markStructuredPdfSettingsChanged | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L646) | 646–650 | PDF-DIRECT-EDIT-001 | Internal<br>`markStructuredPdfSettingsChanged()` |
+| initializeStructuredPdfDocument | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L652) | 652–698 | PDF-DIRECT-EDIT-001 | Internal<br>`initializeStructuredPdfDocument(session, pdfjs)` |
+| syncToolbar | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L683) | 683–683 | PDF-DIRECT-EDIT-001 | Internal<br>`syncToolbar()` |
+| syncStructuredTypography | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L700) | 700–730 | PDF-DIRECT-EDIT-001 | Internal<br>`syncStructuredTypography(editor)` |
+| loadStructuredPdfFonts | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L732) | 732–762 | PDF-DIRECT-EDIT-001 | Internal<br>`loadStructuredPdfFonts(model, session)` |
+| visit | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L744) | 744–759 | PDF-DIRECT-EDIT-001 | Internal<br>`visit(node)` |
+| renderPdfThumbnails | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L764) | 764–819 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfThumbnails(session, pdf = session.source)` |
+| isCurrent | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L769) | 769–769 | PDF-DIRECT-EDIT-001 | Internal<br>`isCurrent()` |
+| selectStructuredPdfMode | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L821) | 821–858 | PDF-DIRECT-EDIT-001 | Internal<br>`selectStructuredPdfMode(mode)` |
+| renderStructuredPdfPages | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L860) | 860–886 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderStructuredPdfPages(pdf, host, isCurrent)` |
+| currentStructuredExportSettings | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L888) | 888–905 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`currentStructuredExportSettings({ includeTarget = true } = {})` |
+| getStructuredPdfFontResources | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L907) | 907–958 | PDF-DIRECT-EDIT-001 | Internal<br>`getStructuredPdfFontResources(session, model)` |
+| registeredPdfFonts | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L924) | 924–924 | PDF-DIRECT-EDIT-001 | Internal |
+| visit | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L926) | 926–948 | PDF-DIRECT-EDIT-001 | Internal<br>`visit(node)` |
+| exportStructuredPdf | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L960) | 960–1031 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportStructuredPdf()` |
+| settings | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L974) | 974–977 | PDF-DIRECT-EDIT-001 | Internal |
+| pageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1022) | 1022–1022 | PDF-DIRECT-EDIT-001 | Internal |
+| hasDirectPdfEdits | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1033) | 1033–1037 | PDF-DIRECT-EDIT-001 | Internal<br>`hasDirectPdfEdits(session = pdfPreviewSession)` |
+| hasStructuredPdfEdits | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1039) | 1039–1042 | PDF-DIRECT-EDIT-001 | Internal<br>`hasStructuredPdfEdits()` |
+| saveStructuredPdf | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1044) | 1044–1072 | PDF-DIRECT-EDIT-001 | Internal<br>`saveStructuredPdf()` |
+| exportStructuredDocx | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1074) | 1074–1113 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportStructuredDocx()` |
+| applyDirectPdfReplacementsToDocument | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1115) | 1115–1150 | PDF-DIRECT-EDIT-001 | Internal<br>`applyDirectPdfReplacementsToDocument(content, session)` |
+| restoreFamily | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1118) | 1118–1123 | PDF-DIRECT-EDIT-001 | Internal<br>`restoreFamily(node)` |
+| visit | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1128) | 1128–1139 | PDF-DIRECT-EDIT-001 | Internal<br>`visit(node)` |
+| downloadStructuredArtifact | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1152) | 1152–1168 | SHARED-DOWNLOAD-001, PDF-DIRECT-EDIT-001 | Internal<br>`downloadStructuredArtifact(format)` |
+| runStructuredPdfOcr | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1170) | 1170–1219 | PDF-DIRECT-EDIT-001 | Internal<br>`runStructuredPdfOcr()` |
+| renderPdfEditPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1221) | 1221–1316 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfEditPage(session, pageNumber)` |
+| preview | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1225) | 1225–1225 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal |
+| isCurrent | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1229) | 1229–1229 | PDF-DIRECT-EDIT-001 | Internal<br>`isCurrent()` |
+| selectableCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1288) | 1288–1288 | PDF-DIRECT-EDIT-001 | Internal |
+| renderBlankPdfEditPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1318) | 1318–1352 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderBlankPdfEditPage(session, preview, pageSpec)` |
+| convertToPdfPoint | Function property | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1341) | 1341–1341 | PDF-DIRECT-EDIT-001 | Internal<br>`convertToPdfPoint(x, y)` |
+| pdfTextColors | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1356) | 1356–1407 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfTextColors(operators, items)` |
+| normalize | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1360) | 1360–1360 | PDF-DIRECT-EDIT-001 | Internal<br>`normalize(text)` |
+| state | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1361) | 1361–1361 | PDF-DIRECT-EDIT-001 | Internal |
+| renderPdfPreviewTextTargets | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1409) | 1409–1525 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewTextTargets(session, preview, textContent, operators)` |
+| textItem | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1457) | 1457–1496 | PDF-DIRECT-EDIT-001 | Internal |
+| selectTarget | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1518) | 1518–1518 | PDF-DIRECT-EDIT-001 | Internal<br>`selectTarget(focusReplacement = true)` |
+| renderPdfTextGuides | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1529) | 1529–1561 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfTextGuides(preview)` |
+| selectPdfPreviewTextAtPoint | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1563) | 1563–1578 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`selectPdfPreviewTextAtPoint(session, preview, event)` |
+| getPdfPreviewSourceFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1580) | 1580–1584 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`getPdfPreviewSourceFont(session, fontId)` |
+| loadPdfPreviewSourceFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1586) | 1586–1675 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`loadPdfPreviewSourceFont(session, fontId)` |
+| createPdfFontAppearance | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1677) | 1677–1698 | PDF-DIRECT-EDIT-001 | Internal<br>`createPdfFontAppearance({ font, metadata, bytes, family, bold, italic, weight, fontFaceLoaded = false })` |
+| getPdfPreviewFontBytes | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1700) | 1700–1707 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`getPdfPreviewFontBytes(data)` |
+| releasePdfSourceFontFaces | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1709) | 1709–1713 | PDF-DIRECT-EDIT-001 | Internal<br>`releasePdfSourceFontFaces(session)` |
+| getPdfPreviewFontFamily | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1715) | 1715–1720 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`getPdfPreviewFontFamily(fontName, fallback)` |
+| dockPdfReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1722) | 1722–1728 | PDF-DIRECT-EDIT-001 | Internal<br>`dockPdfReplacement()` |
+| pdfDraftStyle | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1730) | 1730–1735 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfDraftStyle()` |
+| pdfDraftChanged | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1737) | 1737–1740 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfDraftChanged(session)` |
+| stylePdfDraft | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1742) | 1742–1765 | PDF-DIRECT-EDIT-001 | Internal<br>`stylePdfDraft()` |
+| selectPdfPreviewText | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1791) | 1791–1859 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`selectPdfPreviewText(item, { focusReplacement = true } = {})` |
+| applyPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1861) | 1861–1987 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`applyPdfPreviewReplacement()` |
+| clearPdfPreviewSelection | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L1989) | 1989–2002 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearPdfPreviewSelection()` |
+| resetPdfPreviewFontProperties | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2004) | 2004–2011 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`resetPdfPreviewFontProperties()` |
+| renderPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2013) | 2013–2051 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewReplacement(preview, replacement)` |
+| selectSource | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2039) | 2039–2039 | PDF-DIRECT-EDIT-001 | Internal<br>`selectSource()` |
+| tracePdfFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2053) | 2053–2058 | PDF-DIRECT-EDIT-001 | Internal<br>`tracePdfFont(action, item)` |
+| resolveReplacementFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2060) | 2060–2078 | PDF-DIRECT-EDIT-001 | Internal<br>`resolveReplacementFont(output, StandardFonts, replacement, pageNumber)` |
+| fitPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2080) | 2080–2103 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`fitPdfPreviewReplacement(replacement, items, font)` |
+| advance | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2083) | 2083–2084 | PDF-DIRECT-EDIT-001 | Internal<br>`advance(line)` |
+| renderPdfPreviewFormFields | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2105) | 2105–2143 | SHARED-PREVIEW-001, PDF-FORMS-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewFormFields(session, preview, fields)` |
+| url | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2161) | 2161–2161 | PDF-DIRECT-EDIT-001 | Internal |
+| insertPdfObject | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2180) | 2180–2202 | PDF-DIRECT-EDIT-001 | Internal<br>`insertPdfObject(kind, image)` |
+| centered | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2191) | 2191–2191 | PDF-DIRECT-EDIT-001 | Internal<br>`centered(position, size)` |
+| object | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2192) | 2192–2197 | PDF-DIRECT-EDIT-001 | Internal |
+| renderPdfObject | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2204) | 2204–2286 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfObject(session, preview, object)` |
+| position | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2234) | 2234–2238 | PDF-DIRECT-EDIT-001 | Internal<br>`position()` |
+| change | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2239) | 2239–2255 | PDF-DIRECT-EDIT-001 | Internal<br>`change(origin, dx, dy, resizing)` |
+| origin | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2274) | 2274–2274 | PDF-DIRECT-EDIT-001 | Internal |
+| move | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2276) | 2276–2276 | PDF-DIRECT-EDIT-001 | Internal<br>`move(next)` |
+| drawPdfObject | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2288) | 2288–2308 | PDF-DIRECT-EDIT-001 | Internal<br>`drawPdfObject(output, page, object, degrees, rgb)` |
+| addPdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2310) | 2310–2357 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`addPdfPreviewAnnotation()` |
+| samePageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2315) | 2315–2315 | PDF-DIRECT-EDIT-001 | Internal |
+| annotation | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2326) | 2326–2349 | PDF-DIRECT-EDIT-001 | Internal |
+| renderPdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2359) | 2359–2429 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfPreviewAnnotation(session, preview, annotation)` |
+| directions | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2416) | 2416–2416 | PDF-DIRECT-EDIT-001 | Internal |
+| movePdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2431) | 2431–2441 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`movePdfPreviewAnnotation(box, annotation, x, y)` |
+| startPdfAnnotationDrag | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2443) | 2443–2471 | PDF-DIRECT-EDIT-001 | Internal<br>`startPdfAnnotationDrag(event, annotation, box, overlay)` |
+| move | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2450) | 2450–2455 | PDF-DIRECT-EDIT-001 | Internal<br>`move(moveEvent)` |
+| trackMove | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2458) | 2458–2461 | PDF-DIRECT-EDIT-001 | Internal<br>`trackMove(moveEvent)` |
+| finish | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2462) | 2462–2467 | PDF-DIRECT-EDIT-001 | Internal<br>`finish()` |
+| updatePdfPreviewEditControls | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2473) | 2473–2485 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`updatePdfPreviewEditControls()` |
+| refreshPdfPageControls | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2487) | 2487–2500 | PDF-DIRECT-EDIT-001 | Internal<br>`refreshPdfPageControls(session, selectedPageNumber)` |
+| updatePdfPageManagerControls | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2502) | 2502–2512 | PDF-DIRECT-EDIT-001 | Internal<br>`updatePdfPageManagerControls(session)` |
+| pageCount | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2505) | 2505–2505 | PDF-DIRECT-EDIT-001 | Internal |
+| isPdfPageOrderChanged | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2514) | 2514–2519 | PDF-DIRECT-EDIT-001 | Internal<br>`isPdfPageOrderChanged(session)` |
+| insertBlankPdfPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2521) | 2521–2547 | PDF-DIRECT-EDIT-001 | Internal<br>`insertBlankPdfPage()` |
+| page | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2534) | 2534–2538 | PDF-DIRECT-EDIT-001 | Internal |
+| movePdfPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2549) | 2549–2563 | PDF-DIRECT-EDIT-001 | Internal<br>`movePdfPage(direction)` |
+| deletePdfPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2565) | 2565–2581 | PDF-DIRECT-EDIT-001 | Internal<br>`deletePdfPage()` |
+| recordPdfPreviewHistory | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2583) | 2583–2608 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`recordPdfPreviewHistory(session, baseline = false)` |
+| snapshot | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2590) | 2590–2597 | PDF-DIRECT-EDIT-001 | Internal |
+| clearPdfPreviewDownload | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2610) | 2610–2618 | SHARED-DOWNLOAD-001, SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearPdfPreviewDownload(session)` |
+| clearPdfReflowArtifact | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2620) | 2620–2637 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`clearPdfReflowArtifact(session)` |
+| exportPdfReflowCopy | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2639) | 2639–2754 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportPdfReflowCopy()` |
+| paperDimensions | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2655) | 2655–2661 | PDF-DIRECT-EDIT-001 | Internal |
+| fontBytes | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2675) | 2675–2675 | PDF-DIRECT-EDIT-001 | Internal |
+| addPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2687) | 2687–2691 | PDF-DIRECT-EDIT-001 | Internal<br>`addPage()` |
+| ensureSpace | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2692) | 2692–2694 | PDF-DIRECT-EDIT-001 | Internal<br>`ensureSpace()` |
+| drawLine | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2695) | 2695–2714 | PDF-DIRECT-EDIT-001 | Internal<br>`drawLine(line)` |
+| bytes | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2721) | 2721–2721 | PDF-DIRECT-EDIT-001 | Internal |
+| wrapPdfReflowLine | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2756) | 2756–2781 | SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`wrapPdfReflowLine(line, font, fontSize, maxWidth)` |
+| renderPdfReflowPreview | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2783) | 2783–2831 | SHARED-PREVIEW-001, SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPdfReflowPreview(bytes, session)` |
+| renderPage | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2808) | 2808–2821 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`renderPage(pageNumber)` |
+| restorePdfPreviewHistory | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2833) | 2833–2868 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`restorePdfPreviewHistory(direction)` |
+| applyPdfPageOrder | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2870) | 2870–2888 | PDF-DIRECT-EDIT-001 | Internal<br>`applyPdfPageOrder(output, session)` |
+| exportEditedPdfPreview | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2890) | 2890–2977 | SHARED-PREVIEW-001, SHARED-EXPORT-001, PDF-DIRECT-EDIT-001 | Internal<br>`exportEditedPdfPreview()` |
+| pdfFontCoversText | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2979) | 2979–2982 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfFontCoversText(font, text)` |
+| getPdfOriginalStandardFont | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2984) | 2984–3005 | PDF-DIRECT-EDIT-001 | Internal<br>`getPdfOriginalStandardFont(standardFonts, replacement)` |
+| standardFontNames | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L2987) | 2987–3002 | PDF-DIRECT-EDIT-001 | Internal |
+| drawPdfPreviewReplacement | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3007) | 3007–3026 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`drawPdfPreviewReplacement(replacement, page, font, rgb)` |
+| drawReplacementLine | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3028) | 3028–3057 | PDF-DIRECT-EDIT-001 | Internal<br>`drawReplacementLine(replacement, text, index, page, font, rgb)` |
+| pdfDecorationOffsets | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3059) | 3059–3064 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfDecorationOffsets(style, size)` |
+| pdfFontSize | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3066) | 3066–3068 | PDF-DIRECT-EDIT-001 | Internal<br>`pdfFontSize(replacement)` |
+| drawPdfPreviewAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3070) | 3070–3122 | SHARED-PREVIEW-001, PDF-DIRECT-EDIT-001 | Internal<br>`drawPdfPreviewAnnotation(annotation, page, font, degrees, rgb)` |
+| options | Constant/configuration | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3088) | 3088–3088 | PDF-DIRECT-EDIT-001 | Internal |
+| wrapPdfAnnotation | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3124) | 3124–3149 | PDF-DIRECT-EDIT-001 | Internal<br>`wrapPdfAnnotation(text, font, size, maxWidth, characterSpacing = 0)` |
+| measure | Function | [`pdf-preview-editor.js`](../../pdf-preview-editor.js#L3126) | 3126–3127 | PDF-DIRECT-EDIT-001 | Internal<br>`measure(value)` |
 | extractPdfLines | Function | [`pdf-to-word-core.mjs`](../../pdf-to-word-core.mjs#L1) | 1–43 | PDF-WORD-001 | Exported<br>`extractPdfLines(items, styles = {})` |
 | fitPdfPageToWord | Function | [`pdf-to-word-core.mjs`](../../pdf-to-word-core.mjs#L45) | 45–57 | PDF-WORD-001 | Exported<br>`fitPdfPageToWord(pageWidth, pageHeight)` |
 | fitImageToPage | Function | [`pdf-to-word-core.mjs`](../../pdf-to-word-core.mjs#L59) | 59–69 | PDF-WORD-001 | Exported<br>`fitImageToPage(width, height, maxWidth, maxHeight)` |

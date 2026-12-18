@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb } from "pdf-lib";
+import { degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb, setTextRenderingMode, TextRenderingMode } from "pdf-lib";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { inflateRawSync } from "node:zlib";
 
@@ -417,24 +417,79 @@ test("full-document text reflow wraps expanded paragraphs and exports the review
   await expect(page.locator("#pdf-reflow-export")).toBeEnabled();
 });
 
-test("a replacement wider than its PDF line auto-fits and exports in original-page mode", async ({ page }) => {
+test("a replacement wider than its PDF line keeps its point size and exports in original-page mode", async ({ page }) => {
   await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   const replacementText = "A longer replacement fits the original line";
   await page.locator("#pdf-preview-edit-replacement").fill(replacementText);
   await page.locator("#pdf-preview-edit-replace").click();
   await expect(page.locator("#pdf-editor-direct-mode")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#pdf-preview-edit-status")).toContainText("Font size reduced");
-  await expect(page.locator("#pdf-preview-edit-size")).toHaveValue(/^(?:[4-9](?:\.\d)?|1[0-3](?:\.\d)?)$/);
+  await expect(page.locator("#pdf-preview-edit-size")).toHaveValue("14");
   await expect(page.locator(".pdf-edit-replacement")).toContainText(replacementText);
   const output = await downloadEditedPdf(page);
   const pages = await readPdfText(output);
   expect(pages[0]).toContain(replacementText);
+  const parsed = await pdfjs.getDocument({ data: new Uint8Array(output) }).promise;
+  const content = await (await parsed.getPage(1)).getTextContent();
+  expect(content.items.find(item => item.str === replacementText)?.height).toBeCloseTo(14);
+  await parsed.destroy();
   const exported = await PDFDocument.load(output);
   const fontResources = exported.getPage(0).node.Resources().lookup(PDFName.of("Font"), PDFDict);
   const regularFontCount = fontResources.entries().filter(([, reference]) =>
     exported.context.lookup(reference).get(PDFName.of("BaseFont"))?.toString() === "/Helvetica").length;
   expect(regularFontCount).toBeGreaterThanOrEqual(2);
+});
+
+test("direct replacement wraps at the source fractional size and preserves RGB fill", async ({ page }) => {
+  const document = await PDFDocument.create();
+  const source = document.addPage([200, 240]);
+  source.drawText("Blue", { x: 20, y: 200, size: 12.75, color: rgb(0, 0, 1) });
+  source.drawRectangle({ x: 20, y: 20, width: 80, height: 40, color: rgb(1, 0, 0) });
+  const original = await document.save();
+  await openPdfEditorInDirectMode(page, Buffer.from(original));
+  await pdfTextTarget(page, "Blue").click();
+  await expect(page.locator("#pdf-preview-edit-size")).toHaveValue("12.75");
+  await expect(page.locator("#pdf-preview-edit-color")).toHaveValue("#0000ff");
+  await page.locator("#pdf-preview-edit-replacement").fill("Blue words continue across several lines on this small page");
+  await page.locator("#pdf-preview-edit-replace").click();
+  const output = await downloadEditedPdf(page);
+  const parsed = await pdfjs.getDocument({ data: new Uint8Array(output) }).promise;
+  const first = await parsed.getPage(1);
+  const lines = (await first.getTextContent()).items.filter(item => item.str && item.str !== "Blue");
+  expect(lines.length).toBeGreaterThan(1);
+  for (const line of lines) expect(line.height).toBeCloseTo(12.75);
+  const ops = await first.getOperatorList();
+  const fill = ops.argsArray[ops.fnArray.lastIndexOf(pdfjs.OPS.setFillRGBColor)];
+  expect(Array.from(fill)).toEqual([0, 0, 255]);
+  await parsed.destroy();
+  const differences = await page.evaluate(async ([before, after]) => {
+    async function render(data) {
+      const runtime = window.KaiPdfRuntime;
+      const documentPdf = await runtime.pdfjs.getDocument({ ...runtime.documentOptions, data: new Uint8Array(data) }).promise;
+      const firstPage = await documentPdf.getPage(1);
+      const viewport = firstPage.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const canvasContext = canvas.getContext("2d");
+      await firstPage.render({ canvasContext, viewport }).promise;
+      const pixels = canvasContext.getImageData(0, 0, canvas.width, canvas.height).data;
+      await documentPdf.destroy();
+      return pixels;
+    }
+    const a = await render(before);
+    const b = await render(after);
+    let edited = 0;
+    let untouched = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === b[i]) continue;
+      if (i < 400 * 240 * 4) edited++;
+      else untouched++;
+    }
+    return { edited, untouched };
+  }, [Array.from(original), Array.from(output)]);
+  expect(differences.edited).toBeGreaterThan(0);
+  expect(differences.untouched).toBe(0);
 });
 
 test("reflow editor page layout controls change exported PDF dimensions", async ({ page }) => {
@@ -676,7 +731,7 @@ test("a replacement with unavailable glyphs asks for an explicit font instead of
   await page.locator('button[data-document-mode="edit"]').click();
   await page.locator("#pdf-preview-edit-replacement").fill("Snow ☃");
   await page.locator("#pdf-preview-edit-replace").click();
-  await page.locator("#pdf-preview-edit-export").click();
+  await expect(page.locator("#pdf-preview-edit-replacement")).toHaveValue("Snow ☃");
   await expect(page.locator("#pdf-preview-edit-status")).toContainText("does not contain every replacement character");
   await expect(page.locator("#pdf-preview-edit-status")).not.toContainText("standard PDF font");
   await expect(page.locator("#pdf-editor-direct-mode")).toHaveAttribute("aria-pressed", "true");
@@ -709,6 +764,7 @@ test("manual font selection is required and honored when original formatting is 
   await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
   await page.locator("#pdf-preview-preserve-formatting").uncheck();
+  page.once("dialog", dialog => dialog.accept());
   await page.locator('#pdf-preview-editor [data-font-family]').selectOption("system:Courier New");
   await page.locator("#pdf-preview-edit-replacement").fill("Alternate");
   await page.locator("#pdf-preview-edit-replace").click();
@@ -720,6 +776,7 @@ test("manual font selection is required and honored when original formatting is 
 test("choosing an alternative font preserves original-page mode and exports without disabling preserve formatting", async ({ page }) => {
   await openPdfEditorInDirectMode(page);
   await pdfTextTarget(page, "Regular source line").click();
+  page.once("dialog", dialog => dialog.accept());
   await page.locator('#pdf-preview-editor [data-font-family]').selectOption("system:Courier New");
   await page.locator("#pdf-preview-edit-replacement").fill("Alternate");
   await page.locator("#pdf-preview-edit-replace").click();
@@ -778,4 +835,263 @@ test("choosing an unreadable PDF clears the previous document's lines", async ({
   await expect(page.locator("#pdf-preview-text-list-search")).toHaveCount(0);
   await expect(page.locator("#pdf-preview-edit-original")).toHaveValue("");
   await expect(page.locator("#pdf-preview-edit-replace")).toBeDisabled();
+});
+
+test("font inspection reads OS/2 weight and enforces editing and subsetting permissions", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const response = await fetch("/pdf-runtime/standard_fonts/LiberationSans-Regular.ttf");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    let offset;
+    for (let i = 0; i < view.getUint16(4); i++) {
+      const record = 12 + i * 16;
+      if (view.getUint32(record) === 0x4f532f32) offset = view.getUint32(record + 8);
+    }
+    if (!offset) throw new Error("Missing OS/2 table");
+    view.setUint16(offset + 4, 550);
+    view.setUint16(offset + 8, 0x108);
+    const metadata = await window.KaiFontManager.inspectFontBytes(bytes);
+    const rejected = [];
+    for (const flags of [2, 4, 512]) {
+      view.setUint16(offset + 8, flags);
+      const pdf = await window.PDFLib.PDFDocument.create();
+      try {
+        await window.KaiFontManager.preparePdfFontFromBytes(pdf, bytes, "Sample");
+      } catch (error) {
+        if (error.message.includes("restricts PDF embedding")) rejected.push(flags);
+      }
+    }
+    return { weight: metadata.weight, permissions: metadata.embeddingPermissions, rejected };
+  });
+  expect(result.weight).toBe(550);
+  expect(result.permissions).toMatchObject({ editable: true, noSubsetting: true });
+  expect(result.rejected).toEqual([2, 4, 512]);
+});
+
+test("mixed source selections update the toolbar without creating a revision", async ({ page }) => {
+  await openPdfEditor(page);
+  await page.locator('[data-document-mode="structure"]').click();
+  const editor = page.locator(".kai-structured-document");
+  const original = await editor.innerHTML();
+  const bold = page.locator('[data-format-command="bold"]');
+  await editor.locator('[data-font-weight="700"]').first().click();
+  await expect(bold).toBeChecked();
+  await editor.locator('[data-font-weight="400"]').first().click();
+  await expect(bold).not.toBeChecked();
+  await editor.press("ControlOrMeta+a");
+  await expect(bold).toHaveJSProperty("indeterminate", true);
+  expect(await editor.innerHTML()).toEqual(original);
+});
+
+for (const subset of [true, false]) {
+  test(`embedded TrueType ${subset ? "subset rejects unavailable letters" : "full face supports additional letters"}`, async ({ page }) => {
+    const { default: fontkit } = await import("@pdf-lib/fontkit");
+    const { readFile } = await import("node:fs/promises");
+    const source = await PDFDocument.create();
+    source.registerFontkit(fontkit);
+    const bytes = await readFile(new URL("../node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf", import.meta.url));
+    const font = await source.embedFont(bytes, { subset });
+    source.addPage([400, 300]).drawText("ABC", { font, size: 13, x: 20, y: 200 });
+    await openPdfEditorInDirectMode(page, Buffer.from(await source.save()));
+    await pdfTextTarget(page, "ABC").click();
+    const draft = page.locator("#pdf-preview-edit-replacement");
+    await draft.fill("ABCXYZ");
+    await page.locator("#pdf-preview-edit-replace").click();
+    if (subset) {
+      await expect(page.locator("#pdf-preview-edit-status")).toContainText("does not contain every replacement character");
+      await expect(draft).toHaveValue("ABCXYZ");
+      await expect(page.locator(".pdf-edit-replacement")).toHaveCount(0);
+      return;
+    }
+    await expect(page.locator(".pdf-edit-replacement")).toContainText("ABCXYZ");
+    const output = await downloadEditedPdf(page);
+    const [runs] = await inspectPdf(output);
+    expect(runs.find(run => run.text === "ABCXYZ")?.size).toBeCloseTo(13);
+    const exported = await PDFDocument.load(output);
+    const resources = exported.getPage(0).node.Resources().lookup(PDFName.of("Font"), PDFDict);
+    const embedded = resources.entries().filter(([, ref]) => {
+      const face = exported.context.lookup(ref);
+      return face.get(PDFName.of("BaseFont"))?.toString().includes("LiberationSans")
+        && face.has(PDFName.of("ToUnicode")) && face.has(PDFName.of("DescendantFonts"));
+    });
+    expect(embedded.length).toBeGreaterThanOrEqual(2);
+  });
+}
+
+test("page tools keep the inline draft aligned at zoom and save it before navigation", async ({ page }) => {
+  await openPdfEditor(page);
+  const toolbar = page.locator(".pdf-direct-tools");
+  const thumbnails = page.locator("#structured-pdf-thumbnails");
+  const current = thumbnails.locator('[aria-current="page"]');
+  await expect(current).toHaveText("Page 1");
+  const guide = page.locator(".pdf-text-guide").first();
+  await expect(guide).toBeVisible();
+  await toolbar.getByRole("button", { name: "Outlines" }).click();
+  await expect(guide).toBeHidden();
+  await toolbar.getByRole("button", { name: "Outlines" }).click();
+  const target = pdfTextTarget(page, "Regular source line");
+  const draft = page.locator(".pdf-edit-overlay #pdf-preview-edit-replacement");
+  await target.click();
+  await expect(draft).toBeFocused();
+  const before = await target.boundingBox();
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  expect((await target.boundingBox()).width).toBeGreaterThan(before.width);
+  expect(Math.abs((await target.boundingBox()).x - (await draft.boundingBox()).x)).toBeLessThan(6);
+  await page.getByRole("button", { name: "Fit width" }).click();
+  await draft.fill("Cancelled draft");
+  await draft.press("Escape");
+  await expect(draft).toHaveCount(0);
+  await expect(page.locator("#pdf-preview-edit-undo")).toBeDisabled();
+  await target.click();
+  await draft.fill("On-page typing");
+  await draft.press("Enter");
+  await expect(page.locator(".pdf-edit-replacement")).toHaveText("On-page typing");
+  await page.locator("#structured-pdf-sidebar-toggle").click();
+  await expect(thumbnails).toBeHidden();
+  await page.locator("#structured-pdf-sidebar-toggle").click();
+  await thumbnails.getByLabel("Go to page 2").click();
+  await expect(current).toHaveText("Page 2");
+  await pdfTextTarget(page, "Page two source line").click();
+  await draft.fill("Another draft");
+  await page.getByRole("button", { name: "Previous page", exact: true }).click();
+  await expect(page.locator(".pdf-edit-replacement")).toHaveText("On-page typing");
+  const pages = await readPdfText(await downloadEditedPdf(page));
+  expect(pages[0]).toContain("On-page typing");
+  expect(pages[0]).not.toContain("Cancelled draft");
+  expect(pages[1]).toContain("Another draft");
+});
+
+test("Save changes applies a style-only draft to the source page and preserves the other pages", async ({ page }) => {
+  await openPdfEditor(page);
+  await pdfTextTarget(page, "Regular source line").click();
+  const inspector = page.locator(".pdf-inspector");
+  await inspector.getByLabel("Bold", { exact: true }).check();
+  await inspector.getByLabel("Underline", { exact: true }).check();
+  await page.locator("#pdf-preview-edit-color").fill("#23579f");
+  await inspector.getByRole("button", { name: "Add current color to palette" }).click();
+  await inspector.getByRole("button", { name: "Use color #1d59c5" }).click();
+  await inspector.getByRole("button", { name: "Use color #23579f" }).click();
+  await page.locator("#pdf-preview-edit-size").fill("15");
+  await expect(page.locator("#pdf-preview-edit-replace")).toBeEnabled();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#structured-pdf-save").click()]);
+  const bytes = await (await import("node:fs/promises")).readFile(await download.path());
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+  try {
+    const first = await doc.getPage(1);
+    const runs = (await first.getTextContent()).items.filter(item => item.str === "Regular source line");
+    expect(runs.map(item => item.height)).toEqual([14, 15]);
+    // The form widget paints its own black text after page content.
+    const ops = await first.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE });
+    expect(Array.from(ops.argsArray[ops.fnArray.lastIndexOf(pdfjs.OPS.setFillRGBColor)])).toEqual([35, 87, 159]);
+    expect(doc.numPages).toBe(3);
+  } finally {
+    await doc.destroy();
+  }
+  await page.locator('[data-document-mode="edit"]').click();
+  await expect(page.locator(".pdf-edit-replacement")).toHaveCSS("font-weight", "700");
+  await expect(page.locator(".pdf-edit-replacement")).toHaveCSS("text-decoration-line", "underline");
+  await page.locator("#pdf-preview-edit-undo").click();
+  await expect(page.locator(".pdf-edit-replacement")).toHaveCount(0);
+  await expect(page.locator("#pdf-preview-edit-export")).toBeDisabled();
+});
+
+test("highlights, shapes and local images follow an inserted page through history and export", async ({ page }) => {
+  await openPdfEditor(page);
+  await page.locator("#pdf-page-insert-blank").click();
+  const highlight = page.locator('.pdf-page-object[data-kind="highlight"]');
+  await page.locator('[data-pdf-action="highlight"]').click();
+  const start = await highlight.boundingBox();
+  await page.mouse.move(start.x + 10, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(start.x - 20, start.y + start.height / 2 + 36, { steps: 4 });
+  await page.mouse.up();
+  const moved = await highlight.boundingBox();
+  expect(moved.y).toBeCloseTo(start.y + 36, 0);
+  await highlight.press("ArrowLeft");
+  expect((await highlight.boundingBox()).x).toBeLessThan(moved.x);
+  await highlight.press("Shift+ArrowRight");
+  expect((await highlight.boundingBox()).width).toBeGreaterThan(start.width);
+  await page.locator('[data-pdf-action="rectangle"]').click();
+  const rectangle = page.locator('.pdf-page-object[data-kind="rectangle"]');
+  await rectangle.press("Delete");
+  await expect(rectangle).toHaveCount(0);
+  await page.locator("#pdf-preview-edit-undo").click();
+  await expect(rectangle).toHaveCount(1);
+  await page.locator('[data-pdf-action="ellipse"]').click();
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 12;
+    canvas.height = 12;
+    canvas.getContext("2d").fillRect(0, 0, 12, 12);
+    return canvas.toDataURL().split(",")[1];
+  });
+  await page.locator("#pdf-page-image").setInputFiles({
+    name: "square.png", mimeType: "image/png", buffer: Buffer.from(data, "base64")
+  });
+  await expect(page.locator(".pdf-page-object img")).toBeVisible();
+  await page.locator("#pdf-page-move-up").click();
+  await expect(page.locator("#pdf-preview-edit-page")).toHaveValue("1");
+  await expect(page.locator(".pdf-page-object")).toHaveCount(4);
+  await page.locator("#pdf-preview-edit-text").fill("Note on inserted page");
+  await page.locator("#pdf-preview-edit-add").click();
+  const bytes = await downloadEditedPdf(page);
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+  try {
+    expect(doc.numPages).toBe(4);
+    const first = await doc.getPage(1);
+    const ops = await first.getOperatorList();
+    expect(ops.fnArray).toContain(pdfjs.OPS.paintImageXObject);
+    expect(ops.fnArray.filter(op => op === pdfjs.OPS.stroke)).toHaveLength(2);
+    expect(ops.fnArray).toContain(pdfjs.OPS.fill);
+    expect((await first.getTextContent()).items.map(item => item.str)).toContain("Note on inserted page");
+    expect((await (await doc.getPage(2)).getTextContent()).items.map(item => item.str)).toContain("Regular source line");
+  } finally {
+    await doc.destroy();
+  }
+});
+
+test("split text preserves RGB and unknown colors use the visible picker without a dialog", async ({ page }) => {
+  const source = await PDFDocument.create();
+  const first = source.addPage([500, 640]);
+  const font = await source.embedFont(StandardFonts.Helvetica);
+  first.drawText("Split       spacing", { x: 44, y: 560, size: 14, font, color: rgb(1, 0, 0) });
+  first.drawText("Heading", { x: 44, y: 480, size: 14, font, color: rgb(0, 0, 1) });
+  first.pushOperators(setTextRenderingMode(TextRenderingMode.Outline));
+  first.drawText("Outline", { x: 44, y: 400, size: 14, font });
+  const dialogs = [];
+  page.on("dialog", async dialog => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  });
+  await openPdfEditor(page, Buffer.from(await source.save()));
+  const picker = page.locator("#pdf-preview-edit-color");
+  const hint = page.locator("#pdf-color-hint");
+  const draft = page.locator("#pdf-preview-edit-replacement");
+  await pdfTextTarget(page, "spacing").click();
+  await expect(picker).toHaveValue("#ff0000");
+  await pdfTextTarget(page, "Heading").click();
+  await expect(picker).toHaveValue("#0000ff");
+  await expect(hint).toBeHidden();
+  await pdfTextTarget(page, "Outline").click();
+  await expect(hint).toBeVisible();
+  await expect(picker).toHaveValue("#000000");
+  await draft.fill("Revised");
+  await page.locator("#pdf-preview-edit-replace").click();
+  await expect(page.locator(".pdf-edit-replacement")).toHaveText("Revised");
+  await expect(page.locator(".pdf-edit-replacement")).toHaveCSS("color", "rgb(0, 0, 0)");
+  await picker.fill("#23579f");
+  await page.locator("#pdf-preview-edit-replace").click();
+  await expect(page.locator(".pdf-edit-replacement")).toHaveCSS("color", "rgb(35, 87, 159)");
+  await pdfTextTarget(page, "Heading").click();
+  await expect(hint).toBeHidden();
+  const bytes = await downloadEditedPdf(page);
+  expect(dialogs).toEqual([]);
+  const output = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+  try {
+    const ops = await (await output.getPage(1)).getOperatorList();
+    expect(Array.from(ops.argsArray[ops.fnArray.lastIndexOf(pdfjs.OPS.setFillRGBColor)])).toEqual([35, 87, 159]);
+  } finally {
+    await output.destroy();
+  }
 });

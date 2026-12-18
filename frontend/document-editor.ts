@@ -59,6 +59,8 @@ export type ExportSettings = {
     embeddingPermissions?: {
       restricted?: boolean;
       bitmapOnly?: boolean;
+      previewAndPrint?: boolean;
+      editable?: boolean;
       noSubsetting?: boolean;
     };
   }>;
@@ -75,6 +77,8 @@ export type ExportSettings = {
     embeddingPermissions?: {
       restricted?: boolean;
       bitmapOnly?: boolean;
+      previewAndPrint?: boolean;
+      editable?: boolean;
       noSubsetting?: boolean;
     };
   }>;
@@ -241,7 +245,7 @@ const DocumentAttributes = Extension.create({
 });
 
 const editorExtensions = [
-  StarterKit.configure({ paragraph: false }),
+  StarterKit.configure({ paragraph: false, trailingNode: false }),
   LayoutParagraph,
   StyledText,
   Color,
@@ -275,6 +279,7 @@ export function mountDocumentEditor(
     editorProps: {
       attributes: {
         class: "kai-structured-document",
+        style: "font-synthesis: none",
         role: "textbox",
         "aria-label": "Editable reconstructed document",
         "aria-multiline": "true",
@@ -535,7 +540,8 @@ export async function exportStructuredPdf(
     if (source && sameFamily && sourceStyleMatches) {
       let font = sourceFonts.get(token.fontResourceId!);
       if (!font) {
-        if (source.embeddingPermissions?.restricted || source.embeddingPermissions?.bitmapOnly) {
+        if (source.embeddingPermissions?.restricted || source.embeddingPermissions?.bitmapOnly
+            || (source.embeddingPermissions?.previewAndPrint && !source.embeddingPermissions.editable)) {
           throw new Error(`The original font "${source.fullName || source.family || source.postScriptName}" restricts embedding.`);
         }
         if (source.bytes?.byteLength) {
@@ -568,7 +574,8 @@ export async function exportStructuredPdf(
         if (!standard) throw new Error(`The selected font "${registered.family}" has no compatible PDF standard face.`);
         font = await output.embedFont(standard);
       } else if (registered.bytes?.byteLength) {
-        if (registered.embeddingPermissions?.restricted || registered.embeddingPermissions?.bitmapOnly) {
+        if (registered.embeddingPermissions?.restricted || registered.embeddingPermissions?.bitmapOnly
+            || (registered.embeddingPermissions?.previewAndPrint && !registered.embeddingPermissions.editable)) {
           throw new Error(`The selected font "${registered.fullName || registered.family}" restricts PDF embedding.`);
         }
         font = await output.embedFont(registered.bytes, {
@@ -785,7 +792,7 @@ function pdfRuns(nodes: JsonNode[], warnings: Set<string>) {
       bold,
       italic: marks.some((mark) => mark.type === "italic"),
       fontIndex: bold ? italic ? 3 : 1 : italic ? 2 : 0,
-      size: typeof style.fontSize === "string" ? Math.max(6, Math.min(72, parseFloat(style.fontSize))) : 12,
+      size: typeof style.fontSize === "string" ? parseFloat(style.fontSize) : 12,
       color: typeof style.color === "string" ? style.color : "#202033"
     }];
   });

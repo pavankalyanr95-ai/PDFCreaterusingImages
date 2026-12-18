@@ -6,21 +6,21 @@
 This concise lookup is generated. Start with the relevant feature ID in [`PROJECT_INFRA.md`](PROJECT_INFRA.md#feature-lookup), then open only its matching source-group index. The group files contain complete symbol and import rows; do not read unrelated groups.
 
 - Last indexed: 2026-12-18
-- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22` (base revision; indexed content also includes current working-tree changes)
+- Indexed Git Commit: `667aeff9e6fd24c4572667c97a8e73d9a308711d` (base revision; indexed content also includes current working-tree changes)
 - Index Schema Version: 1
-- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
-- Indexed files: 130; AST symbols: 1274; imports: 335; HTTP routes: 53
+- Source Index Status: 755ed651f01e40be6a0510b040fade239a1e7a329c221e1bbd7ba4dde49267a1
+- Indexed files: 130; AST symbols: 1310; imports: 335; HTTP routes: 53
 
 ### Targeted source-group indexes
 
 | Source group | Files | Symbols | Import sites | HTTP routes |
 |---|---:|---:|---:|---:|
-| [browser-pdf](source-index/browser-pdf.md#function-and-symbol-lookup) | 6 | 223 | 0 | 0 |
+| [browser-pdf](source-index/browser-pdf.md#function-and-symbol-lookup) | 6 | 253 | 0 | 0 |
 | [browser-documents](source-index/browser-documents.md#function-and-symbol-lookup) | 7 | 213 | 0 | 0 |
 | [browser-features](source-index/browser-features.md#function-and-symbol-lookup) | 35 | 308 | 13 | 0 |
 | [frontend-routing](source-index/frontend-routing.md#function-and-symbol-lookup) | 7 | 102 | 27 | 0 |
 | [backend-services](source-index/backend-services.md#function-and-symbol-lookup) | 17 | 153 | 102 | 53 |
-| [tests-and-poc](source-index/tests-and-poc.md#function-and-symbol-lookup) | 38 | 221 | 169 | 0 |
+| [tests-and-poc](source-index/tests-and-poc.md#function-and-symbol-lookup) | 38 | 227 | 169 | 0 |
 | [infrastructure](source-index/infrastructure.md#function-and-symbol-lookup) | 20 | 54 | 24 | 0 |
 
 ### Feature-to-source lookup
@@ -34,7 +34,7 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | PDF-WORD-001 | [`app.js`](../app.js), [`pdf-to-word-core.mjs`](../pdf-to-word-core.mjs), [`ocr.js`](../ocr.js) | 17 indexed symbols |
 | WORD-EDIT-001 | [`frontend/document-editor.ts`](../frontend/document-editor.ts), [`text-converter.js`](../text-converter.js), [`app.js`](../app.js) | 103 indexed symbols |
 | PDF-EDIT-001 | [`pdf-word-editor.js`](../pdf-word-editor.js), [`backend/document-edit.mjs`](../backend/document-edit.mjs), [`backend/docproc/app.py`](../backend/docproc/app.py) | 80 indexed symbols |
-| PDF-DIRECT-EDIT-001 | [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 105 indexed symbols |
+| PDF-DIRECT-EDIT-001 | [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 135 indexed symbols |
 | PDF-UTILS-001 | [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js) | 53 indexed symbols |
 | APP-CORE-001 | [`app.js`](../app.js) | 89 indexed symbols |
 | PDF-MERGE-001 | [`pdf-tools.js`](../pdf-tools.js) | 3 indexed symbols |
@@ -75,7 +75,7 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | AUTH-001 | [`backend/email-auth.mjs`](../backend/email-auth.mjs), [`backend/oauth.mjs`](../backend/oauth.mjs), [`backend/security.mjs`](../backend/security.mjs), [`studio.js`](../studio.js) | 42 indexed symbols |
 | WORKSPACE-001 | [`studio.js`](../studio.js), [`server.mjs`](../server.mjs) | 35 indexed symbols |
 | PROCESSING-001 | [`backend/processing.mjs`](../backend/processing.mjs), [`backend/worker.mjs`](../backend/worker.mjs), [`backend/converter.py`](../backend/converter.py), [`backend/docproc/app.py`](../backend/docproc/app.py) | 59 indexed symbols |
-| SHARED-PREVIEW-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`pdf-word-editor.js`](../pdf-word-editor.js) | 57 indexed symbols |
+| SHARED-PREVIEW-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`pdf-word-editor.js`](../pdf-word-editor.js) | 58 indexed symbols |
 | SHARED-EXPORT-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`frontend/document-editor.ts`](../frontend/document-editor.ts) | 22 indexed symbols |
 | SHARED-DOWNLOAD-001 | [`app.js`](../app.js), [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js), [`pdf-word-editor.js`](../pdf-word-editor.js), [`studio.js`](../studio.js) | 14 indexed symbols |
 | INFRA-CLOUDFLARE-001 | [`wrangler.jsonc`](../wrangler.jsonc), [`cloudflare-worker.mjs`](../cloudflare-worker.mjs), [`functions/api/ai/[[path]].js`](../functions/api/ai/%5B%5Bpath%5D%5D.js), [`.github/workflows/platform.yml`](../.github/workflows/platform.yml) | 2 indexed symbols |
@@ -117,7 +117,7 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | [`document-size-core.mjs`](../document-size-core.mjs) | 161 | PDF-RESIZE-001, SIZE-CONTROLS-001 |
 | [`e2e/document-workflows.spec.mjs`](../e2e/document-workflows.spec.mjs) | 236 | — |
 | [`e2e/image-to-document.spec.mjs`](../e2e/image-to-document.spec.mjs) | 167 | — |
-| [`e2e/pdf-editor.spec.mjs`](../e2e/pdf-editor.spec.mjs) | 775 | — |
+| [`e2e/pdf-editor.spec.mjs`](../e2e/pdf-editor.spec.mjs) | 1098 | — |
 | [`e2e/pdf-import.spec.mjs`](../e2e/pdf-import.spec.mjs) | 52 | — |
 | [`e2e/pdf-utilities.spec.mjs`](../e2e/pdf-utilities.spec.mjs) | 186 | — |
 | [`e2e/resume-builder.spec.mjs`](../e2e/resume-builder.spec.mjs) | 49 | — |
@@ -126,9 +126,9 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | [`e2e/workspace-routes.spec.mjs`](../e2e/workspace-routes.spec.mjs) | 79 | — |
 | [`file-optimizer.mjs`](../file-optimizer.mjs) | 167 | — |
 | [`font-manager-core.mjs`](../font-manager-core.mjs) | 202 | FONT-MANAGER-001 |
-| [`font-manager.js`](../font-manager.js) | 1140 | FONT-MANAGER-001 |
+| [`font-manager.js`](../font-manager.js) | 1189 | FONT-MANAGER-001 |
 | [`frontend/app-bridge.d.ts`](../frontend/app-bridge.d.ts) | 9 | — |
-| [`frontend/document-editor.ts`](../frontend/document-editor.ts) | 896 | WORD-EDIT-001, SHARED-EXPORT-001 |
+| [`frontend/document-editor.ts`](../frontend/document-editor.ts) | 903 | WORD-EDIT-001, SHARED-EXPORT-001 |
 | [`frontend/main.tsx`](../frontend/main.tsx) | 110 | APP-SHELL-001 |
 | [`frontend/navigation.ts`](../frontend/navigation.ts) | 23 | — |
 | [`frontend/pdf-runtime.ts`](../frontend/pdf-runtime.ts) | 23 | — |
@@ -138,7 +138,7 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | [`google-font-catalog.mjs`](../google-font-catalog.mjs) | 3 | FONT-MANAGER-001 |
 | [`guide.html`](../guide.html) | 91 | — |
 | [`image-ocr-word-core.mjs`](../image-ocr-word-core.mjs) | 62 | IMG-DOC-001, IMG-DOC-OCR-001 |
-| [`index.html`](../index.html) | 1700 | — |
+| [`index.html`](../index.html) | 1713 | — |
 | [`migrations/001_identity.sql`](../migrations/001_identity.sql) | 66 | INFRA-DATABASE-001 |
 | [`migrations/002_processing.sql`](../migrations/002_processing.sql) | 41 | INFRA-DATABASE-001 |
 | [`ocr.js`](../ocr.js) | 109 | IMG-DOC-OCR-001, PDF-WORD-001, PDF-OCR-001, OCR-001 |
@@ -157,7 +157,7 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | [`pdf-advanced-tools.js`](../pdf-advanced-tools.js) | 1067 | PDF-UTILS-001, PDF-TO-PPTX-001, PDF-TO-EXCEL-001, PPTX-TO-PDF-001, XLSX-TO-PDF-001, PDF-TO-JPG-001, PDF-SIGN-001, HTML-TO-PDF-001, PDF-UNLOCK-001, PDF-PDFA-001, PDF-REPAIR-001, PDF-PAGENUM-001, PDF-OCR-001, PDF-COMPARE-001, PDF-CROP-001, PDF-AI-SUMMARY-001, PDF-TRANSLATE-001, PDF-MARKDOWN-001, PDF-WORKFLOW-001, SHARED-PREVIEW-001, SHARED-EXPORT-001, SHARED-DOWNLOAD-001 |
 | [`pdf-ai-core.mjs`](../pdf-ai-core.mjs) | 48 | — |
 | [`pdf-document-model.mjs`](../pdf-document-model.mjs) | 352 | — |
-| [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 2638 | PDF-DIRECT-EDIT-001, PDF-FORMS-001 |
+| [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 3150 | PDF-DIRECT-EDIT-001, PDF-FORMS-001 |
 | [`pdf-to-word-core.mjs`](../pdf-to-word-core.mjs) | 81 | PDF-WORD-001 |
 | [`pdf-tools.js`](../pdf-tools.js) | 795 | PDF-UTILS-001, PDF-MERGE-001, PDF-SPLIT-001, PDF-REORDER-001, PDF-ROTATE-001, PDF-REMOVE-001, PDF-EXTRACT-001, PDF-COMPRESS-001, PDF-RESIZE-001, PDF-WATERMARK-001, PDF-FLATTEN-001, PDF-FORMS-001, PDF-WORKFLOW-001, SHARED-PREVIEW-001, SHARED-EXPORT-001, SHARED-DOWNLOAD-001 |
 | [`pdf-word-editor.js`](../pdf-word-editor.js) | 486 | PDF-EDIT-001, PDF-FORMS-001, SIZE-CONTROLS-001, SHARED-PREVIEW-001, SHARED-DOWNLOAD-001 |
@@ -181,7 +181,7 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | [`studio.css`](../studio.css) | 144 | — |
 | [`studio.html`](../studio.html) | 134 | — |
 | [`studio.js`](../studio.js) | 422 | AUTH-001, WORKSPACE-001, SHARED-DOWNLOAD-001 |
-| [`styles.css`](../styles.css) | 1061 | — |
+| [`styles.css`](../styles.css) | 1227 | — |
 | [`tests/adsense.test.mjs`](../tests/adsense.test.mjs) | 151 | — |
 | [`tests/ai-api.test.mjs`](../tests/ai-api.test.mjs) | 71 | — |
 | [`tests/ai-service-python.test.mjs`](../tests/ai-service-python.test.mjs) | 17 | — |
@@ -194,14 +194,14 @@ This concise lookup is generated. Start with the relevant feature ID in [`PROJEC
 | [`tests/document-edit.test.mjs`](../tests/document-edit.test.mjs) | 205 | — |
 | [`tests/document-size.test.mjs`](../tests/document-size.test.mjs) | 115 | — |
 | [`tests/file-optimizer.test.mjs`](../tests/file-optimizer.test.mjs) | 37 | — |
-| [`tests/font-manager.test.mjs`](../tests/font-manager.test.mjs) | 123 | — |
+| [`tests/font-manager.test.mjs`](../tests/font-manager.test.mjs) | 125 | — |
 | [`tests/identity.integration.test.mjs`](../tests/identity.integration.test.mjs) | 119 | — |
 | [`tests/identity.test.mjs`](../tests/identity.test.mjs) | 29 | — |
 | [`tests/image-word.test.mjs`](../tests/image-word.test.mjs) | 98 | — |
 | [`tests/page-routes.test.mjs`](../tests/page-routes.test.mjs) | 42 | — |
 | [`tests/pdf-ai-core.test.mjs`](../tests/pdf-ai-core.test.mjs) | 18 | — |
 | [`tests/pdf-document-model.test.mjs`](../tests/pdf-document-model.test.mjs) | 122 | — |
-| [`tests/pdf-preview-full-edit.test.mjs`](../tests/pdf-preview-full-edit.test.mjs) | 106 | — |
+| [`tests/pdf-preview-full-edit.test.mjs`](../tests/pdf-preview-full-edit.test.mjs) | 115 | — |
 | [`tests/pdf-to-word.test.mjs`](../tests/pdf-to-word.test.mjs) | 51 | — |
 | [`tests/pdf-tools-navigation.test.mjs`](../tests/pdf-tools-navigation.test.mjs) | 135 | — |
 | [`tests/processing.test.mjs`](../tests/processing.test.mjs) | 145 | — |

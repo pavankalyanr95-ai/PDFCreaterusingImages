@@ -20,18 +20,18 @@
     <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
     <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
     <link href="/icons/kai-180.png" rel="apple-touch-icon">
-    <link href="/styles.css?v=63" rel="stylesheet">
+    <link href="/styles.css?v=65" rel="stylesheet">
     <script src="/theme.js"></script>
     <script src="/pdf-runtime.js?v=1" type="module"></script>
-    <script src="/font-manager.js?v=2" type="module"></script>
+    <script src="/font-manager.js?v=4" type="module"></script>
     <script defer src="/signature-config.js"></script>
     <script defer src="/app.js?v=38"></script>
     <script defer src="/signature-account.js"></script>
-    <script defer src="/pdf-tools.js?v=27"></script>
+    <script defer src="/pdf-tools.js?v=28"></script>
     <script defer src="/pdf-advanced-tools.js?v=6"></script>
     <script defer src="/resume-builder.js?v=4"></script>
     <script defer src="/document-download-service.js?v=1"></script>
-    <script defer src="/pdf-preview-editor.js?v=34"></script>
+    <script defer src="/pdf-preview-editor.js?v=37"></script>
     <script defer src="/pdf-word-editor.js?v=2"></script>
     <script defer src="/text-converter.js?v=21"></script>
     <script defer src="/text-to-word.js?v=21"></script>
@@ -763,11 +763,44 @@
                             Process PDFs <span aria-hidden="true">→</span></button>
                         <p aria-live="polite" class="status-message" id="pdf-to-pdf-status" role="status"></p>
                         <div hidden id="pdf-preview-editor">
-                            <p class="conversion-note">Edit reconstructed paragraphs directly in the browser-first
-                                structured workspace. Original-page text selection remains available for fixed-position
-                                edits and forms; the original PDF is never sent to a service by this workflow.</p>
-                            <section aria-label="Structured PDF editor" class="structured-pdf-workspace" hidden
-                                     id="structured-pdf-workspace">
+                            <p class="conversion-note">Open a PDF to edit text, add images and annotations, or fill text fields in your browser. Your original file stays unchanged.</p>
+                            <p aria-live="polite" class="status-message" id="pdf-preview-edit-status" role="status"></p>
+                            <section aria-label="PDF editor" class="structured-pdf-workspace" hidden id="structured-pdf-workspace">
+                                <div class="pdf-workspace-header">
+                                    <button type="button" id="structured-pdf-sidebar-toggle" aria-controls="structured-pdf-sidebar" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16"/></svg> Pages</button>
+                                    <div aria-label="Document preview mode" class="pdf-editor-mode-switch">
+                                        <button aria-pressed="false" data-document-mode="original" type="button">Original</button>
+                                        <button aria-pressed="true" data-document-mode="edit" type="button">Edit PDF</button>
+                                        <button aria-pressed="false" data-document-mode="structure" type="button">Reconstructed text</button>
+                                        <button aria-pressed="false" data-document-mode="preview" type="button">Final preview</button>
+                                    </div>
+                                    <button class="create-button conversion-button" id="structured-pdf-save"
+                                            type="button">Save changes</button>
+                                    <button class="create-button conversion-button" id="structured-pdf-download-pdf-top"
+                                            type="button" disabled>Download Edited PDF</button>
+                                    <button class="signature-button" id="structured-pdf-download-docx-top"
+                                            type="button" disabled>Download Editable DOCX</button>
+                                </div>
+                                <div class="pdf-direct-tools" role="group" aria-label="Page tools">
+                                    <button type="button" data-pdf-action="edit" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V4h14v4M10 4v16M6 20h8M17 12l4 4-5 5h-4v-4z"/></svg> Edit text</button>
+                                    <button type="button" data-pdf-action="pan" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7l-3 6H9l-6-8q-1-4 2-2l3 3"/></svg> Pan</button>
+                                    <button type="button" data-pdf-action="text"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7V4h12v3M9 4v16m-4 0h8m2-7h7m-3.5-3.5v7"/></svg> Add text</button>
+                                    <button type="button" data-pdf-action="highlight"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18l-3-3L17 4l3 3zM6 15l-3 5h5l1-2M14 20h7"/></svg> Highlight</button>
+                                    <button type="button" data-pdf-action="rectangle"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/></svg> Rectangle</button>
+                                    <button type="button" data-pdf-action="ellipse"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 8 0 1 1-18 0 9 8 0 1 1 18 0"/></svg> Ellipse</button>
+                                    <button type="button" data-pdf-action="image"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1"/></svg> Image</button>
+                                    <input hidden type="file" id="pdf-page-image" accept="image/png,image/jpeg">
+                                    <button type="button" data-pdf-action="forms"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6H2v12h7M15 6h7v12h-7M12 3v18M9 3h6M9 21h6"/></svg> Forms</button>
+                                    <button type="button" data-pdf-action="guides" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V4h4M10 4h4M17 4h4v4M21 11v2M21 16v4h-4M14 20h-4M7 20H3v-4M3 13v-2"/></svg> Outlines</button>
+                                    <div class="pdf-edit-history">
+                                        <button class="signature-button" disabled id="pdf-preview-edit-undo" type="button">
+                                            Undo
+                                        </button>
+                                        <button class="signature-button" disabled id="pdf-preview-edit-redo" type="button">
+                                            Redo
+                                        </button>
+                                    </div>
+                                </div>
                                 <div class="structured-pdf-toolbar">
                                     <button class="signature-button" id="structured-pdf-insert-paragraph" type="button">Insert text</button>
                                     <button class="signature-button" id="structured-pdf-undo" type="button">Undo</button>
@@ -779,12 +812,158 @@
                                     <button class="signature-button" data-document-command="orderedList" type="button">Numbered list</button>
                                     <button class="signature-button" data-document-command="bulletList" type="button">Bulleted list</button>
                                     <button class="signature-button" data-document-command="table" type="button">Insert table</button>
-                                    <button class="create-button conversion-button" id="structured-pdf-save"
-                                            type="button">Save Changes and Preview</button>
-                                    <button class="create-button conversion-button" id="structured-pdf-download-pdf-top"
-                                            type="button" disabled>Download Edited PDF</button>
-                                    <button class="signature-button" id="structured-pdf-download-docx-top"
-                                            type="button" disabled>Download Editable DOCX</button>
+                                </div>
+                                <div id="structured-pdf-inline-edit" class="structured-pdf-workbench">
+                                    <aside aria-label="PDF pages" class="structured-pdf-sidebar" id="structured-pdf-sidebar">
+                                        <p id="structured-pdf-page-count"></p>
+                                        <nav aria-label="Page thumbnails" id="structured-pdf-thumbnails"></nav>
+                                        <fieldset class="pdf-page-manager">
+                                            <legend>Manage pages</legend>
+                                            <div class="pdf-page-manager-actions">
+                                                <button class="signature-button" disabled id="pdf-page-insert-blank"
+                                                        type="button">Insert blank after</button>
+                                                <button class="signature-button" disabled id="pdf-page-move-up"
+                                                        type="button">Move earlier</button>
+                                                <button class="signature-button" disabled id="pdf-page-move-down"
+                                                        type="button">Move later</button>
+                                                <button class="signature-delete" disabled id="pdf-page-delete"
+                                                        type="button">Delete page</button>
+                                            </div>
+                                            <small id="pdf-page-manager-status" aria-live="polite">Open a PDF to manage its pages.</small>
+                                        </fieldset>
+                                    </aside>
+                                    <main class="structured-pdf-canvas">
+                                        <label class="structured-pdf-zoom" for="structured-pdf-zoom">
+                                            Zoom <input id="structured-pdf-zoom" type="range" min="50" max="150" step="10" value="100">
+                                            <output id="structured-pdf-zoom-value">100%</output>
+                                        </label>
+                                        <div class="structured-pdf-view" data-document-panel="edit">
+                                            <div aria-label="Original PDF with editable text selections" class="structured-pdf-source-page" id="structured-pdf-source-page">
+                                                <div aria-label="Editable PDF page preview" class="pdf-edit-pages" id="pdf-preview-edit-pages"></div>
+                                            </div>
+                                            <div class="pdf-page-navigation" role="group" aria-label="Page navigation and zoom">
+                                                <button type="button" data-pdf-action="previous" aria-label="Previous page">‹</button>
+                                                <label class="pdf-output-name" for="pdf-preview-edit-page">
+                                                    <select aria-label="Page" disabled id="pdf-preview-edit-page">
+                                                        <option value="">Choose PDF first</option>
+                                                    </select>
+                                                </label>
+                                                <span id="pdf-page-total"></span>
+                                                <button type="button" data-pdf-action="next" aria-label="Next page">›</button>
+                                                <button type="button" data-pdf-action="minus" aria-label="Zoom out">−</button>
+                                                <output id="pdf-page-scale" aria-label="Page zoom">100%</output>
+                                                <button type="button" data-pdf-action="plus" aria-label="Zoom in">+</button>
+                                                <button type="button" data-pdf-action="fit" aria-label="Fit width" aria-pressed="true" title="Fit width"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/></svg></button>
+                                            </div>
+                                        </div>
+                                        <div class="structured-pdf-view" data-document-panel="structure" hidden>
+                                            <p class="conversion-note">Experimental text reconstruction: edit extracted paragraphs here. This re-typeset view does not preserve every source graphic or text position.</p>
+                                            <div class="kai-structured-editor-host" id="structured-pdf-editor"></div>
+                                        </div>
+                                        <div class="structured-pdf-view" data-document-panel="original" hidden
+                                             id="structured-pdf-original"></div>
+                                        <div class="structured-pdf-view" data-document-panel="preview" hidden
+                                             id="structured-pdf-final-preview"></div>
+                                    </main>
+                                    <aside aria-label="Document formatting" class="structured-pdf-properties">
+                                        <h4>Text formatting</h4>
+                                        <p>Select text in the document to apply formatting.</p>
+                                        <label><input type="checkbox" data-format-command="bold"> Bold</label>
+                                        <label><input type="checkbox" data-format-command="italic"> Italic</label>
+                                        <label><input type="checkbox" data-format-command="underline"> Underline</label>
+                                        <label><input type="checkbox" data-format-command="strike"> Strikethrough</label>
+                                        <button class="signature-button" data-document-command="indent" type="button">Indent paragraph</button>
+                                        <label class="pdf-output-name" for="structured-pdf-find"><span>Find text</span><input id="structured-pdf-find"></label>
+                                        <label class="pdf-output-name" for="structured-pdf-replace"><span>Replace with</span><input id="structured-pdf-replace"></label>
+                                        <button class="signature-button" id="structured-pdf-replace-button" type="button">Find and replace</button>
+                                        <button class="signature-button" id="structured-pdf-ocr" type="button">Run OCR on scanned pages</button>
+                                        <label class="pdf-output-name" for="structured-pdf-image-input">
+                                            <span>Insert image</span><input accept="image/png,image/jpeg" id="structured-pdf-image-input" type="file">
+                                        </label>
+                                    </aside>
+                                    <aside class="pdf-inspector" aria-label="Page formatting">
+                                        <h4>Text styles</h4>
+                                        <div class="pdf-edit-toolbar">
+                                            <label class="pdf-output-name" for="pdf-preview-edit-size">
+                                                <span>Font size</span>
+                                                <input id="pdf-preview-edit-size" min="0.01" step="any" type="number"
+                                                       value="12">
+                                            </label>
+                                            <label class="pdf-output-name" for="pdf-preview-edit-align">
+                                                <span>Alignment</span>
+                                                <select id="pdf-preview-edit-align">
+                                                    <option value="left">Left</option>
+                                                    <option value="center">Center</option>
+                                                    <option value="right">Right</option>
+                                                    <option value="justify">Justify added text</option>
+                                                </select>
+                                            </label>
+                                            <label class="pdf-output-name" for="pdf-preview-edit-color">
+                                                <span>Color</span>
+                                                <input id="pdf-preview-edit-color" aria-describedby="pdf-color-hint" type="color" value="#202033">
+                                            </label>
+                                            <div class="pdf-color-palette" role="group" aria-label="Text colors">
+                                                <button id="pdf-save-color" aria-label="Add current color to palette" title="Add current color to palette" type="button">+</button>
+                                            </div>
+                                            <small id="pdf-color-hint" class="pdf-visual-notice" hidden>Original color unknown. Your edit will use the color shown above.</small>
+                                        </div>
+                                        <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
+                                        <div class="pdf-edit-replace-toolbar">
+                                            <label class="pdf-output-name" for="pdf-preview-edit-original">
+                                                <span>Selected Text</span>
+                                                <input id="pdf-preview-edit-original" placeholder="Click text on the page preview" readonly
+                                                       type="text">
+                                            </label>
+                                            <label class="pdf-output-name" for="pdf-preview-edit-replacement">
+                                                <span>Replace With</span>
+                                                <input aria-label="Replace With" autocomplete="off" disabled id="pdf-preview-edit-replacement"
+                                                       maxlength="300" type="text">
+                                            </label>
+                                            <button class="signature-button" disabled id="pdf-preview-edit-replace" type="button">
+                                                Apply edit
+                                            </button>
+                                            <button class="signature-delete" disabled id="pdf-preview-edit-clear" type="button">
+                                                Clear
+                                            </button>
+                                        </div>
+                                        <div id="pdf-inline-status"></div>
+                                        <p class="pdf-visual-notice">Replaced text stays searchable underneath. Never use this editor for redaction.</p>
+                                        <div class="pdf-add-panel">
+                                            <h4>Add text</h4>
+                                            <label class="pdf-output-name pdf-edit-text-setting" for="pdf-preview-edit-text">
+                                                <span>Text to add</span>
+                                                <textarea id="pdf-preview-edit-text" maxlength="500" rows="2"></textarea>
+                                            </label>
+                                            <button class="signature-button" disabled id="pdf-preview-edit-add" type="button">Add text to page</button>
+                                        </div>
+                                        <fieldset class="pdf-edit-original-formatting">
+                                            <legend>Original formatting</legend>
+                                            <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve
+                                                Original Formatting</label>
+                                            <dl>
+                                                <div>
+                                                    <dt>Font family</dt>
+                                                    <dd id="pdf-preview-original-font-family">Select text to inspect</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Font resource</dt>
+                                                    <dd id="pdf-preview-original-font-resource">—</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Font size</dt>
+                                                    <dd id="pdf-preview-original-font-size">—</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Font style</dt>
+                                                    <dd id="pdf-preview-original-font-style">—</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Font colour</dt>
+                                                    <dd id="pdf-preview-original-font-color">Unavailable</dd>
+                                                </div>
+                                            </dl>
+                                        </fieldset>
+                                    </aside>
                                 </div>
                                 <div class="structured-pdf-layout-controls">
                                     <label class="pdf-output-name" for="structured-pdf-font-family">
@@ -864,55 +1043,6 @@
                                 </div>
                                 <p aria-live="polite" class="status-message" id="structured-pdf-status" role="status"></p>
                                 <ul class="document-warning-list" id="structured-pdf-warnings"></ul>
-                                <div class="structured-pdf-workbench">
-                                    <aside aria-label="PDF pages" class="structured-pdf-sidebar">
-                                        <button class="signature-button" id="structured-pdf-sidebar-toggle" type="button">Collapse pages</button>
-                                        <p id="structured-pdf-page-count"></p>
-                                        <nav aria-label="Page thumbnails" id="structured-pdf-thumbnails"></nav>
-                                    </aside>
-                                    <main class="structured-pdf-canvas">
-                                        <div aria-label="Document preview mode" class="pdf-editor-mode-switch">
-                                            <button aria-pressed="true" data-document-mode="original" type="button">Original</button>
-                                            <button aria-pressed="false" data-document-mode="edit" type="button">Edit original PDF</button>
-                                            <button aria-pressed="false" data-document-mode="structure" type="button">Reconstructed text (experimental)</button>
-                                            <button aria-pressed="false" data-document-mode="preview" type="button">Final PDF preview</button>
-                                        </div>
-                                        <label class="structured-pdf-zoom" for="structured-pdf-zoom">
-                                            Zoom <input id="structured-pdf-zoom" type="range" min="50" max="150" step="10" value="100">
-                                            <output id="structured-pdf-zoom-value">100%</output>
-                                        </label>
-                                        <div class="structured-pdf-view" data-document-panel="edit">
-                                            <p class="conversion-note">This editing view renders the uploaded PDF as its background. Click a source text line to select it; replacement controls appear here above the page. Selection boundaries are temporary and do not appear in exports.</p>
-                                            <div id="structured-pdf-inline-edit"></div>
-                                            <div aria-label="Original PDF with editable text selections" class="structured-pdf-source-page"
-                                                 id="structured-pdf-source-page"></div>
-                                        </div>
-                                        <div class="structured-pdf-view" data-document-panel="structure" hidden>
-                                            <p class="conversion-note">Experimental text reconstruction: edit extracted paragraphs here. This re-typeset view does not preserve every source graphic or text position.</p>
-                                            <div class="kai-structured-editor-host" id="structured-pdf-editor"></div>
-                                        </div>
-                                        <div class="structured-pdf-view" data-document-panel="original" hidden
-                                             id="structured-pdf-original"></div>
-                                        <div class="structured-pdf-view" data-document-panel="preview" hidden
-                                             id="structured-pdf-final-preview"></div>
-                                    </main>
-                                    <aside aria-label="Document formatting" class="structured-pdf-properties">
-                                        <h4>Text formatting</h4>
-                                        <p>Select text in the document to apply formatting.</p>
-                                        <label><input type="checkbox" data-format-command="bold"> Bold</label>
-                                        <label><input type="checkbox" data-format-command="italic"> Italic</label>
-                                        <label><input type="checkbox" data-format-command="underline"> Underline</label>
-                                        <label><input type="checkbox" data-format-command="strike"> Strikethrough</label>
-                                        <button class="signature-button" data-document-command="indent" type="button">Indent paragraph</button>
-                                        <label class="pdf-output-name" for="structured-pdf-find"><span>Find text</span><input id="structured-pdf-find"></label>
-                                        <label class="pdf-output-name" for="structured-pdf-replace"><span>Replace with</span><input id="structured-pdf-replace"></label>
-                                        <button class="signature-button" id="structured-pdf-replace-button" type="button">Find and replace</button>
-                                        <button class="signature-button" id="structured-pdf-ocr" type="button">Run OCR on scanned pages</button>
-                                        <label class="pdf-output-name" for="structured-pdf-image-input">
-                                            <span>Insert image</span><input accept="image/png,image/jpeg" id="structured-pdf-image-input" type="file">
-                                        </label>
-                                    </aside>
-                                </div>
                                 <div class="structured-pdf-bottom-downloads">
                                     <button class="create-button conversion-button" id="structured-pdf-save-bottom"
                                             type="button">Save Changes and Preview</button>
@@ -922,11 +1052,7 @@
                                             type="button" disabled>Download Editable DOCX</button>
                                 </div>
                             </section>
-                            <p class="conversion-note">In “Edit original PDF” mode, click text directly on the page and
-                                edit the selected line using the controls above it. Search all 1,961 Google Fonts or
-                                choose a system/uploaded font in Font Manager. The editor also supports form fields and
-                                added text. PDF text replacement uses a visual overlay; it does not remove the original
-                                text from the PDF.</p>
+                            <p class="conversion-note">For longer edits that move surrounding text, choose a separate reflow or reconstruction mode.</p>
                             <div aria-label="PDF editing mode" class="pdf-editor-mode-switch">
                                 <button aria-pressed="true" class="signature-button" id="pdf-editor-direct-mode"
                                         type="button">Direct PDF edits</button>
@@ -935,122 +1061,9 @@
                                 <button aria-pressed="false" class="signature-button" id="pdf-editor-word-mode"
                                         type="button">Word-like editing (self-hosted)</button>
                             </div>
-                            <p class="conversion-note">Full-document text reflow creates a new text-focused PDF from
-                                extracted text. It supports paragraph expansion and automatic pagination, but does not
-                                preserve original images, tables, or complex page layout. Your uploaded PDF remains
-                                unchanged.</p>
                             <div id="pdf-preview-direct-mode">
-                            <p class="conversion-note">The original embedded font is reused when available and contains
-                                the replacement characters. Missing fonts or subset glyphs require an explicit font
-                                choice; longer replacements are rejected rather than silently shrunk. Text colour is not
-                                exposed by the current PDF text extractor. Scanned pages have no selectable text, and
-                                individual rotated text can be selected but cannot be safely replaced by this overlay
-                                exporter.</p>
+                            <p class="conversion-note">The editor uses the original font when available. For missing fonts or glyphs, choose an authorized alternative. Scanned pages have no selectable text, and individual rotated text can be selected but cannot be replaced.</p>
                             <small id="pdf-preview-edit-info"></small>
-                            <div class="pdf-edit-toolbar">
-                                <label class="pdf-output-name" for="pdf-preview-edit-page">
-                                    <span>Page</span>
-                                    <select disabled id="pdf-preview-edit-page">
-                                        <option value="">Choose PDF first</option>
-                                    </select>
-                                </label>
-                                <fieldset class="pdf-page-manager">
-                                    <legend>Manage pages</legend>
-                                    <div class="pdf-page-manager-actions">
-                                        <button class="signature-button" disabled id="pdf-page-insert-blank"
-                                                type="button">Insert blank after</button>
-                                        <button class="signature-button" disabled id="pdf-page-move-up"
-                                                type="button">Move earlier</button>
-                                        <button class="signature-button" disabled id="pdf-page-move-down"
-                                                type="button">Move later</button>
-                                        <button class="signature-delete" disabled id="pdf-page-delete"
-                                                type="button">Delete page</button>
-                                    </div>
-                                    <small id="pdf-page-manager-status" aria-live="polite">Open a PDF to manage its pages.</small>
-                                </fieldset>
-                                <label class="pdf-output-name" for="pdf-preview-edit-size">
-                                    <span>Font size</span>
-                                    <input id="pdf-preview-edit-size" max="72" min="4" step="0.5" type="number"
-                                           value="12">
-                                </label>
-                                <label class="pdf-output-name" for="pdf-preview-edit-align">
-                                    <span>Alignment</span>
-                                    <select id="pdf-preview-edit-align">
-                                        <option value="left">Left</option>
-                                        <option value="center">Center</option>
-                                        <option value="right">Right</option>
-                                        <option value="justify">Justify</option>
-                                    </select>
-                                </label>
-                                <label class="pdf-output-name" for="pdf-preview-edit-color">
-                                    <span>Replacement text color</span>
-                                    <input id="pdf-preview-edit-color" type="color" value="#202033">
-                                </label>
-                                <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
-                                <label class="pdf-output-name pdf-edit-text-setting" for="pdf-preview-edit-text">
-                                    <span>Text to add</span>
-                                    <textarea id="pdf-preview-edit-text" maxlength="500" rows="2"></textarea>
-                                </label>
-                                <button class="signature-button" disabled id="pdf-preview-edit-add" type="button">Add
-                                    text to preview
-                                </button>
-                            </div>
-                            <div class="pdf-edit-replace-toolbar">
-                                <label class="pdf-output-name" for="pdf-preview-edit-original">
-                                    <span>Selected Text</span>
-                                    <input id="pdf-preview-edit-original" placeholder="Click text on the page preview" readonly
-                                           type="text">
-                                </label>
-                                <label class="pdf-output-name" for="pdf-preview-edit-replacement">
-                                    <span>Replace With</span>
-                                    <input autocomplete="off" disabled id="pdf-preview-edit-replacement"
-                                           maxlength="300" type="text">
-                                </label>
-                                <button class="signature-button" disabled id="pdf-preview-edit-replace" type="button">
-                                    Replace selected text
-                                </button>
-                                <button class="signature-delete" disabled id="pdf-preview-edit-clear" type="button">
-                                    Clear selection
-                                </button>
-                            </div>
-                            <fieldset class="pdf-edit-original-formatting">
-                                <legend>Original formatting</legend>
-                                <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve
-                                    Original Formatting</label>
-                                <dl>
-                                    <div>
-                                        <dt>Font family</dt>
-                                        <dd id="pdf-preview-original-font-family">Select text to inspect</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font resource</dt>
-                                        <dd id="pdf-preview-original-font-resource">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font size</dt>
-                                        <dd id="pdf-preview-original-font-size">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font style</dt>
-                                        <dd id="pdf-preview-original-font-style">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Font colour</dt>
-                                        <dd id="pdf-preview-original-font-color">Unavailable</dd>
-                                    </div>
-                                </dl>
-                            </fieldset>
-                            <div class="pdf-edit-history">
-                                <button class="signature-button" disabled id="pdf-preview-edit-undo" type="button">
-                                    Undo
-                                </button>
-                                <button class="signature-button" disabled id="pdf-preview-edit-redo" type="button">
-                                    Redo
-                                </button>
-                            </div>
-                            <p aria-live="polite" class="status-message" id="pdf-preview-edit-status" role="status"></p>
-                            <div aria-label="Editable PDF page preview" class="pdf-edit-pages"
-                                 id="pdf-preview-edit-pages"></div>
                             <label class="pdf-output-name" for="pdf-preview-edit-name">
                                 <span>Output filename</span>
                                 <input id="pdf-preview-edit-name" maxlength="100" type="text" value="edited-document">

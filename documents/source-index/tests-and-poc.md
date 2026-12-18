@@ -4,10 +4,10 @@
 ## tests-and-poc — generated source mapping
 
 - Last indexed: 2026-12-18
-- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22`
+- Indexed Git Commit: `667aeff9e6fd24c4572667c97a8e73d9a308711d`
 - Index Schema Version: 1
-- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
-- Files: 38; symbols: 221; imports: 169; HTTP routes: 0
+- Source Index Status: 755ed651f01e40be6a0510b040fade239a1e7a329c221e1bbd7ba4dde49267a1
+- Files: 38; symbols: 227; imports: 169; HTTP routes: 0
 
 ### Source-file lookup
 
@@ -15,7 +15,7 @@
 |---|---:|---|
 | [`e2e/document-workflows.spec.mjs`](../../e2e/document-workflows.spec.mjs) | 236 | — |
 | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs) | 167 | — |
-| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs) | 775 | — |
+| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs) | 1098 | — |
 | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs) | 52 | — |
 | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs) | 186 | — |
 | [`e2e/resume-builder.spec.mjs`](../../e2e/resume-builder.spec.mjs) | 49 | — |
@@ -36,14 +36,14 @@
 | [`tests/document-edit.test.mjs`](../../tests/document-edit.test.mjs) | 205 | — |
 | [`tests/document-size.test.mjs`](../../tests/document-size.test.mjs) | 115 | — |
 | [`tests/file-optimizer.test.mjs`](../../tests/file-optimizer.test.mjs) | 37 | — |
-| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs) | 123 | — |
+| [`tests/font-manager.test.mjs`](../../tests/font-manager.test.mjs) | 125 | — |
 | [`tests/identity.integration.test.mjs`](../../tests/identity.integration.test.mjs) | 119 | — |
 | [`tests/identity.test.mjs`](../../tests/identity.test.mjs) | 29 | — |
 | [`tests/image-word.test.mjs`](../../tests/image-word.test.mjs) | 98 | — |
 | [`tests/page-routes.test.mjs`](../../tests/page-routes.test.mjs) | 42 | — |
 | [`tests/pdf-ai-core.test.mjs`](../../tests/pdf-ai-core.test.mjs) | 18 | — |
 | [`tests/pdf-document-model.test.mjs`](../../tests/pdf-document-model.test.mjs) | 122 | — |
-| [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs) | 106 | — |
+| [`tests/pdf-preview-full-edit.test.mjs`](../../tests/pdf-preview-full-edit.test.mjs) | 115 | — |
 | [`tests/pdf-to-word.test.mjs`](../../tests/pdf-to-word.test.mjs) | 51 | — |
 | [`tests/pdf-tools-navigation.test.mjs`](../../tests/pdf-tools-navigation.test.mjs) | 135 | — |
 | [`tests/processing.test.mjs`](../../tests/processing.test.mjs) | 145 | — |
@@ -72,11 +72,17 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | previewBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L231) | 231–233 | — | Internal |
 | pdfBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L239) | 239–239 | — | Internal |
 | docxBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L260) | 260–260 | — | Internal |
-| downloadedBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L297) | 297–297 | — | Internal |
-| previewBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L315) | 315–317 | — | Internal |
-| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L383) | 383–385 | — | Internal |
-| regularFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L442) | 442–443 | — | Internal |
-| boldFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L536) | 536–537 | — | Internal |
+| downloadedBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L290) | 290–290 | — | Internal |
+| previewBytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L308) | 308–310 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L376) | 376–378 | — | Internal |
+| regularFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L438) | 438–439 | — | Internal |
+| render | Function | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L466) | 466–479 | — | Internal<br>`render(data)` |
+| boldFontCount | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L584) | 584–585 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L844) | 844–844 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L893) | 893–893 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L978) | 978–978 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L1038) | 1038–1038 | — | Internal |
+| bytes | Constant/configuration | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L1088) | 1088–1088 | — | Internal |
 | choosePdf | Function | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs#L6) | 6–17 | — | Internal<br>`choosePdf(page, picker)` |
 | openPdfTool | Function | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs#L5) | 5–8 | — | Internal<br>`openPdfTool(page, feature)` |
 | loadManagedPdf | Function | [`e2e/pdf-utilities.spec.mjs`](../../e2e/pdf-utilities.spec.mjs#L10) | 10–16 | — | Internal<br>`loadManagedPdf(page, texts = ["First page", "Second page"])` |
@@ -288,7 +294,7 @@ Source locations are 1-based inclusive. The Python and Java parser limitations a
 | [`e2e/document-workflows.spec.mjs`](../../e2e/document-workflows.spec.mjs#L2) | 2 | `./support/document-fixtures.mjs` | makePdf, makePng, downloadedBytes, readPdfPages, installDocumentLibraryMocks, installPdfJsMock |
 | [`e2e/image-to-document.spec.mjs`](../../e2e/image-to-document.spec.mjs#L1) | 1 | `@playwright/test` | test, expect |
 | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L1) | 1 | `@playwright/test` | test, expect |
-| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L2) | 2 | `pdf-lib` | degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb |
+| [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L2) | 2 | `pdf-lib` | degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb, setTextRenderingMode, TextRenderingMode |
 | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L3) | 3 | `pdfjs-dist/legacy/build/pdf.mjs` | pdfjs |
 | [`e2e/pdf-editor.spec.mjs`](../../e2e/pdf-editor.spec.mjs#L4) | 4 | `node:zlib` | inflateRawSync |
 | [`e2e/pdf-import.spec.mjs`](../../e2e/pdf-import.spec.mjs#L1) | 1 | `@playwright/test` | test, expect |

@@ -4,9 +4,9 @@
 ## infrastructure — generated source mapping
 
 - Last indexed: 2026-12-18
-- Indexed Git Commit: `21a19d1d2f7ad4de14c496ff08e814080a8b7d22`
+- Indexed Git Commit: `667aeff9e6fd24c4572667c97a8e73d9a308711d`
 - Index Schema Version: 1
-- Source Index Status: d703e8f4799d8f84dcf09b2637104959a89fd839248ce6889850f22bf3dee3d5
+- Source Index Status: 755ed651f01e40be6a0510b040fade239a1e7a329c221e1bbd7ba4dde49267a1
 - Files: 20; symbols: 54; imports: 24; HTTP routes: 0
 
 ### Source-file lookup
@@ -15,7 +15,7 @@
 |---|---:|---|
 | [`.github/workflows/platform.yml`](../../.github/workflows/platform.yml) | 69 | INFRA-CLOUDFLARE-001, INFRA-CI-001 |
 | [`guide.html`](../../guide.html) | 91 | — |
-| [`index.html`](../../index.html) | 1700 | — |
+| [`index.html`](../../index.html) | 1713 | — |
 | [`migrations/001_identity.sql`](../../migrations/001_identity.sql) | 66 | INFRA-DATABASE-001 |
 | [`migrations/002_processing.sql`](../../migrations/002_processing.sql) | 41 | INFRA-DATABASE-001 |
 | [`ops/backup.sh`](../../ops/backup.sh) | 18 | — |

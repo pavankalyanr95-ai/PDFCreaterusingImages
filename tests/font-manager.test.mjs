@@ -105,7 +105,9 @@ test('PDF editor reads PDF.js font data and embeds it for text replacements', as
   assert.match(manager, /fontFaceLoads\.has\(key\)/);
   assert.match(manager, /root\.__kaiFontModified = new Set\(\)/);
   assert.match(manager, /pdf\.registerFontkit\(fontkit\);\s*return pdf\.embedFont\(bytes, \{ subset: !metadata\.embeddingPermissions\?\.noSubsetting \}\)/);
-  assert.match(editor, /registeredPdfFonts\[key\] = await KaiFontManager\.resolvePdfFont/);
+  assert.match(editor, /const resolved = await KaiFontManager\.resolvePdfFont/);
+  assert.match(editor, /resolved\.fallbackNotice && !window\.confirm/);
+  assert.match(manager, /flags\.noSubsetting/);
   assert.match(editor, /fontWeight: sourceAppearance\?\.weight/);
 });
 
@@ -116,7 +118,7 @@ test('PDF source font bytes stay reusable when loaded and source-font failures c
   assert.match(editor, /font, metadata, bytes, bold, italic, weight, family: undefined/);
   assert.match(editor, /session\.fontMetadataWarnings\.add\(fontId\)/);
   assert.match(editor, /Some font metadata could not be inspected/);
-  assert.match(editor, /if \(preserveFormatting && session\.fontWarnings\.has\(selected\.fontResourceId\) && !familyChanged\)/);
+  assert.match(editor, /if \(session\.fontWarnings\.has\(selected\.fontResourceId\) && !familyChanged\)/);
   assert.match(editor, /select or upload an authorized font explicitly before applying it/);
   assert.doesNotMatch(editor, /similar system fonts are being used for those lines/);
 });

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("PDF editor provides single-line replacement without full-page inline editing", async () => {
+test("PDF editor keeps a single on-page draft and includes page tools in the offline shell", async () => {
   const [html, script, serviceWorker, fontManager, pdfTools, runtime, dockerfile, wordEditor, documentRoutes, assets, compose] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../pdf-preview-editor.js", import.meta.url), "utf8"),
@@ -47,11 +47,16 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /PDFDocument\.load\(bytes\)/);
   assert.match(script, /renderPdfReflowPreview\(bytes, session\)/);
   assert.match(html, /Selected Text/);
-  assert.doesNotMatch(html, /pdf-preview-edit-shape|pdf-preview-edit-add-image|pdf-preview-edit-image-input/);
+  for (const action of ["pan", "text", "rectangle", "ellipse", "highlight", "image", "forms", "guides", "fit"]) {
+    assert.ok(html.includes(`data-pdf-action="${action}"`));
+  }
+  assert.match(script, /session\.preview\.overlay\.append\(pdfPreviewEditReplacement\)/);
+  assert.match(script, /pdfReplacementDock\.append\(pdfPreviewEditReplacement\)/);
+  assert.match(script, /await drawPdfObject\(output/);
   assert.match(html, /Scanned pages have no selectable text/);
   assert.match(html, /individual rotated text can be selected/);
   assert.match(script, /pdfPreviewEditReplace\.addEventListener\("click", applyPdfPreviewReplacement\)/);
-  assert.doesNotMatch(script, /inlineTextEditing|renderPdfPreviewInlineText|togglePdfPreviewInlineEditing/);
+  assert.match(script, /renderPdfTextGuides\(preview\)/);
   assert.match(script, /overlay\.addEventListener\("click", \(event\) => selectPdfPreviewTextAtPoint/);
   assert.match(script, /target\.addEventListener\("pointerdown", \(event\) => \{\s*if \(event\.button === 0\) selectTarget\(false\)/);
   assert.match(script, /target\.addEventListener\("click", selectTarget\)/);
@@ -59,7 +64,7 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /function selectPdfPreviewText\(item, \{ focusReplacement = true \} = \{\}\)/);
   assert.match(script, /pdfPreviewEditReplacement\.focus\(\);\s*pdfPreviewEditReplacement\.select\(\)/);
   assert.doesNotMatch(script, /pdfPreviewTextList|renderPdfPreviewTextList|filterPdfPreviewTextList/);
-  assert.doesNotMatch(script, /function addPdfPreviewShape|function addPdfPreviewImage|function createPdfPreviewObjectControls/);
+  assert.match(script, /function renderPdfObject/);
   assert.match(script, /preview\.textItems\.push\(textItem\)/);
   assert.match(script, /No editable text was detected on this page/);
   assert.match(script, /const existing = session\.replacements\.findIndex\(\(entry\) => entry\.id === selected\.id\)/);
@@ -88,18 +93,22 @@ test("PDF editor provides single-line replacement without full-page inline editi
   assert.match(script, /function recordPdfPreviewHistory/);
   assert.match(script, /function restorePdfPreviewHistory/);
   assert.match(script, /function fitPdfPreviewReplacement/);
-  assert.match(script, /const fittedReplacement = fitPdfPreviewReplacement\(replacement\)/);
-  assert.match(script, /Font size reduced to \$\{replacement\.size\.toFixed\(1\)\} pt to fit the selected line/);
-  assert.match(script, /minimum 4 pt font size/);
+  assert.doesNotMatch(script, /fittedSize|automaticallyResized|Math.round\(item.pdfFontSize/);
+  assert.match(script, /wrapPdfReflowLine\(text, .*renderedSize, limit/);
   assert.match(script, /const sizeChanged = Number\.isFinite\(requestedSize\)/);
-  assert.match(script, /const familyChanged = fontSettings\.modified\.includes\("family"\)/);
+  assert.match(script, /const familyChanged = fontSettings\.source !== "pdf"/);
   assert.match(script, /KaiFontManager\.setSourceFont\(\s*pdfPreviewFontManager, item\.sourceFontName, item\.catalogFontFamily, item\.fontWeight, item\.fontStyle/);
-  assert.match(script, /if \(familyChanged \|\| styleChanged\) \{\s*await KaiFontManager\.loadFontForText/);
+  assert.match(script, /if \(familyChanged \|\| styleChanged\) \{[\s\S]*?window\.confirm[\s\S]*?await KaiFontManager\.loadFontForText/);
   assert.match(fontManager, /Selected PDF text font: \$\{sourceFont\}/);
   assert.match(fontManager, /setSourceFont,/);
   assert.match(fontManager, /GOOGLE_FONT_COUNT\.toLocaleString\(\)\} Google Fonts/);
   assert.match(fontManager, /root\.dataset\.fontTarget === "pdf-preview-edit-pages" \? " open" : ""/);
+  const styles = html.match(/href="\/(styles\.css\?v=\d+)"/);
+  assert.ok(styles && serviceWorker.includes(`"./${styles[1]}"`), "the offline shell uses the active stylesheet");
   const editorScript = html.match(/src="\/(pdf-preview-editor\.js\?v=\d+)"/);
   assert.ok(editorScript, "the page loads the versioned PDF editor");
   assert.ok(serviceWorker.includes(`"./${editorScript[1]}"`), "the offline shell caches the same editor");
+  const fontManagerScript = html.match(/src="\/(font-manager\.js\?v=\d+)"/);
+  assert.ok(fontManagerScript, "the page loads the versioned font manager");
+  assert.ok(serviceWorker.includes(`"./${fontManagerScript[1]}"`), "the offline shell caches the same font manager");
 });

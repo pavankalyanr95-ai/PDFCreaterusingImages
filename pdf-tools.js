@@ -71,7 +71,7 @@ const pdfToolFeatures = {
   rotate: { title: "Rotate pages", description: "Turn selected pages clockwise by 90°, 180° or 270°." },
   remove: { title: "Remove pages", description: "Remove selected pages and save the remaining pages as a new PDF." },
   extract: { title: "Extract pages", description: "Copy selected pages into a separate PDF." },
-  edit: { title: "Edit PDF", description: "Reconstruct PDF text into a browser-based document editor with paragraph reflow, pagination and local exports." },
+  edit: { title: "Edit PDF", description: "Edit text on the page, annotate, fill forms and save a new PDF in your browser." },
   compress: { title: "Compress PDF", description: "Reduce PDF file size using best-effort image compression." },
   resize: { title: "Resize pages", description: "Resize PDF pages to a common paper size." },
   watermark: { title: "Add watermark", description: "Add a text watermark across the pages in your PDF." },
