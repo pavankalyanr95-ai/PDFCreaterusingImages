@@ -68,7 +68,7 @@ Feature IDs are permanent identifiers; retain them when files or routes move. De
 | PDF-ROTATE-001 | Rotate PDF pages | Implemented in source | `/tools/pdf/rotate` | `pdf-tools.js`: `rotatePdfPages`, `processManagedPdf` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-REMOVE-001 | Remove PDF pages | Implemented in source | `/tools/pdf/remove` | `pdf-tools.js`: `removePdfPages`, `processManagedPdf` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-EXTRACT-001 | Extract PDF pages | Implemented in source | `/tools/pdf/extract` | `pdf-tools.js`: `extractPdfPages`, `processManagedPdf` | `e2e/pdf-utilities.spec.mjs` |
-| PDF-COMPRESS-001 | Best-effort PDF image compression | Implemented in source; not guaranteed smaller | `/tools/pdf/compress` | `pdf-tools.js`: `compressPdf`, `convertPdfToPdf` | `e2e/pdf-utilities.spec.mjs` |
+| PDF-COMPRESS-001 | Best-effort structural or image-based PDF compression with selectable image quality | Implemented in source; not guaranteed smaller; image mode rasterizes content | `/tools/pdf/compress` | `index.html` compression controls; `pdf-tools.js`: `compressPdf`, `convertPdfToPdf` | `tests/pdf-tools-navigation.test.mjs`, `e2e/pdf-utilities.spec.mjs` |
 | PDF-RESIZE-001 | PDF page resize and paper size selection | Implemented in source | `/tools/pdf/resize` | `pdf-tools.js`: `resizePdfPages`; `document-size-core.mjs` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-WATERMARK-001 | Text watermark | Implemented in source | `/tools/pdf/watermark` | `pdf-tools.js`: `watermarkPdf`, `convertPdfToPdf` | `e2e/pdf-utilities.spec.mjs` |
 | PDF-FLATTEN-001 | Rasterize/flatten PDF pages | Implemented in source; quality/size tradeoff | `/tools/pdf/flatten` | `pdf-tools.js`: `flattenPdf` | `e2e/pdf-utilities.spec.mjs` |
@@ -422,10 +422,10 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 
 <!-- PROJECT-INDEX:START -->
 - Last indexed: 2026-12-18
-- Indexed Git Commit: `33564abc0d0e49a41e4bb4e02c04edeb4c990486` (base revision; indexed content also includes current working-tree changes)
+- Indexed Git Commit: `accbe450be1713a248a10bd216b0a2e5814c5980` (base revision; indexed content also includes current working-tree changes)
 - Index Schema Version: 1
-- Source Index Status: c3a235166d803fbecb072576fbbf1bf5c8c793063e45aa4511fc2aa56faed9b0
-- Indexed files: 127; AST symbols: 1263; imports: 328; HTTP routes: 53
+- Source Index Status: 0a947c66723ab7d91951b4c923473de7fe48bbd721714f2a3f96a4ea2802b549
+- Indexed files: 130; AST symbols: 1276; imports: 335; HTTP routes: 53
 - Full [source-file, symbol, import and dependency index](PROJECT_SOURCE_INDEX.md#source-file-lookup) is maintained separately to keep this primary navigation document focused.
 
 ### Feature-to-source lookup
@@ -440,7 +440,7 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 | WORD-EDIT-001 | [`frontend/document-editor.ts`](../frontend/document-editor.ts), [`text-converter.js`](../text-converter.js), [`app.js`](../app.js) | 103 |
 | PDF-EDIT-001 | [`pdf-word-editor.js`](../pdf-word-editor.js), [`backend/document-edit.mjs`](../backend/document-edit.mjs), [`backend/docproc/app.py`](../backend/docproc/app.py) | 80 |
 | PDF-DIRECT-EDIT-001 | [`pdf-preview-editor.js`](../pdf-preview-editor.js) | 105 |
-| PDF-UTILS-001 | [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js) | 53 |
+| PDF-UTILS-001 | [`pdf-tools.js`](../pdf-tools.js), [`pdf-advanced-tools.js`](../pdf-advanced-tools.js) | 55 |
 | APP-CORE-001 | [`app.js`](../app.js) | 89 |
 | PDF-MERGE-001 | [`pdf-tools.js`](../pdf-tools.js) | 3 |
 | PDF-SPLIT-001 | [`pdf-tools.js`](../pdf-tools.js) | 1 |

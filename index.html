@@ -740,6 +740,21 @@
                                 <option value="0.96">Higher quality</option>
                             </select>
                         </label>
+                        <label class="pdf-output-name" hidden id="pdf-to-pdf-compression-control">
+                            <span>Compression method</span>
+                            <select id="pdf-to-pdf-compression-mode">
+                                <option value="structure">Preserve text and vector graphics</option>
+                                <option value="images">Re-encode pages as images (rasterizes content)</option>
+                            </select>
+                        </label>
+                        <label class="pdf-output-name" hidden id="pdf-to-pdf-compression-quality-control">
+                            <span>Image quality</span>
+                            <select id="pdf-to-pdf-compression-quality">
+                                <option value="0.58">Smaller file</option>
+                                <option selected value="0.72">Balanced</option>
+                                <option value="0.88">Higher quality</option>
+                            </select>
+                        </label>
                         <label class="pdf-output-name" for="pdf-to-pdf-name" id="pdf-to-pdf-batch-name">
                             <span>Output filename</span>
                             <input id="pdf-to-pdf-name" maxlength="100" type="text" value="converted-document">

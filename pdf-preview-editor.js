@@ -2223,7 +2223,7 @@ async function exportPdfReflowCopy() {
       `Preview ready: ${validated.getPageCount()} page${validated.getPageCount() === 1 ? "" : "s"}, ${formatPdfToolBytes(blob.size)}. This is a text-focused reconstruction; original graphics and layout are not included.`,
       "success"
     );
-    downloadPdfToolBlob(blob, filename);
+    downloadPdfToolBlob(blob, filename, pdfPreviewEditStatus);
   } catch (error) {
     if (pdfPreviewSession === session) {
       clearPdfReflowArtifact(session);

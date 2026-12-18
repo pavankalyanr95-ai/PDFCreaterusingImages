@@ -1,5 +1,12 @@
 # 19 — Documentation changelog
 
+## 2026-12-18 — Fix PDF optimization integration and stale assertions
+
+- Pass the PDF editor status element to the shared local optimization option so reflowed exports expose the optional optimized-copy action.
+- Add the missing PDF compression controls and serve/cache the dynamically imported optimizer as a public browser asset.
+- Update PDF AI core tests to assert the active Cloudflare AI request limits and language catalog rather than an unused browser-local model/chunking contract.
+- Correct the advanced PDF page-limit assertion to check PDF.js's `numPages` property.
+
 ## 2026-12-18 — Preserve reusable PDF source fonts through editing
 
 - Fix source-font handling so PDF.js embedded font bytes and the reusable-font flag reach direct and structured PDF export; previously only the nested metadata flag was set, while exporters checked the missing top-level flag and skipped the embedded resource.

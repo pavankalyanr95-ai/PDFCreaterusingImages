@@ -6,6 +6,7 @@ export const publicAssets = [
   "pdf-runtime.js",
   "document-editor.js",
   "document-download-service.js",
+  "file-optimizer.mjs",
   "guide.html",
   "policies.html",
   "studio.html",
