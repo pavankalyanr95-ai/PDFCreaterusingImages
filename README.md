@@ -45,6 +45,7 @@ Bookmark or share a page URL to reopen that view. Refreshing a local tool opens 
 ## Requirements
 
 - Node.js **22.13 or later** for local development and the native install.
+- `npm run fonts:update` refreshes the bundled Google Fonts catalog snapshot and requires internet access; the app uses the checked-in snapshot until it is refreshed.
 - Docker Engine/Desktop with the Docker Compose plugin for the containerized deployment.
 - PostgreSQL 17 is included in Compose. Native deployment requires PostgreSQL 17 command-line tools.
 - Server OCR needs Python 3, Pillow, Poppler (`pdfinfo`, `pdftotext`, `pdftoppm`), and Tesseract with English language data. These are included in the worker image.

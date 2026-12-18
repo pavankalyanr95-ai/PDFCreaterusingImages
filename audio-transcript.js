@@ -119,7 +119,7 @@
     if (!audio || !text.trim()) return;
     const name = safePdfOutputName(audio.name.replace(/\.[^.]+$/, ""), "");
     const filename = name ? `${name}-transcript.txt` : "transcript.txt";
-    downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), filename);
+    downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), filename, status);
     setStatus(`Downloaded ${filename}.`, "success");
   }
 

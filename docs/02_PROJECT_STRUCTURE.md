@@ -35,6 +35,7 @@ Repository tree (generated artifacts, local secrets, data and dependencies omitt
 ├── theme.js                   # Shared light/dark preference
 ├── pdf-tools.js               # PDF operations UI
 ├── pdf-advanced-tools.js      # Additional local PDF conversions and workflow
+├── pdf-ai-core.mjs            # Local PDF AI models, language choices and text chunking
 ├── pdf-preview-editor.js      # PDF preview/edit integration
 ├── text-converter.js
 ├── text-to-word.js
