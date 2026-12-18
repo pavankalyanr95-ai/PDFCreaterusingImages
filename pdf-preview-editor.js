@@ -568,10 +568,10 @@ async function initializeStructuredPdfDocument(session, pdfjs) {
   }
   await renderStructuredPdfThumbnails(session.source, structuredDocument.pages, () => pdfPreviewSession === session);
   await renderStructuredPdfPages(session.source, structuredPdfOriginal, () => pdfPreviewSession === session);
-  await selectStructuredPdfMode("original");
+  await selectStructuredPdfMode("edit");
   structuredPdfWorkspace.hidden = false;
   setStructuredPdfStatus(content.some((node) => node.content?.length)
-    ? `Original PDF appearance preserved. ${session.source.numPages} page${session.source.numPages === 1 ? "" : "s"} ready. Choose “Edit original PDF” for source-page edits or “Reconstructed text (experimental)” for paragraph editing.`
+    ? `Direct PDF editing is ready. ${session.source.numPages} page${session.source.numPages === 1 ? "" : "s"} loaded; click text on the page to select it. Use “Original” to view without editing controls or “Reconstructed text (experimental)” for paragraph editing.`
     : "No selectable text was found. Run scanned-page OCR to add editable text.", content.some((node) => node.content?.length) ? undefined : "warning");
 }
 
@@ -1233,7 +1233,7 @@ async function renderPdfPreviewTextTargets(session, preview, textContent) {
         : JSON.stringify(sourceFontFamily),
       sourceFontBytes: sourceAppearance?.reusable ? sourceAppearance.bytes : undefined,
       fontWeight: sourceAppearance?.weight
-        ?? (sourceFont?.bold || /bold|black|heavy/i.test(sourceFontStyle) ? 700 : KaiFontManager.getFontWeight(sourceFontStyle)),
+        ?? (sourceFont?.bold || /bold|black|heavy/i.test(sourceFontStyle) ? 700 : KaiFontManager.getFontWeight?.(sourceFontStyle) ?? 400),
       fontStyle: sourceAppearance?.italic || sourceFont?.italic
         || /italic|oblique/i.test(sourceFontStyle) ? "italic" : "normal",
       viewport,
@@ -1313,7 +1313,7 @@ async function loadPdfPreviewSourceFont(session, fontId) {
       }
     }
     const fontStyle = `${inspected?.subfamilyName ?? ""} ${font.name ?? ""} ${font.loadedName ?? ""}`;
-    const namedWeight = KaiFontManager.getFontWeight(fontStyle);
+    const namedWeight = KaiFontManager.getFontWeight?.(fontStyle) ?? 400;
     weight = inspected?.weight
       ?? (Number.isFinite(font.weight) ? font.weight : namedWeight !== 400 ? namedWeight : font.bold ? 700 : 400);
     bold = weight >= 700;

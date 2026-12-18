@@ -271,25 +271,18 @@ test("structured editing reflows long text and downloads the validated PDF and D
   ))).toContain("Revised paragraph");
 });
 
-test("the original PDF remains the initial preview and an untouched PDF download preserves the source bytes", async ({ page }) => {
+test("the PDF opens in direct editing preview and an untouched download preserves the source bytes", async ({ page }) => {
   await openPdfEditor(page);
   await expect(page.locator("#structured-pdf-workspace")).toBeVisible();
-  await expect(page.locator('button[data-document-mode="original"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('[data-document-panel="original"] canvas').first()).toBeVisible();
-  const originalCanvas = await page.locator('[data-document-panel="original"] canvas').first().evaluate((canvas) => ({
-    width: canvas.width,
-    height: canvas.height,
-    pixels: canvas.toDataURL("image/png")
-  }));
+  await expect(page.locator('button[data-document-mode="edit"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-document-panel="edit"] canvas').first()).toBeVisible();
+  await expect(page.locator(".pdf-edit-text-target").first()).toBeVisible();
+  await expect(page.locator("#pdf-preview-edit-replacement")).toBeVisible();
+  await expect(page.locator("#structured-pdf-status")).toContainText("Direct PDF editing is ready");
 
   await page.locator("#structured-pdf-save").click();
   await expect(page.locator("#structured-pdf-status")).toContainText("PDF generated and reopened for preview");
-  const finalCanvas = await page.locator('[data-document-panel="preview"] canvas').first().evaluate((canvas) => ({
-    width: canvas.width,
-    height: canvas.height,
-    pixels: canvas.toDataURL("image/png")
-  }));
-  expect(finalCanvas).toEqual(originalCanvas);
+  await expect(page.locator('[data-document-panel="preview"] canvas').first()).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.locator("#structured-pdf-download-pdf-top").click()
@@ -571,6 +564,20 @@ test("short text replacements persist when navigating between pages", async ({ p
   expect(pages[0]).toContain(longerLine);
   expect(pages[0]).toContain("Regular source line");
   expect(pages[1]).toContain("Page two source line");
+});
+
+test("PDF pages still render when a cached font manager lacks the optional weight helper", async ({ page }) => {
+  await openPdfEditor(page);
+  await page.evaluate(() => {
+    window.KaiFontManager = Object.fromEntries(
+      Object.entries(window.KaiFontManager).filter(([name]) => name !== "getFontWeight")
+    );
+  });
+  await page.locator('button[data-document-mode="edit"]').click();
+  await expect(page.locator('button[data-document-mode="edit"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#pdf-preview-edit-page").selectOption("2");
+  await expect(page.locator('.pdf-edit-text-target[aria-label="Select PDF text: Page two source line"]')).toBeVisible();
+  await expect(page.locator("#pdf-preview-edit-status")).not.toContainText("Could not render page 2");
 });
 
 test("form edits and added text are included in the exported PDF", async ({ page }) => {
