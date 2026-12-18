@@ -3,15 +3,17 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { extname, resolve } from "node:path";
 import { publicAssets } from "../public-assets.mjs";
+import { pageRoutes } from "../page-routes.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const port = 8001;
+const port = Number(process.env.PORT ?? 8001);
 const publicFiles = new Set(publicAssets);
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
   [".js", "text/javascript; charset=utf-8"],
   [".mjs", "text/javascript; charset=utf-8"],
+  [".bcmap", "application/octet-stream"],
   [".xml", "application/xml; charset=utf-8"],
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
@@ -27,18 +29,30 @@ const server = createServer((request, response) => {
 
   let relativePath;
   try {
-    relativePath = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname).replace(/^\/+/, "");
+    const pathname = new URL(request.url, "http://127.0.0.1").pathname;
+    relativePath = pageRoutes.get(pathname) ?? decodeURIComponent(pathname).slice(1);
   } catch {
     response.writeHead(400).end();
     return;
   }
-  if (!relativePath) relativePath = "index.html";
-  if (relativePath.includes("\\") || relativePath.split("/").some((part) => part.startsWith(".")) || !publicFiles.has(relativePath)) {
+  const isPdfRuntimeAsset = relativePath.startsWith("pdf-runtime/");
+  if (relativePath.includes("\\")
+      || relativePath.split("/").some((part) => part.startsWith("."))
+      || (!publicFiles.has(relativePath) && !isPdfRuntimeAsset)) {
     response.writeHead(404).end();
     return;
   }
 
-  const filePath = resolve(root, relativePath);
+  const filePath = ["react-shell.js", "pdf-runtime.js", "document-editor.js"].includes(relativePath)
+    ? resolve(root, "dist", relativePath)
+    : relativePath.startsWith("pdf-runtime/")
+      ? resolve(root, "dist", relativePath)
+      : resolve(root, relativePath);
+  if (relativePath.startsWith("pdf-runtime/")
+      && !filePath.startsWith(resolve(root, "dist/pdf-runtime") + "/")) {
+    response.writeHead(404).end();
+    return;
+  }
   let size;
   try {
     const stats = statSync(filePath);

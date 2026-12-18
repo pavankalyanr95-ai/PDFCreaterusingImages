@@ -36,7 +36,11 @@ bin/
 .env.*
 !.env.example
 node_modules/
+/playwright-report/
+/test-results/
 data/
+__pycache__/
+*.py[cod]
 
 # Operator state and backup archives
 secrets/

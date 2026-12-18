@@ -4,8 +4,10 @@
   const engineVersion = "6.0.1";
   const engineUrl = `https://cdn.jsdelivr.net/npm/tesseract.js@${engineVersion}/dist`;
   const englishData = "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int";
+  const multilingualData = "https://tessdata.projectnaptha.com/4.0.0";
   let tesseractPromise;
   let workerPromise;
+  let workerLanguage;
   let releaseTimer;
   let pendingJobs = 0;
   let queue = Promise.resolve();
@@ -31,19 +33,27 @@
     return tesseractPromise;
   }
 
-  function getWorker() {
+  function getWorker(language = "eng") {
+    if (workerPromise && workerLanguage !== language) {
+      const previousWorker = workerPromise;
+      workerPromise = undefined;
+      workerLanguage = undefined;
+      previousWorker.then((worker) => worker.terminate(), () => {});
+    }
     if (!workerPromise) {
+      workerLanguage = language;
       workerPromise = loadTesseract().then(({ createWorker }) => new Promise((resolve, reject) => {
-        createWorker("eng", 1, {
+        createWorker(language, 1, {
           workerPath: `${engineUrl}/worker.min.js`,
           corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0",
-          langPath: englishData,
-          cachePath: "kai-english-lstm",
+          langPath: language === "eng" ? englishData : multilingualData,
+          cachePath: `kai-ocr-${language}`,
           logger: (progress) => reportProgress?.(progress),
           errorHandler: (error) => reject(error)
         }).then(resolve, reject);
       })).catch((error) => {
         workerPromise = undefined;
+        workerLanguage = undefined;
         throw error instanceof Error ? error : new Error(String(error));
       });
     }
@@ -64,19 +74,19 @@
     }, () => {});
   }
 
-  async function prepare() {
-    await getWorker();
+  async function prepare(language = "eng") {
+    await getWorker(language);
     releaseWhenIdle();
   }
 
-  function recognize(canvas, onProgress) {
+  function recognize(canvas, onProgress, { language = "eng" } = {}) {
     clearTimeout(releaseTimer);
     pendingJobs += 1;
     const job = queue.then(async () => {
       reportProgress = onProgress;
       try {
         const [worker, image] = await Promise.all([
-          getWorker(),
+          getWorker(language),
           new Promise((resolve, reject) => {
             canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the page image for OCR.")));
           })

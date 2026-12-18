@@ -3,12 +3,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import os from 'node:os';
 import express from 'express';
 import { publicAssets } from './public-assets.mjs';
-import { pool, transaction, audit } from './backend/db.mjs';
+import { pageRoutes } from './page-routes.mjs';
+import { pool, transaction, audit, secret } from './backend/db.mjs';
 import { migrationFiles } from './backend/migrate.mjs';
 import { mountEmailAuth, nameInput } from './backend/email-auth.mjs';
 import { mountOAuth, configuredProviders } from './backend/oauth.mjs';
 import { mountSignatures } from './backend/signatures.mjs';
+import { mountAi } from './backend/ai.mjs';
 import { mountProcessing } from './backend/processing.mjs';
+import { mountDocumentEdit } from './backend/document-edit.mjs';
 import { asyncRoute, cookieOptions, cookieName, publicSession, requireSession, requireSameOrigin, requireCsrf, rateLimit, fail } from './backend/security.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +32,8 @@ export function createApp({ deliverCode } = {}) {
       'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       'Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(self), microphone=(self), geolocation=()'
     });
-    if (['/studio.html','/policies.html','/guide.html'].includes(req.path)) {
+    const page = pageRoutes.get(req.path) || req.path.slice(1);
+    if (['studio.html','policies.html','guide.html'].includes(page)) {
       res.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     }
     next();
@@ -57,7 +61,9 @@ export function createApp({ deliverCode } = {}) {
   mountEmailAuth(app,deliverCode);
   mountOAuth(app);
   mountSignatures(app);
+  mountAi(app,{requireSameOrigin,rateLimit,asyncRoute});
   mountProcessing(app,{pool,requireSession,requireSameOrigin,requireCsrf,asyncRoute});
+  mountDocumentEdit(app,{requireSession,requireSameOrigin,requireCsrf,rateLimit,asyncRoute,fail,secret});
   app.patch('/api/profile',...write, asyncRoute(async (req,res) => {
     const name = nameInput(req.body?.name);
     await transaction(async client => {
@@ -85,6 +91,23 @@ export function createApp({ deliverCode } = {}) {
       memoryUsedBytes:os.totalmem()-os.freemem(),memoryTotalBytes:os.totalmem(),healthy:await ready()});
   }));
   app.use('/api', (_req,res) => res.status(404).json({message:'API route was not found.'}));
+  app.get('/react-shell.js', (_req,res,next) => {
+    res.sendFile(path.join(root,'dist','react-shell.js'), error => { if (error) next(error); });
+  });
+  app.get('/pdf-runtime.js', (_req,res,next) => {
+    res.sendFile(path.join(root,'dist','pdf-runtime.js'), error => { if (error) next(error); });
+  });
+  app.get('/document-editor.js', (_req,res,next) => {
+    res.sendFile(path.join(root,'dist','document-editor.js'), error => { if (error) next(error); });
+  });
+  app.use('/pdf-runtime', express.static(path.join(root,'dist','pdf-runtime'), {
+    dotfiles: 'deny', fallthrough: false, index: false, redirect: false
+  }));
+  app.use((req,res,next) => {
+    const page = pageRoutes.get(req.path);
+    if (!page || !['GET','HEAD'].includes(req.method)) return next();
+    res.sendFile(path.join(root,page));
+  });
   app.use((req,res,next) => browserFiles.has(req.path) ? next() : res.status(404).end());
   app.use(express.static(root,{dotfiles:'deny',index:'index.html',extensions:false,redirect:false}));
   app.use((_req,res) => res.status(404).end());

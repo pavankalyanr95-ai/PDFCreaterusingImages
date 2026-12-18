@@ -55,12 +55,17 @@ case "$command" in
   backup-loop)
     while :; do ops/backup.sh; sleep "${BACKUP_INTERVAL_SECONDS:-86400}"; done;;
   restore) exec ops/restore.sh "$@";;
-  api|worker)
+  api|worker|ai)
     export PGUSER=kai_app PGPASSWORD_FILE="$secrets/app_password"
     export OTP_SECRET_FILE="$secrets/otp_secret"
     if [ "$command" = worker ]; then exec node backend/worker.mjs; fi
+    if [ "$command" = ai ]; then
+      mkdir -p "$state/ai-model-cache"
+      export HF_HOME="${HF_HOME:-$state/ai-model-cache}"
+      exec python3 backend/ai_service.py
+    fi
     # Use native.env to override these defaults.
     exec node --env-file-if-exists="$DOTENV_CONFIG_PATH" --import ./ops/local-defaults.mjs server.mjs
     ;;
-  *) echo "Usage: ops/local.sh {init|start-db|stop-db|migrate|api|worker|psql|admin UUID|import-sqlite PATH|backup|backup-loop|restore ARCHIVE NEW_DB}" >&2; exit 2;;
+  *) echo "Usage: ops/local.sh {init|start-db|stop-db|migrate|api|worker|ai|psql|admin UUID|import-sqlite PATH|backup|backup-loop|restore ARCHIVE NEW_DB}" >&2; exit 2;;
 esac

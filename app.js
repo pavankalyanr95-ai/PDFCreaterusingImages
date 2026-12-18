@@ -17,6 +17,30 @@ const addMoreWrap = document.querySelector("#add-more-wrap");
 const imageCount = document.querySelector("#image-count");
 const clearButton = document.querySelector("#clear-button");
 const createButton = document.querySelector("#create-button");
+const imageWordButton = document.querySelector("#image-word-button");
+const imageOcrWordButton = document.querySelector("#image-ocr-word-button");
+const imageOcrLanguage = document.querySelector("#image-ocr-language");
+const imageOcrPreviewWrap = document.querySelector("#image-ocr-preview-wrap");
+const imageOcrSource = document.querySelector("#image-ocr-source");
+const imageOcrEditor = document.querySelector("#image-ocr-editor");
+const imageOcrReset = document.querySelector("#image-ocr-reset");
+const imageOcrGenerateButton = document.querySelector("#image-ocr-generate");
+const imageOcrDownloadButton = document.querySelector("#image-ocr-download");
+const imageOcrOutputType = document.querySelector("#image-ocr-output-type");
+const imageOcrFinalNote = document.querySelector("#image-ocr-final-note");
+const imageOcrFinalPreview = document.querySelector("#image-ocr-final-preview");
+const imageOcrFontSize = document.querySelector("#image-ocr-font-size");
+const imageOcrBlockStyle = document.querySelector("#image-ocr-block-style");
+const imageOcrFontFamily = document.querySelector("#image-ocr-font-family");
+const imageOcrTextColor = document.querySelector("#image-ocr-text-color");
+const imageOcrHighlight = document.querySelector("#image-ocr-highlight");
+const imageOcrFindText = document.querySelector("#image-ocr-find-text");
+const imageOcrReplaceText = document.querySelector("#image-ocr-replace-text");
+const imageArtifactPreviewWrap = document.querySelector("#image-artifact-preview-wrap");
+const imageArtifactPreview = document.querySelector("#image-artifact-preview");
+const imageArtifactPreviewNote = document.querySelector("#image-artifact-preview-note");
+const imageArtifactDownloadButton = document.querySelector("#image-artifact-download");
+const imageArtifactRetryButton = document.querySelector("#image-artifact-retry");
 const statusMessage = document.querySelector("#status-message");
 const autoCrop = document.querySelector("#auto-crop");
 const optimizeSize = document.querySelector("#optimize-size");
@@ -30,12 +54,6 @@ const imageCropEdgeOverlay = document.querySelector("#image-crop-edge-overlay");
 const imageCropEdgeStatus = document.querySelector("#image-crop-edge-status");
 const imageCropResetEdges = document.querySelector("#image-crop-reset-edges");
 const imageCropApply = document.querySelector("#image-crop-apply");
-const toolTabs = Array.from(document.querySelectorAll(".tool-tab"));
-const toolPanels = Array.from(document.querySelectorAll(".tool-panel"));
-const toolHome = document.querySelector("#tool-home");
-const toolTabsNav = document.querySelector(".tool-tabs");
-const allToolsOpenButton = document.querySelector("#all-tools-open");
-const allToolsCards = Array.from(document.querySelectorAll("[data-open-tool]"));
 const wordInput = document.querySelector("#word-input");
 const wordFileName = document.querySelector("#word-file-name");
 const wordConvertButton = document.querySelector("#word-convert-button");
@@ -55,20 +73,28 @@ const printDocument = document.querySelector("#print-document");
 const documentLibraries = {
   mammoth: ["mammoth@1.9.0/mammoth.browser.min.js", "Word preview"],
   docx: ["docx@8.5.0/build/index.umd.js", "Word export"],
-  JSZip: ["jszip@3.10.1/dist/jszip.min.js", "ZIP"]
+  JSZip: ["jszip@3.10.1/dist/jszip.min.js", "ZIP"],
+  UTIF: ["utif@3.1.0/UTIF.js", "TIFF decoder"]
 };
 const documentLibraryLoads = new Map();
 
 /** @type {{file: File, url: string}[]} */
 let images = [];
+let imageOcrOriginalHtml = "";
+let imageOcrGeneratedBlob = null;
+let imageOcrGeneratedFilename = "";
+let imageOcrModel = [];
+let imageExportArtifactBlob = null;
+let imageExportArtifactName = "";
 let cameraStream;
 let pdfJsPromise;
 let printCleanupTimer;
 let wordPreviewReady = false;
 let pdfPreviewReady = false;
-let pdfPreviewMode = "editable";
+let pdfPreviewMode = "visual";
 const pdfPreviewImageData = new WeakMap();
 let pdfPreviewUrls = [];
+let imageExportInProgress = false;
 const wordWordInput = document.querySelector("#word-word-input");
 const wordWordFileName = document.querySelector("#word-word-file-name");
 const wordWordPreviewWrap = document.querySelector("#word-word-preview-wrap");
@@ -86,28 +112,66 @@ let cropAnalysisPending = 0;
 let documentCropCore = null;
 let activeCropPointer = null;
 
-toolTabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => selectTool(tab));
-  tab.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const next = toolTabs[(index + direction + toolTabs.length) % toolTabs.length];
-    selectTool(next);
-    next.focus();
-  });
-});
-allToolsOpenButton.addEventListener("click", showToolHome);
-allToolsCards.forEach((card) => {
-  card.addEventListener("click", () => {
-    const tab = toolTabs.find((item) => item.id === card.dataset.openTool);
-    if (!tab) throw new Error(`Unknown tool selection: ${card.dataset.openTool}`);
-    selectTool(tab);
-    tab.focus();
-  });
-});
 chooseButton.addEventListener("click", openImagePicker);
 addMoreButton.addEventListener("click", openImagePicker);
+imageWordButton.addEventListener("click", createWordFromImages);
+imageOcrWordButton.addEventListener("click", createOcrWordFromImages);
+imageOcrGenerateButton.addEventListener("click", generateOcrOutputPreview);
+imageOcrDownloadButton.addEventListener("click", () => {
+  if (imageOcrGeneratedBlob) downloadBlob(imageOcrGeneratedBlob, imageOcrGeneratedFilename);
+});
+imageOcrOutputType.addEventListener("change", invalidateOcrWordPreview);
+imageArtifactDownloadButton.addEventListener("click", () => {
+  if (imageExportArtifactBlob) downloadBlob(imageExportArtifactBlob, imageExportArtifactName);
+});
+imageArtifactRetryButton.addEventListener("click", () => {
+  if (imageExportArtifactBlob) showImageArtifactPreview(imageExportArtifactBlob, imageExportArtifactName);
+});
+imageOcrEditor.addEventListener("input", syncImageOcrModel);
+imageOcrReset.addEventListener("click", () => {
+  imageOcrEditor.innerHTML = imageOcrOriginalHtml;
+  syncImageOcrModel();
+});
+document.querySelectorAll("[data-ocr-command]").forEach((button) => {
+  button.addEventListener("click", () => {
+    imageOcrEditor.focus();
+    document.execCommand(button.dataset.ocrCommand);
+  });
+});
+imageOcrFontSize.addEventListener("change", () => {
+  imageOcrEditor.focus();
+  document.execCommand("fontSize", false, imageOcrFontSize.value);
+});
+imageOcrBlockStyle.addEventListener("change", () => {
+  imageOcrEditor.focus();
+  document.execCommand("formatBlock", false, imageOcrBlockStyle.value);
+});
+imageOcrFontFamily.addEventListener("change", () => {
+  imageOcrEditor.focus();
+  document.execCommand("fontName", false, imageOcrFontFamily.value);
+});
+imageOcrTextColor.addEventListener("input", () => {
+  imageOcrEditor.focus();
+  document.execCommand("foreColor", false, imageOcrTextColor.value);
+});
+imageOcrHighlight.addEventListener("input", () => {
+  imageOcrEditor.focus();
+  document.execCommand("hiliteColor", false, imageOcrHighlight.value);
+});
+document.querySelector("#image-ocr-find-replace").addEventListener("click", () => {
+  const search = imageOcrFindText.value;
+  if (!search) return;
+  const walker = document.createTreeWalker(imageOcrEditor, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) textNodes.push(walker.currentNode);
+  let replaced = false;
+  for (const node of textNodes) {
+    if (!node.textContent.includes(search)) continue;
+    node.textContent = node.textContent.split(search).join(imageOcrReplaceText.value);
+    replaced = true;
+  }
+  if (replaced) imageOcrEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
 cameraOpenButton.addEventListener("click", openCamera);
 cameraAddButton.addEventListener("click", openCamera);
 cameraCaptureButton.addEventListener("click", captureCameraImage);
@@ -115,13 +179,36 @@ cameraCloseButton.addEventListener("click", closeCamera);
 window.addEventListener("pagehide", stopCameraStream);
 
 function addSelectedImages(input) {
-  const selected = Array.from(input.files ?? [])
-    .filter((file) => file.type.startsWith("image/"));
+  const pickedFiles = Array.from(input.files ?? []);
+  const supported = pickedFiles.filter((file) => /^(image\/(jpeg|png|webp|bmp|tiff)|image\/x-(ms-bmp|tiff))$/i.test(file.type)
+    || /\.(jpe?g|png|webp|bmp|tiff?)$/i.test(file.name));
+  const oversized = supported.filter((file) => file.size > 50 * 1024 * 1024);
+  const selected = supported.filter((file) => file.size <= 50 * 1024 * 1024);
+  const unsupportedCount = pickedFiles.length - supported.length;
+  const warningMessage = unsupportedCount || oversized.length
+    ? [
+      unsupportedCount ? `${unsupportedCount} unsupported file${unsupportedCount === 1 ? " was" : "s were"} skipped.` : "",
+      oversized.length ? `${oversized.length} image${oversized.length === 1 ? " exceeds" : "s exceed"} the 50 MB per-file limit and were skipped.` : ""
+    ].filter(Boolean).join(" ")
+    : "";
+  if (selected.length === 0) {
+    if (!warningMessage) {
+      statusMessage.classList.add("is-warning");
+      statusMessage.textContent = "Choose JPG, JPEG, PNG, WebP, TIFF or BMP images under 50 MB each.";
+    } else {
+      statusMessage.classList.add("is-warning");
+      statusMessage.textContent = warningMessage;
+    }
+    input.value = "";
+    return;
+  }
   const entries = selected.map(createImageEntry);
   images.push(...entries);
   cropAnalysisPending += entries.length;
   input.value = "";
-  statusMessage.textContent = "";
+  statusMessage.textContent = warningMessage ?? "";
+  statusMessage.classList.toggle("is-warning", Boolean(warningMessage));
+  clearImageDocumentPreviews();
   renderImages();
   entries.forEach((entry) => analyzeImageCrop(entry));
 }
@@ -130,6 +217,8 @@ function createImageEntry(file) {
   return {
     file,
     url: URL.createObjectURL(file),
+    ocrSelected: true,
+    decodedImage: null,
     cropAnalysis: "pending",
     cropReviewed: false,
     cropAccepted: false,
@@ -240,8 +329,12 @@ async function analyzeImageCrop(entry) {
   try {
     const image = await loadImage(entry.file);
     if (!images.includes(entry)) return;
+    entry.decodedImage = image;
     entry.imageWidth = image.naturalWidth;
     entry.imageHeight = image.naturalHeight;
+    if (/\.tiff?$/i.test(entry.file.name) || entry.file.type === "image/tiff") {
+      entry.previewUrl = image.src;
+    }
     entry.detectedCrop = await detectPaperCrop(image);
     if (entry.detectedCrop) {
       const previewBlob = await createCropPreview(image, entry.detectedCrop);
@@ -399,7 +492,8 @@ async function refreshCropPreview(entry) {
   entry.cropPreviewErrorMessage = "";
   if (cropReviewActive === entry) renderCropEdgeOverlay(entry);
   try {
-    const image = await loadImage(entry.file);
+    const image = entry.decodedImage ?? await loadImage(entry.file);
+    entry.decodedImage = image;
     const previewBlob = await createCropPreview(image, crop);
     if (!images.includes(entry) || revision !== entry.cropPreviewRevision) return;
     const previousUrl = entry.cropPreviewUrl;
@@ -542,6 +636,7 @@ clearButton.addEventListener("click", () => {
   activeCropPointer = null;
   if (imageCropDialog.open) imageCropDialog.close();
   statusMessage.textContent = "";
+  clearImageDocumentPreviews();
   renderImages();
 });
 document.querySelector("#image-crop-keep-original").addEventListener("click", () => finishCropReview(false));
@@ -694,39 +789,6 @@ window.addEventListener("kai:insert-signature", (event) => {
   selectSignature(editor, image);
 });
 window.addEventListener("afterprint", cleanupPrintDocument);
-
-function selectTool(selectedTab) {
-  if (selectedTab.dataset.panel !== "image-panel" && cameraStream) closeCamera();
-  toolHome.hidden = true;
-  toolTabsNav.hidden = false;
-  toolTabs.forEach((tab) => {
-    const active = tab === selectedTab;
-    tab.classList.toggle("is-active", active);
-    tab.setAttribute("aria-selected", String(active));
-    tab.tabIndex = active ? 0 : -1;
-  });
-  toolPanels.forEach((panel) => {
-    panel.hidden = panel.id !== selectedTab.dataset.panel;
-  });
-}
-
-function showToolHome() {
-  if (cameraStream) closeCamera();
-  if (toolTabs.some((tab) => `#${tab.id}` === window.location.hash)) {
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-  }
-  toolHome.hidden = false;
-  toolTabsNav.hidden = true;
-  toolTabs.forEach((tab) => {
-    tab.classList.remove("is-active");
-    tab.setAttribute("aria-selected", "false");
-    tab.tabIndex = -1;
-  });
-  toolPanels.forEach((panel) => {
-    panel.hidden = true;
-  });
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
 
 async function loadDocumentLibrary(globalName) {
   if (window[globalName]) return window[globalName];
@@ -1114,7 +1176,14 @@ function renderImages() {
   imageList.hidden = !hasImages;
   addMoreWrap.hidden = !hasImages;
   clearButton.hidden = !hasImages;
-  createButton.disabled = !hasImages || images.some((entry) => !entry.cropReviewed);
+  const exportsDisabled = !hasImages || imageExportInProgress
+    || images.some((entry) => !entry.cropReviewed);
+  const ocrPages = images.filter((entry) => entry.ocrSelected);
+  const ocrDisabled = !hasImages || imageExportInProgress || ocrPages.length === 0
+    || ocrPages.some((entry) => !entry.cropReviewed);
+  createButton.disabled = exportsDisabled;
+  imageWordButton.disabled = exportsDisabled;
+  imageOcrWordButton.disabled = ocrDisabled;
   imageCount.textContent = hasImages
     ? `${images.length} ${images.length === 1 ? "image" : "images"} selected`
     : "No images added yet";
@@ -1124,11 +1193,30 @@ function renderImages() {
     const { file, url } = entry;
     const card = document.createElement("article");
     card.className = "image-card";
+    card.draggable = true;
+    card.addEventListener("dragstart", (event) => {
+      event.dataTransfer?.setData("text/plain", String(index));
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    });
+    card.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    });
+    card.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const sourceIndex = Number(event.dataTransfer?.getData("text/plain"));
+      if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= images.length || sourceIndex === index) return;
+      const [moved] = images.splice(sourceIndex, 1);
+      images.splice(index, 0, moved);
+      clearImageDocumentPreviews();
+      renderImages();
+    });
 
     const preview = document.createElement("img");
-    preview.src = url;
+    preview.src = entry.previewUrl || url;
     preview.alt = file.name;
     entry.preview = preview;
+    preview.draggable = false;
 
     const pageNumber = document.createElement("span");
     pageNumber.className = "image-index";
@@ -1144,6 +1232,7 @@ function renderImages() {
       URL.revokeObjectURL(removed.url);
       if (removed.cropPreviewUrl) URL.revokeObjectURL(removed.cropPreviewUrl);
       cropReviewQueue = cropReviewQueue.filter((entry) => entry !== removed);
+      clearImageDocumentPreviews();
       renderImages();
     });
 
@@ -1152,7 +1241,28 @@ function renderImages() {
     fileName.textContent = file.name;
     fileName.title = file.name;
 
-    card.append(preview, pageNumber, removeButton, fileName);
+    const metadata = document.createElement("small");
+    metadata.className = "image-metadata";
+    metadata.textContent = entry.imageWidth && entry.imageHeight
+      ? `${entry.imageWidth} × ${entry.imageHeight} px · ${formatBytes(file.size)}`
+      : formatBytes(file.size);
+
+    const ocrSelection = document.createElement("label");
+    ocrSelection.className = "image-ocr-page-select";
+    const ocrCheckbox = document.createElement("input");
+    ocrCheckbox.type = "checkbox";
+    ocrCheckbox.checked = entry.ocrSelected;
+    ocrCheckbox.setAttribute("aria-label", `Include page ${index + 1} in OCR`);
+    ocrCheckbox.addEventListener("change", () => {
+      entry.ocrSelected = ocrCheckbox.checked;
+      clearImageOcrPreview();
+      renderImages();
+    });
+    const ocrLabel = document.createElement("span");
+    ocrLabel.textContent = "OCR page";
+    ocrSelection.append(ocrCheckbox, ocrLabel);
+
+    card.append(preview, pageNumber, removeButton, fileName, metadata, ocrSelection);
     if (entry.cropAnalysis === "analyzing" || entry.cropAnalysis === "pending") {
       const cropStatus = document.createElement("div");
       cropStatus.className = "image-crop-status";
@@ -1190,10 +1300,88 @@ function renderImages() {
   });
 }
 
-async function createPdf() {
-  if (images.length === 0 || createButton.disabled) return;
+function resetImageArtifactPreview() {
+  imageExportArtifactBlob = null;
+  imageExportArtifactName = "";
+  imageArtifactPreviewWrap.hidden = true;
+  imageArtifactPreview.replaceChildren();
+  imageArtifactDownloadButton.disabled = true;
+  imageArtifactRetryButton.hidden = true;
+}
 
+function clearImageOcrPreview() {
+  imageOcrPreviewWrap.hidden = true;
+  imageOcrSource.replaceChildren();
+  imageOcrEditor.replaceChildren();
+  imageOcrOriginalHtml = "";
+  imageOcrModel = [];
+  invalidateOcrWordPreview();
+}
+
+function clearImageDocumentPreviews() {
+  clearImageOcrPreview();
+  resetImageArtifactPreview();
+}
+
+async function showImageArtifactPreview(blob, filename) {
+  imageExportArtifactBlob = blob;
+  imageExportArtifactName = filename;
+  imageArtifactPreviewWrap.hidden = false;
+  imageArtifactPreview.replaceChildren();
+  imageArtifactDownloadButton.disabled = true;
+  imageArtifactRetryButton.hidden = true;
+  imageArtifactPreviewNote.textContent = "Rendering preview from the generated file…";
+  try {
+    if (blob.type === "application/pdf") {
+      const pdfjs = await loadPdfJs();
+      const documentTask = pdfjs.getDocument({ data: await blob.arrayBuffer() });
+      const pdf = await documentTask.promise;
+      try {
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+          const page = await pdf.getPage(pageNumber);
+          const baseViewport = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: Math.min(1.5, 960 / baseViewport.width) });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          canvas.setAttribute("aria-label", `Generated PDF page ${pageNumber} of ${pdf.numPages}`);
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Your browser could not render the generated PDF.");
+          await page.render({ canvasContext: context, viewport }).promise;
+          imageArtifactPreview.append(canvas);
+        }
+        imageArtifactPreviewNote.textContent =
+          `Actual generated PDF · ${pdf.numPages} page${pdf.numPages === 1 ? "" : "s"}.`;
+      } finally {
+        await pdf.destroy();
+      }
+    } else {
+      const mammoth = await loadDocumentLibrary("mammoth");
+      const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+      const nodes = sanitizeWordPreview(result.value);
+      if (nodes.length === 0) throw new Error("The generated DOCX contains no renderable preview content.");
+      imageArtifactPreview.replaceChildren(...nodes);
+      imageArtifactPreviewNote.textContent =
+        "Preview parsed from the actual generated DOCX. Browser pagination and fonts may differ from Microsoft Word.";
+    }
+    imageArtifactDownloadButton.disabled = false;
+  } catch (error) {
+    imageArtifactPreview.replaceChildren();
+    const message = document.createElement("p");
+    message.textContent = error instanceof Error ? error.message : "The generated file could not be previewed.";
+    imageArtifactPreview.append(message);
+    imageArtifactPreviewNote.textContent = "Preview generation failed. The file is not available to download until its preview succeeds.";
+    imageArtifactRetryButton.hidden = false;
+  }
+}
+
+async function createPdf() {
+  if (images.length === 0 || imageExportInProgress || createButton.disabled) return;
+
+  imageExportInProgress = true;
   createButton.disabled = true;
+  imageWordButton.disabled = true;
+  imageOcrWordButton.disabled = true;
   createButton.textContent = "Creating…";
   statusMessage.textContent = "";
   statusMessage.classList.remove("is-success", "is-warning");
@@ -1212,12 +1400,13 @@ async function createPdf() {
         shouldOptimize,
         !targetBytes,
         entry.preview,
-        entry.detectedCrop
+        entry.detectedCrop,
+        entry.decodedImage
       ));
     }
 
     const blob = buildPdf(pages, pageSize);
-    downloadBlob(blob, "kai-images.pdf", statusMessage);
+    await showImageArtifactPreview(blob, "kai-images.pdf");
     const size = formatBytes(blob.size);
     if (targetBytes && blob.size > targetBytes) {
       statusMessage.classList.add("is-warning");
@@ -1227,21 +1416,590 @@ async function createPdf() {
     } else {
       statusMessage.classList.add("is-success");
       statusMessage.textContent = targetBytes
-        ? `Created ${size} PDF and met the selected size target. Image quality and original resolution were preserved.`
-        : `Created ${size} ${pageSize} PDF. Image quality and original resolution were preserved.`;
+        ? `Prepared ${size} PDF and met the selected size target. Review the preview before downloading.`
+        : `Prepared ${size} ${pageSize} PDF. Review the generated page preview before downloading.`;
     }
   } catch (error) {
     statusMessage.textContent = error instanceof Error
       ? `Could not create the PDF: ${error.message}`
       : "Could not create the PDF. Please try again.";
   } finally {
-    createButton.disabled = images.length === 0;
+    imageExportInProgress = false;
+    renderImages();
     createButton.innerHTML = 'Create PDF <span aria-hidden="true">→</span>';
   }
 }
 
-async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview, selectedCrop) {
-  const image = file.type === "image/jpeg" && preview?.complete && preview.naturalWidth ? preview : await loadImage(file);
+async function createWordFromImages() {
+  if (images.length === 0 || imageExportInProgress || imageWordButton.disabled) return;
+  imageExportInProgress = true;
+  createButton.disabled = true;
+  imageWordButton.disabled = true;
+  imageOcrWordButton.disabled = true;
+  imageWordButton.textContent = "Creating…";
+  statusMessage.textContent = "";
+  statusMessage.classList.remove("is-success", "is-warning");
+
+  try {
+    const { fitImageToPage } = await import("./pdf-to-word-core.mjs");
+    const docx = await loadDocumentLibrary("docx");
+    const sections = [];
+    for (const entry of images.slice()) {
+      const image = entry.decodedImage ?? await loadImage(entry.file);
+      entry.decodedImage = image;
+      const crop = autoCrop.checked && entry.cropAccepted ? entry.detectedCrop : null;
+      const landscape = image.naturalWidth > image.naturalHeight;
+      const pageWidth = landscape ? 1123 : 794;
+      const pageHeight = landscape ? 794 : 1123;
+      let data;
+      let outputWidth = image.naturalWidth;
+      let outputHeight = image.naturalHeight;
+      if (crop?.corners) {
+        const canvas = rectifyPaperToCanvas(image, crop, 3000);
+        const blob = await canvasToBlob(canvas, "image/jpeg", 0.92);
+        data = new Uint8Array(await blob.arrayBuffer());
+        outputWidth = canvas.width;
+        outputHeight = canvas.height;
+      } else if (entry.file.type === "image/png") {
+        data = new Uint8Array(await entry.file.arrayBuffer());
+      } else if (entry.file.type === "image/jpeg") {
+        const original = new Uint8Array(await entry.file.arrayBuffer());
+        if (hasNormalJpegOrientation(original)) data = original;
+        else {
+          const canvas = document.createElement("canvas");
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const context = canvas.getContext("2d", { alpha: false });
+          if (!context) throw new Error(`Your browser could not process ${entry.file.name}.`);
+          context.drawImage(image, 0, 0);
+          const blob = await canvasToBlob(canvas, "image/jpeg", 0.94);
+          data = new Uint8Array(await blob.arrayBuffer());
+        }
+      } else {
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error(`Your browser could not process ${entry.file.name}.`);
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0);
+        const blob = await canvasToBlob(canvas, "image/png");
+        data = new Uint8Array(await blob.arrayBuffer());
+      }
+
+      const dimensions = fitImageToPage(outputWidth, outputHeight, pageWidth, pageHeight);
+      const imageRun = new window.docx.ImageRun({
+        data,
+        floating: fullPageImagePosition(),
+        transformation: {
+          width: dimensions.width,
+          height: dimensions.height
+        }
+      });
+      sections.push({
+        properties: { page: a4PageProperties(landscape, true) },
+        children: [new window.docx.Paragraph({
+          children: [imageRun],
+          alignment: window.docx.AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 }
+        })]
+      });
+    }
+
+    const documentFile = createDocxDocument(sections);
+    const blob = await docx.Packer.toBlob(documentFile);
+    const outputName = "kai-images.docx";
+    await showImageArtifactPreview(blob, outputName);
+    statusMessage.classList.add("is-success");
+    statusMessage.textContent = `Prepared ${outputName} with ${images.length} image page${images.length === 1 ? "" : "s"}. Review the generated file preview before downloading.`;
+  } catch (error) {
+    statusMessage.textContent = error instanceof Error
+      ? `Could not create the Word document: ${error.message}`
+      : "Could not create the Word document. Please try again.";
+  } finally {
+    imageExportInProgress = false;
+    imageWordButton.innerHTML = 'Create Word <span aria-hidden="true">→</span>';
+    renderImages();
+  }
+}
+
+async function createOcrWordFromImages() {
+  const selectedImages = images.filter((entry) => entry.ocrSelected);
+  if (images.length === 0 || imageExportInProgress || imageOcrWordButton.disabled) return;
+  if (selectedImages.length === 0) {
+    statusMessage.textContent = "Select at least one uploaded page for OCR.";
+    return;
+  }
+  imageExportInProgress = true;
+  createButton.disabled = true;
+  imageWordButton.disabled = true;
+  imageOcrWordButton.disabled = true;
+  imageOcrWordButton.textContent = "Recognizing…";
+  statusMessage.textContent = "";
+  statusMessage.classList.remove("is-success", "is-warning");
+
+  try {
+    if (!window.KaiOcr) throw new Error("The OCR module could not load. Reload the page and try again.");
+    const { layoutRecognizedImageLines } = await import("./image-ocr-word-core.mjs");
+    const recognizedPages = [];
+    for (const [index, entry] of selectedImages.entries()) {
+      statusMessage.textContent = `Recognizing text in image ${index + 1} of ${selectedImages.length}…`;
+      const image = entry.decodedImage ?? await loadImage(entry.file);
+      entry.decodedImage = image;
+      const crop = autoCrop.checked && entry.cropAccepted ? entry.detectedCrop : null;
+      let canvas = crop?.corners
+        ? scaleOcrCanvas(rectifyPaperToCanvas(image, crop, 3000), 3000)
+        : createImageOcrCanvas(image, 3000);
+      const reportProgress = (progress) => {
+        if (progress.status === "recognizing text") {
+          statusMessage.textContent =
+            `Recognizing image ${index + 1} of ${selectedImages.length} (${Math.round(progress.progress * 100)}%)…`;
+        }
+      };
+      let result = await window.KaiOcr.recognize(canvas, reportProgress, {
+        language: imageOcrLanguage.value
+      });
+      const layoutLines = () => layoutRecognizedImageLines(getRecognizedImageLines(result), {
+        imageWidth: canvas.width,
+        imageHeight: canvas.height,
+        pageWidthTwips: canvas.width > canvas.height ? 16838 : 11906,
+        pageHeightTwips: canvas.width > canvas.height ? 11906 : 16838
+      });
+      let recognizedLines = layoutLines();
+      if (recognizedLines.length === 0 && crop?.corners) {
+        statusMessage.textContent =
+          `No text found in the selected crop for page ${index + 1}; retrying the original image…`;
+        canvas = createImageOcrCanvas(image, 3000);
+        result = await window.KaiOcr.recognize(canvas, reportProgress, {
+          language: imageOcrLanguage.value
+        });
+        recognizedLines = layoutLines();
+      }
+      if (recognizedLines.length === 0) {
+        statusMessage.textContent =
+          `No text found on page ${index + 1}; improving contrast and retrying OCR…`;
+        canvas = createEnhancedImageOcrCanvas(image, 3000);
+        result = await window.KaiOcr.recognize(canvas, reportProgress, {
+          language: imageOcrLanguage.value
+        });
+        recognizedLines = layoutLines();
+      }
+      if (recognizedLines.length === 0) {
+        throw new Error(
+          `OCR could not recognize text in ${entry.file.name}, even after improving image contrast. Check that the page is upright and readable, or select the language used in the image.`
+        );
+      }
+
+      recognizedPages.push({
+        entry,
+        lines: recognizedLines,
+        landscape: canvas.width > canvas.height,
+        width: canvas.width,
+        height: canvas.height
+      });
+    }
+
+    renderImageOcrPreview(recognizedPages);
+    statusMessage.classList.add("is-success");
+    statusMessage.textContent =
+      `OCR finished for ${recognizedPages.length} selected page${recognizedPages.length === 1 ? "" : "s"}. Review and correct the editable text before generating Word.`;
+  } catch (error) {
+    statusMessage.textContent = error instanceof Error
+      ? `Could not create the OCR Word document: ${error.message}`
+      : "Could not create the OCR Word document. Please try again.";
+  } finally {
+    imageExportInProgress = false;
+    imageOcrWordButton.innerHTML = 'Create Word (OCR) <span aria-hidden="true">→</span>';
+    renderImages();
+  }
+}
+
+function renderImageOcrPreview(pages) {
+  imageOcrSource.replaceChildren();
+  imageOcrEditor.replaceChildren();
+  pages.forEach(({ entry, lines, landscape, width, height }, pageIndex) => {
+    const sourceCard = document.createElement("figure");
+    sourceCard.className = "image-ocr-source-page";
+    const image = document.createElement("img");
+    image.src = entry.previewUrl || entry.url;
+    image.alt = `Original page ${pageIndex + 1}: ${entry.file.name}`;
+    const caption = document.createElement("figcaption");
+    caption.textContent = `Page ${pageIndex + 1} · ${width} × ${height}`;
+    sourceCard.append(image, caption);
+    imageOcrSource.append(sourceCard);
+
+    const page = document.createElement("section");
+    page.className = "document-page";
+    page.dataset.pdfLines = "true";
+    page.dataset.landscape = String(landscape);
+    page.dataset.imageWidth = String(width);
+    page.dataset.imageHeight = String(height);
+    page.contentEditable = "true";
+    page.setAttribute("aria-label", `Editable OCR page ${pageIndex + 1}`);
+    const pageWidthTwips = landscape ? 16838 : 11906;
+    const contentWidthTwips = pageWidthTwips - 1700;
+    lines.forEach((line) => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = line.text;
+      paragraph.dataset.pdfLine = "true";
+      paragraph.dataset.pdfIndent = String(line.leftIndent / 20);
+      paragraph.dataset.pdfBefore = String(line.spacingBefore / 20);
+      paragraph.dataset.docxSize = String(line.fontSize);
+      if (line.leftIndent > 0) {
+        paragraph.style.marginLeft = `${Math.min(100, line.leftIndent / contentWidthTwips * 100)}%`;
+      }
+      if (Number.isFinite(line.confidence) && line.confidence < 60) {
+        paragraph.classList.add("image-ocr-low-confidence");
+        paragraph.title = `Low OCR confidence (${Math.round(line.confidence)}%). Check this text.`;
+      }
+      page.append(paragraph);
+    });
+    imageOcrEditor.append(page);
+  });
+  imageOcrOriginalHtml = imageOcrEditor.innerHTML;
+  imageOcrPreviewWrap.hidden = false;
+  syncImageOcrModel();
+  imageOcrPreviewWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function syncImageOcrModel() {
+  imageOcrModel = Array.from(imageOcrEditor.querySelectorAll(":scope > .document-page"))
+    .map((page) => ({
+      html: page.innerHTML,
+      landscape: page.dataset.landscape === "true",
+      width: Number(page.dataset.imageWidth) || 0,
+      height: Number(page.dataset.imageHeight) || 0
+    }));
+  invalidateOcrWordPreview();
+}
+
+function invalidateOcrWordPreview() {
+  imageOcrGeneratedBlob = null;
+  imageOcrGeneratedFilename = "";
+  imageOcrDownloadButton.disabled = true;
+  imageOcrDownloadButton.textContent = "Download reviewed file";
+  imageOcrFinalPreview.replaceChildren();
+  imageOcrFinalPreview.hidden = true;
+  imageOcrFinalNote.hidden = true;
+}
+
+function createOcrModelEditor() {
+  const modelEditor = document.createElement("div");
+  for (const modelPage of imageOcrModel) {
+    const page = document.createElement("section");
+    page.className = "document-page";
+    page.dataset.landscape = String(modelPage.landscape);
+    page.dataset.imageWidth = String(modelPage.width);
+    page.dataset.imageHeight = String(modelPage.height);
+    page.innerHTML = modelPage.html;
+    modelEditor.append(page);
+  }
+  return modelEditor;
+}
+
+function sanitizeOcrExportEditor(editor) {
+  const safeTags = new Set([
+    "A", "B", "BR", "DIV", "EM", "H1", "H2", "H3", "H4", "H5", "H6",
+    "IMG", "LI", "OL", "P", "S", "SECTION", "SPAN", "STRIKE", "STRONG",
+    "TABLE", "TBODY", "TD", "TH", "THEAD", "TR", "U", "UL"
+  ]);
+  editor.querySelectorAll("*").forEach((element) => {
+    if (!safeTags.has(element.tagName)) {
+      element.replaceWith(...element.childNodes);
+      return;
+    }
+    for (const attribute of Array.from(element.attributes)) {
+      const name = attribute.name.toLowerCase();
+      const allowed = ["style", "href", "src", "alt", "colspan", "rowspan"];
+      if (name.startsWith("on") || !allowed.includes(name)) element.removeAttribute(attribute.name);
+    }
+    if (element.hasAttribute("style") && /url\s*\(|expression\s*\(/i.test(element.getAttribute("style"))) {
+      element.removeAttribute("style");
+    }
+    if (element.tagName === "A" && !/^(https?:|mailto:)/i.test(element.getAttribute("href") ?? "")) {
+      element.removeAttribute("href");
+    }
+    if (element.tagName === "IMG" && !/^(data:image\/(png|jpeg|gif|webp);|blob:)/i.test(element.getAttribute("src") ?? "")) {
+      element.remove();
+    }
+  });
+  return editor;
+}
+
+function markdownInline(node) {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+  if (node.nodeType !== Node.ELEMENT_NODE) return "";
+  const content = Array.from(node.childNodes, markdownInline).join("");
+  if (["STRONG", "B"].includes(node.tagName)) return `**${content}**`;
+  if (["EM", "I"].includes(node.tagName)) return `*${content}*`;
+  if (["S", "STRIKE"].includes(node.tagName)) return `~~${content}~~`;
+  if (node.tagName === "BR") return "  \n";
+  if (node.tagName === "A") {
+    const href = node.getAttribute("href");
+    return href && /^(https?:|mailto:)/i.test(href) ? `[${content}](${href})` : content;
+  }
+  return content;
+}
+
+function serializeOcrMarkdown(editor) {
+  const pageMarkdown = Array.from(editor.children, (page) => {
+    const blocks = [];
+    for (const block of page.children) {
+      if (/^H[1-6]$/.test(block.tagName)) {
+        blocks.push(`${"#".repeat(Number(block.tagName[1]))} ${markdownInline(block).trim()}`);
+      } else if (block.tagName === "UL" || block.tagName === "OL") {
+        Array.from(block.children).forEach((item, index) => {
+          blocks.push(block.tagName === "UL"
+            ? `- ${markdownInline(item).trim()}`
+            : `${index + 1}. ${markdownInline(item).trim()}`);
+        });
+      } else if (block.tagName === "TABLE") {
+        const rows = Array.from(block.querySelectorAll("tr"), (row) =>
+          `| ${Array.from(row.children, (cell) => markdownInline(cell).trim()).join(" | ")} |`);
+        if (rows.length) {
+          blocks.push(rows[0], `| ${rows[0].split("|").slice(1, -1).map(() => "---").join(" | ")} |`, ...rows.slice(1));
+        }
+      } else {
+        const text = markdownInline(block).trim();
+        if (text) blocks.push(text);
+      }
+    }
+    return blocks.join("\n\n");
+  });
+  return pageMarkdown.filter(Boolean).join("\n\n---\n\n");
+}
+
+async function generateOcrOutputPreview() {
+  if (!imageOcrEditor.querySelector(".document-page") || imageOcrGenerateButton.disabled) return;
+  imageOcrGenerateButton.disabled = true;
+  imageOcrGenerateButton.textContent = "Generating and rendering…";
+  statusMessage.classList.remove("is-success");
+  statusMessage.textContent = "Generating the selected output from your edited preview…";
+  try {
+    const modelEditor = createOcrModelEditor();
+    const outputType = imageOcrOutputType.value;
+    let blob;
+    let filename;
+    let previewNote;
+    imageOcrFinalPreview.replaceChildren();
+    if (outputType === "docx") {
+      const docx = await loadDocumentLibrary("docx");
+      const sections = await createWordSectionsFromPreview(modelEditor, false);
+      if (sections.length === 0) throw new Error("The edited preview has no exportable text.");
+      const documentFile = createDocxDocument(sections);
+      blob = await docx.Packer.toBlob(documentFile);
+      filename = "kai-images-ocr.docx";
+      const [mammoth, JSZip] = await Promise.all([
+        loadDocumentLibrary("mammoth"),
+        loadDocumentLibrary("JSZip")
+      ]);
+      const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+      const previewNodes = sanitizeWordPreview(result.value);
+      if (previewNodes.length === 0) throw new Error("The generated Word file could not be rendered for preview.");
+      const wordPackage = await JSZip.loadAsync(blob);
+      const documentXml = await wordPackage.file("word/document.xml")?.async("text");
+      if (!documentXml) throw new Error("The generated Word file is missing its document content.");
+      const artifactPreviewNodes = applyDocxParagraphIndentation(previewNodes, documentXml);
+      imageOcrFinalPreview.replaceChildren(...artifactPreviewNodes);
+      previewNote = "Preview parsed from the generated DOCX artifact; pagination may differ from Microsoft Word.";
+    } else if (outputType === "txt") {
+      const text = Array.from(modelEditor.children, (page) => page.innerText.trim()).join("\n\n");
+      blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      filename = "kai-images-ocr.txt";
+      const preview = document.createElement("pre");
+      preview.textContent = await blob.text();
+      imageOcrFinalPreview.append(preview);
+      previewNote = "Preview of the generated plain-text file.";
+    } else if (outputType === "html") {
+      const safeEditor = sanitizeOcrExportEditor(modelEditor);
+      const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>OCR document</title><style>body{font:12pt/1.5 Arial,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#172f3b}.document-page{margin-bottom:2rem}.document-page+ .document-page{break-before:page}</style></head><body>${safeEditor.innerHTML}</body></html>`;
+      blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      filename = "kai-images-ocr.html";
+      const frame = document.createElement("iframe");
+      frame.setAttribute("sandbox", "");
+      frame.title = "Generated OCR HTML preview";
+      frame.srcdoc = await blob.text();
+      imageOcrFinalPreview.append(frame);
+      previewNote = "Sandboxed preview of the generated HTML file; active scripts are disabled.";
+    } else if (outputType === "markdown") {
+      const markdown = serializeOcrMarkdown(modelEditor);
+      blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+      filename = "kai-images-ocr.md";
+      const preview = document.createElement("pre");
+      preview.textContent = await blob.text();
+      imageOcrFinalPreview.append(preview);
+      previewNote = "Preview of the generated Markdown source.";
+    } else {
+      throw new Error("Choose a supported OCR output format.");
+    }
+    imageOcrGeneratedBlob = blob;
+    imageOcrGeneratedFilename = filename;
+    imageOcrDownloadButton.disabled = false;
+    imageOcrFinalPreview.hidden = false;
+    imageOcrFinalNote.hidden = false;
+    imageOcrFinalNote.textContent = previewNote;
+    imageOcrDownloadButton.textContent = `Download ${filename}`;
+    statusMessage.classList.add("is-success");
+    statusMessage.textContent = `The ${filename} preview is ready. Download the same generated file when it looks right.`;
+    imageOcrFinalPreview.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    statusMessage.textContent = error instanceof Error
+      ? `Could not generate the selected preview: ${error.message}`
+      : "Could not generate the selected preview. Please try again.";
+  } finally {
+    imageOcrGenerateButton.disabled = false;
+    imageOcrGenerateButton.textContent = "Regenerate preview";
+  }
+}
+
+function applyDocxParagraphIndentation(previewNodes, documentXml) {
+  const wordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const parsedXml = new DOMParser().parseFromString(documentXml, "application/xml");
+  if (parsedXml.querySelector("parsererror")) {
+    throw new Error("The generated Word paragraph formatting could not be read.");
+  }
+  const wordParagraphs = Array.from(parsedXml.getElementsByTagNameNS(wordNamespace, "p"));
+  const preview = document.createElement("div");
+  preview.append(...previewNodes);
+  const previewParagraphs = Array.from(preview.querySelectorAll("p"));
+  for (const [index, wordParagraph] of wordParagraphs.entries()) {
+    const paragraph = previewParagraphs[index];
+    if (!paragraph) break;
+    const indent = wordParagraph.getElementsByTagNameNS(wordNamespace, "ind")[0];
+    const leftTwips = Number.parseFloat(indent?.getAttributeNS(wordNamespace, "left") ?? "");
+    if (Number.isFinite(leftTwips) && leftTwips > 0) {
+      paragraph.style.marginLeft = `${leftTwips / 15}px`;
+    }
+  }
+  return Array.from(preview.childNodes);
+}
+
+function createImageOcrCanvas(image, maxDimension) {
+  const scale = Math.min(2, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("Your browser could not prepare the image for OCR.");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function getRecognizedImageLines(result) {
+  const lines = Array.isArray(result.data?.lines) ? result.data.lines : [];
+  if (lines.some((line) => typeof line.text === "string" && line.text.trim())) return lines;
+  const text = typeof result.data?.text === "string" ? result.data.text : "";
+  return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => ({ text: line }));
+}
+
+function createEnhancedImageOcrCanvas(image, maxDimension) {
+  const canvas = createImageOcrCanvas(image, maxDimension);
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Your browser could not enhance the image for OCR.");
+  const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = imageData.data;
+  const histogram = new Uint32Array(256);
+  let luminanceTotal = 0;
+
+  for (let index = 0; index < pixels.length; index += 4) {
+    const luminance = Math.round(
+      pixels[index] * 0.299 + pixels[index + 1] * 0.587 + pixels[index + 2] * 0.114
+    );
+    pixels[index] = luminance;
+    histogram[luminance] += 1;
+    luminanceTotal += luminance;
+  }
+
+  const pixelCount = pixels.length / 4;
+  let backgroundCutoff = Math.round(pixelCount * 0.01);
+  let foregroundCutoff = Math.round(pixelCount * 0.99);
+  let low = 0;
+  let high = 255;
+  let cumulative = 0;
+  for (let value = 0; value < histogram.length; value += 1) {
+    cumulative += histogram[value];
+    if (cumulative >= backgroundCutoff) {
+      low = value;
+      break;
+    }
+  }
+  cumulative = 0;
+  for (let value = 0; value < histogram.length; value += 1) {
+    cumulative += histogram[value];
+    if (cumulative >= foregroundCutoff) {
+      high = value;
+      break;
+    }
+  }
+
+  if (high <= low) return canvas;
+  const thresholdHistogram = new Uint32Array(256);
+  const range = Math.max(1, high - low);
+  let thresholdPixelCount = 0;
+  for (let value = low; value <= high; value += 1) {
+    const stretched = Math.max(0, Math.min(255, Math.round(((value - low) / range) * 255)));
+    thresholdHistogram[stretched] += histogram[value];
+    thresholdPixelCount += histogram[value];
+  }
+  let weightedTotal = 0;
+  for (let value = 0; value < thresholdHistogram.length; value += 1) {
+    weightedTotal += value * thresholdHistogram[value];
+  }
+  let backgroundWeight = 0;
+  let backgroundTotal = 0;
+  let threshold = 127;
+  let bestVariance = -1;
+  for (let value = 0; value < thresholdHistogram.length; value += 1) {
+    backgroundWeight += thresholdHistogram[value];
+    if (backgroundWeight === 0) continue;
+    const foregroundWeight = thresholdPixelCount - backgroundWeight;
+    if (foregroundWeight === 0) break;
+    backgroundTotal += value * thresholdHistogram[value];
+    const meanDifference = backgroundTotal / backgroundWeight - (weightedTotal - backgroundTotal) / foregroundWeight;
+    const variance = backgroundWeight * foregroundWeight * meanDifference * meanDifference;
+    if (variance > bestVariance) {
+      bestVariance = variance;
+      threshold = value;
+    }
+  }
+
+  const darkBackground = luminanceTotal / pixelCount < 127;
+  for (let index = 0; index < pixels.length; index += 4) {
+    const stretched = Math.max(0, Math.min(255, Math.round(((pixels[index] - low) / range) * 255)));
+    const isForeground = darkBackground ? stretched > threshold : stretched <= threshold;
+    const value = isForeground ? 0 : 255;
+    pixels[index] = value;
+    pixels[index + 1] = value;
+    pixels[index + 2] = value;
+  }
+  context.putImageData(imageData, 0, 0);
+  return canvas;
+}
+
+function scaleOcrCanvas(source, maxDimension) {
+  const scale = Math.min(2, maxDimension / Math.max(source.width, source.height));
+  if (scale === 1) return source;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("Your browser could not prepare the image for OCR.");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+async function imageToPdfPage(file, shouldAutoCrop, shouldOptimizeSize, useFastCompression = true, preview, selectedCrop, decodedImage) {
+  const image = decodedImage
+    ?? (file.type === "image/jpeg" && preview?.complete && preview.naturalWidth ? preview : await loadImage(file));
   const crop = shouldAutoCrop ? selectedCrop || await detectPaperCrop(image) : null;
   const sourceWidth = crop?.width ?? image.naturalWidth;
   const sourceHeight = crop?.height ?? image.naturalHeight;
@@ -1507,6 +2265,9 @@ async function detectPaperCrop(image) {
 }
 
 function loadImage(file) {
+  if (file.type === "image/tiff" || /\.tiff?$/i.test(file.name)) {
+    return loadTiffImage(file);
+  }
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const image = new Image();
@@ -1519,6 +2280,42 @@ function loadImage(file) {
       reject(new Error(`Could not open ${file.name}.`));
     };
     image.src = url;
+  });
+}
+
+async function loadTiffImage(file) {
+  const decoder = await loadDocumentLibrary("UTIF");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const ifds = decoder.decode(bytes);
+  const firstPage = ifds[0];
+  const width = firstPage?.t256?.[0] ?? firstPage?.width;
+  const height = firstPage?.t257?.[0] ?? firstPage?.height;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+    throw new Error(`Could not read the TIFF dimensions for ${file.name}.`);
+  }
+  if (width * height > 50_000_000) {
+    throw new Error(`${file.name} exceeds the 50 megapixel browser processing limit.`);
+  }
+  decoder.decodeImage(bytes, firstPage);
+  const pixels = decoder.toRGBA8(firstPage);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error(`Your browser could not decode ${file.name}.`);
+  context.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0);
+  const image = new Image();
+  image.src = canvas.toDataURL("image/png");
+  await image.decode();
+  return image;
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Your browser could not prepare the image."));
+    }, type, quality);
   });
 }
 
@@ -2544,13 +3341,6 @@ async function buildPdfPreview(pdfDocument, mode) {
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: context, viewport }).promise;
-      if (isBlankPage(context, canvas.width, canvas.height)) {
-        canvas.width = 0;
-        canvas.height = 0;
-        skipped += 1;
-        continue;
-      }
-
       const png = await new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
           if (blob) resolve(blob);
@@ -2678,7 +3468,7 @@ async function createWordSectionsFromPreview(editor, fullPageImages) {
 
   for (const [pageIndex, page] of pages.entries()) {
     const landscape = page.dataset.landscape === "true";
-    const children = await createDocxBlocks(page, landscape);
+    const children = await createDocxBlocks(page, landscape, fullPageImages);
     if (children.length === 0) continue;
     sections.push({
       properties: { page: a4PageProperties(landscape, fullPageImages) },
@@ -2688,7 +3478,7 @@ async function createWordSectionsFromPreview(editor, fullPageImages) {
   return sections;
 }
 
-async function createDocxBlocks(container, landscape = container.dataset.landscape === "true") {
+async function createDocxBlocks(container, landscape = container.dataset.landscape === "true", fullPageImages = false) {
   const blocks = [];
   for (const node of container.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -2713,7 +3503,7 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
       continue;
     }
     if (tag === "IMG") {
-      const image = await createDocxImage(node, container.dataset.landscape === "true");
+      const image = await createDocxImage(node, container.dataset.landscape === "true", fullPageImages);
       if (image) blocks.push(new window.docx.Paragraph({
         children: [image],
         alignment: window.docx.AlignmentType.CENTER,
@@ -2723,7 +3513,7 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
     }
     if (["DIV", "UL", "OL", "COLGROUP", "TBODY", "THEAD", "TR"].includes(tag)) {
       if (tag === "DIV" && !node.textContent.trim() && !node.querySelector("img")) continue;
-      blocks.push(...await createDocxBlocks(node, landscape));
+      blocks.push(...await createDocxBlocks(node, landscape, fullPageImages));
       continue;
     }
 
@@ -2741,7 +3531,7 @@ async function createDocxBlocks(container, landscape = container.dataset.landsca
       fontSize,
       font: docxFontFamily(node),
       color: docxTextColor(node)
-    }, landscape);
+    }, landscape, fullPageImages);
     if (runs.length === 0) continue;
     const lineSpacing = Number.parseFloat(node.style?.lineHeight ?? "");
     const paragraphOptions = {
@@ -2846,7 +3636,7 @@ async function createDocxTable(element, landscape) {
   });
 }
 
-async function createDocxRuns(nodes, formatting = {}, landscape = false) {
+async function createDocxRuns(nodes, formatting = {}, landscape = false, fullPageImages = false) {
   const runs = [];
   for (const node of nodes) {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -2870,7 +3660,7 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) continue;
     if (node.tagName === "IMG") {
-      const image = await createDocxImage(node, landscape);
+      const image = await createDocxImage(node, landscape, fullPageImages);
       if (image) runs.push(image);
       continue;
     }
@@ -2895,7 +3685,7 @@ async function createDocxRuns(nodes, formatting = {}, landscape = false) {
       superScript: formatting.superScript || node.style?.verticalAlign === "super",
       subScript: formatting.subScript || node.style?.verticalAlign === "sub"
     };
-    runs.push(...await createDocxRuns(node.childNodes, nextFormatting, landscape));
+    runs.push(...await createDocxRuns(node.childNodes, nextFormatting, landscape, fullPageImages));
   }
   return runs;
 }
@@ -2936,21 +3726,22 @@ function docxBackgroundColor(element) {
   return rgb.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
-async function createDocxImage(element, landscape) {
+async function createDocxImage(element, landscape, fullPageImages = false) {
+  const { fitImageToPage } = await import("./pdf-to-word-core.mjs");
   if (!element.naturalWidth) await element.decode();
   const data = pdfPreviewImageData.get(element)
     ?? new Uint8Array(await (await fetch(element.src)).arrayBuffer());
   if (data.length === 0) return null;
   const isSignature = element.classList.contains("document-signature");
-  const maxWidth = isSignature ? 270 : landscape ? 1050 : 720;
-  const maxHeight = isSignature ? 78 : landscape ? 720 : 1050;
-  const scale = Math.min(1, maxWidth / element.naturalWidth, maxHeight / element.naturalHeight);
+  const maxWidth = isSignature ? 270 : fullPageImages ? (landscape ? 1123 : 794) : landscape ? 1050 : 720;
+  const maxHeight = isSignature ? 78 : fullPageImages ? (landscape ? 794 : 1123) : landscape ? 720 : 1050;
+  const dimensions = fitImageToPage(element.naturalWidth, element.naturalHeight, maxWidth, maxHeight);
   const width = Math.max(1, isSignature
-    ? Number.parseFloat(element.style.width) || element.naturalWidth * scale
-    : element.naturalWidth * scale);
+    ? Number.parseFloat(element.style.width) || dimensions.width
+    : dimensions.width);
   const height = Math.max(1, isSignature
-    ? Number.parseFloat(element.style.height) || element.naturalHeight * scale
-    : element.naturalHeight * scale);
+    ? Number.parseFloat(element.style.height) || dimensions.height
+    : dimensions.height);
   const floating = isSignature
     ? {
       horizontalPosition: {
@@ -2970,6 +3761,8 @@ async function createDocxImage(element, landscape) {
       wrap: { type: window.docx.TextWrappingType.NONE },
       allowOverlap: true
     }
+    : fullPageImages
+      ? fullPageImagePosition()
     : undefined;
   return new window.docx.ImageRun({
     data,
@@ -2979,16 +3772,6 @@ async function createDocxImage(element, landscape) {
       height
     }
   });
-}
-
-function isBlankPage(context, width, height) {
-  const pixels = context.getImageData(0, 0, width, height).data;
-  for (let index = 0; index < pixels.length; index += 4) {
-    if (pixels[index] < 248 || pixels[index + 1] < 248 || pixels[index + 2] < 248) {
-      return false;
-    }
-  }
-  return true;
 }
 
 function a4PageProperties(landscape, noMargins = false) {
@@ -3002,7 +3785,22 @@ function a4PageProperties(landscape, noMargins = false) {
   };
 }
 
-function downloadBlob(blob, filename, statusElement) {
+function fullPageImagePosition() {
+  return {
+    horizontalPosition: {
+      relative: window.docx.HorizontalPositionRelativeFrom.PAGE,
+      offset: 0
+    },
+    verticalPosition: {
+      relative: window.docx.VerticalPositionRelativeFrom.PAGE,
+      offset: 0
+    },
+    wrap: { type: window.docx.TextWrappingType.NONE },
+    allowOverlap: true
+  };
+}
+
+function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -3023,11 +3821,3 @@ function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-// Studio navigation opens the matching local tool directly.
-function openLinkedTool() {
-  const tab = toolTabs.find((item) => "#" + item.id === window.location.hash);
-  if (tab) selectTool(tab);
-}
-window.addEventListener("hashchange", openLinkedTool);
-openLinkedTool();

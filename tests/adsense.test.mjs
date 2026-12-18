@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { publicAssets } from '../public-assets.mjs';
+import { pageRoutes } from '../page-routes.mjs';
 import { writePublicAssets } from '../ops/build-static.mjs';
 import { createApp } from '../server.mjs';
 
@@ -19,8 +20,24 @@ test('Workers assets include the seller record and inert verification code on el
   await writePublicAssets(output);
   const entries = await readdir(output, { recursive: true, withFileTypes: true });
   const files = entries.filter(entry => entry.isFile()).map(entry => relative(output, join(entry.parentPath, entry.name)));
-  assert.deepEqual(files.sort(), [...publicAssets, '_headers'].sort());
-  for (const privatePath of ['_headers', 'server.mjs', 'public-assets.mjs', 'package.json', 'wrangler.jsonc', '.env', '.git/config', 'backend/db.mjs', 'ops/build-static.mjs']) {
+  const staticFiles = files.filter(file => !file.startsWith('pdf-runtime/'));
+  const pdfRuntimeFiles = files.filter(file => file.startsWith('pdf-runtime/'));
+  assert.deepEqual(staticFiles.sort(), [...publicAssets, '_headers', '_redirects'].sort());
+  const rewrites = (await readFile(join(output, '_redirects'), 'utf8')).trim().split('\n');
+  const staticPages = new Map([['/', 'index.html'], ['/studio', 'studio.html'], ['/guide', 'guide.html'], ['/policies', 'policies.html']]);
+  const hostedPages = new Map(staticPages);
+  for (const rule of rewrites) {
+    const [from, to, status] = rule.split(' ');
+    assert.equal(status, '200', rule);
+    assert.ok(staticPages.has(to), rule);
+    hostedPages.set(from, staticPages.get(to));
+  }
+  assert.deepEqual(hostedPages, pageRoutes);
+  assert.ok(pdfRuntimeFiles.includes('pdf-runtime/pdf.worker.min.mjs'));
+  assert.ok(pdfRuntimeFiles.includes('pdf-runtime/fontkit.umd.min.js'));
+  assert.ok(pdfRuntimeFiles.includes('pdf-runtime/cmaps/Adobe-CNS1-0.bcmap'));
+  assert.ok(pdfRuntimeFiles.includes('pdf-runtime/standard_fonts/LiberationSans-Regular.ttf'));
+  for (const privatePath of ['_headers', '_redirects', 'server.mjs', 'public-assets.mjs', 'package.json', 'wrangler.jsonc', '.env', '.git/config', 'backend/db.mjs', 'ops/build-static.mjs']) {
     assert.ok(!publicAssets.includes(privatePath), privatePath);
   }
   assert.equal(await readFile(join(output, 'ads.txt'), 'utf8'), seller);
@@ -47,20 +64,21 @@ test('Workers assets include the seller record and inert verification code on el
   }
   for (const [page, url] of [
     ['index.html', 'https://kalstudio.win/'],
-    ['guide.html', 'https://kalstudio.win/guide.html'],
-    ['policies.html', 'https://kalstudio.win/policies.html'],
-    ['studio.html', 'https://kalstudio.win/studio.html']
+    ['guide.html', 'https://kalstudio.win/guide'],
+    ['policies.html', 'https://kalstudio.win/policies'],
+    ['studio.html', 'https://kalstudio.win/workspace']
   ]) {
     const html = await readFile(join(output, page), 'utf8');
-    assert.match(html, new RegExp(`<link rel="canonical" href="${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">`), page);
+    const escapedUrl = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(html, new RegExp(`<link\\b(?=[^>]*\\brel=["']canonical["'])(?=[^>]*\\bhref=["']${escapedUrl}["'])[^>]*>`, 'i'), page);
   }
   const studioHtml = await readFile(join(output, 'studio.html'), 'utf8');
   assert.match(studioHtml, /<meta name="robots" content="noindex, nofollow">/);
   const sitemap = await readFile(join(output, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /https:\/\/kalstudio\.win\//);
-  assert.match(sitemap, /https:\/\/kalstudio\.win\/guide\.html/);
-  assert.match(sitemap, /https:\/\/kalstudio\.win\/policies\.html/);
-  assert.doesNotMatch(sitemap, /studio\.html/);
+  assert.match(sitemap, /https:\/\/kalstudio\.win\/guide</);
+  assert.match(sitemap, /https:\/\/kalstudio\.win\/policies</);
+  assert.doesNotMatch(sitemap, /workspace|studio\.html/);
   for (const file of publicAssets.filter(file => /\.(?:html|m?js)$/.test(file))) {
     const source = await readFile(join(output, file), 'utf8');
     assert.doesNotMatch(source, /<ins\b[^>]*\badsbygoogle\b|adsbygoogle[^;\n]*\.push\s*\(/i, file);
@@ -82,7 +100,7 @@ test('Express serves public verification assets and preserves account-specific r
   const sitemap = await fetch(origin + '/sitemap.xml');
   assert.equal(sitemap.status, 200);
   assert.match(sitemap.headers.get('content-type'), /(?:application|text)\/xml/);
-  assert.match(await sitemap.text(), /https:\/\/kalstudio\.win\/guide\.html/);
+  assert.match(await sitemap.text(), /https:\/\/kalstudio\.win\/guide</);
 
   const config = await fetch(origin + '/signature-config.js');
   assert.equal(config.status, 200);

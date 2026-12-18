@@ -1,22 +1,33 @@
-"use strict";
+import { pageRoutes } from "./page-routes.mjs";
 
-const CACHE_NAME = "kai-app-shell-v60";
+const CACHE_NAME = "kai-app-shell-v103";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=44",
+  "./page-routes.mjs",
+  "./react-shell.js?v=2",
+  "./pdf-runtime.js?v=1",
+  "./pdf-runtime/pdf.worker.min.mjs",
+  "./pdf-runtime/fontkit.umd.min.js",
+  "./styles.css?v=63",
   "./font-manager.js",
   "./font-manager-core.mjs",
   "./google-font-catalog.mjs",
-  "./app.js?v=34",
+  "./app.js?v=38",
   "./pdf-to-word-core.mjs",
+  "./image-ocr-word-core.mjs",
   "./document-crop-core.mjs",
   "./signature-account.js",
-  "./pdf-tools.js?v=24",
-  "./pdf-advanced-tools.js?v=4",
-  "./file-optimizer.mjs",
+  "./pdf-tools.js?v=27",
+  "./pdf-advanced-tools.js?v=6",
   "./pdf-ai-core.mjs",
-  "./pdf-preview-editor.js?v=7",
+  "./resume-builder.js?v=4",
+  "./resume-builder-core.mjs?v=3",
+  "./pdf-preview-editor.js?v=33",
+  "./document-download-service.js?v=1",
+  "./document-editor.js",
+  "./pdf-document-model.mjs",
+  "./pdf-word-editor.js?v=2",
   "./text-converter.js?v=21",
   "./text-to-word.js?v=21",
   "./speech-transcriber.js",
@@ -25,8 +36,8 @@ const APP_SHELL = [
   "./text-dictation.js",
   "./code-tools.js",
   "./code-tools-core.mjs",
-  "./ocr.js?v=19",
-  "./pwa.js",
+  "./ocr.js?v=20",
+  "./pwa.js?v=2",
   "./theme.js",
   "./icons/kai-mark.svg",
   "./icons/kai-180.png",
@@ -51,15 +62,16 @@ self.addEventListener("activate", (event) => {
 
 const publicShell = new Set(APP_SHELL.map((path) => new URL(path, self.registration.scope).href));
 const indexUrl = new URL("./index.html", self.registration.scope);
-const rootUrl = new URL("./", self.registration.scope);
+const homeUrl = new URL("./", self.registration.scope);
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || request.cache === "no-store") return;
   if (request.mode === "navigate") {
-    if (url.pathname !== indexUrl.pathname && url.pathname !== rootUrl.pathname) return;
-    event.respondWith(fetch(request).catch(() => caches.match(indexUrl.href)));
+    if (url.pathname !== indexUrl.pathname && pageRoutes.get(url.pathname) !== "index.html") return;
+    // Static hosting can redirect /index.html to /. Navigations need the unredirected response.
+    event.respondWith(fetch(request).catch(() => caches.match(homeUrl.href)));
     return;
   }
   if (!publicShell.has(url.href)) return;

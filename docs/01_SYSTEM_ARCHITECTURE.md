@@ -10,6 +10,8 @@ flowchart LR
   PG[(PostgreSQL 17: kai_studio)]
   Worker[Node queue worker]
   Converter[Python / Pillow / Poppler / Tesseract]
+  AI[Private Python AI service or Cloudflare Workers AI]
+  Models[Hugging Face model registry]
   SMTP[Operator SMTP]
   Google[Google OIDC]
   Tunnel[Optional cloudflared named tunnel]
@@ -18,23 +20,29 @@ flowchart LR
   API <--> PG
   Worker <--> PG
   Worker --> Converter
+  API -->|self-hosted text after user consent| AI
+  Browser -->|same-origin Cloudflare Function after user consent| AI
+  AI -->|pinned model files on first use| Models
   API -->|authorization code + token exchange| Google
   API --> SMTP
   Tunnel --> Proxy
 ```
 
-In Compose, Nginx is the host-facing service; its published port binds to `127.0.0.1` by default. `cloudflared` connects to Nginx's internal port 8081. The `data` network is internal and contains PostgreSQL, API, worker, migration and backup services. The worker, database and backup service have no host-published ports.
+In Compose, Nginx is the host-facing service; its published port binds to `127.0.0.1` by default. `cloudflared` connects to Nginx's internal port 8081. The `data` network is internal and contains PostgreSQL, API, worker, migration, backup and AI services. The AI service also has a private outbound network for first-use model downloads; it has no published host port. The worker, database and backup service have no host-published ports.
 
 ## Frontend architecture
 
 ```mermaid
 flowchart TD
-  Index[index.html] --> App[app.js]
+  Index[index.html] --> React[React page routing and tool launcher]
+  React -->|tool selection| App[app.js tool controllers]
   Index --> Fonts[font-manager.js + font-manager-core.mjs]
   Fonts -->|locally cached fonts| IDB[(Browser IndexedDB)]
   Fonts -->|family/subset requests; no document text| GoogleFonts[Google Fonts]
   App --> Pdf[pdf-tools.js and pdf-preview-editor.js]
   App --> Word[text-converter.js and text-to-word.js]
+  Index --> Resume[resume-builder.js + resume-builder-core.mjs]
+  Index -->|PDF text only after explicit consent| API
   Fonts -->|selected faces| Pdf
   Fonts -->|family and formatting| Word
   App --> OCR[ocr.js / Tesseract.js CDN]
@@ -42,17 +50,20 @@ flowchart TD
   Index --> Signature[signature-account.js]
   Index --> Theme[theme.js]
   Index --> PWA[pwa.js -> service-worker.js]
-  Studio[studio.html] --> StudioJS[studio.js]
+  Studio[studio.html] --> React
+  React -->|workspace selection| StudioJS[studio.js]
   StudioJS -->|same-origin /api| API
 ```
 
-Browser-selected files remain local unless the user chooses the account workspace upload. Frontend conversion dependencies such as PDF.js, Mammoth, docx, JSZip, Tesseract.js, Tesseract core and English trained data are loaded from configured CDN URLs in source.
+Vite bundles the React navigation and tool cards into `react-shell.js`. A tool URL selects its editor or PDF utility inside `index.html`. Workspace URLs select account views inside `studio.html`, where the current session and role determine access. Browser Back and Forward restore the selected view. The document-processing modules manage editor state and file contents in browser memory.
+
+Browser-selected files remain local unless the user chooses an account upload or explicitly consents to send extracted text to the configured AI service. The public Cloudflare deployment uses the Workers AI binding; self-hosted deployments can use the private Python service for PDF summary/translation. Resume fields stay in browser memory; its AI tools send only non-contact sections after consent. The resume builder exports DOCX or a browser print-to-PDF preview. Frontend conversion dependencies such as PDF.js, Mammoth, docx, JSZip, Tesseract.js, Tesseract core and English trained data are loaded from configured CDN URLs in source.
 
 The reusable font manager provides all 1,961 families in its bundled Google Fonts metadata snapshot, local system-family choices, on-demand Google Fonts, and custom font files in IndexedDB. Word and PDF imports are inspected locally for exact Google family matches and their font faces are loaded on demand for conversion previews. Google CSS/font requests contain the family, weight, style and required font subsets; document text is inspected locally and is not sent to Google. Fontkit and pdf-lib load on demand for supported PDF embedding. DOCX exports reference Google family names instead of embedding newly downloaded font files.
 
 ## Backend and API
 
-`server.mjs` creates an Express app; it exposes health, session/logout, email auth, OAuth, signatures, profiles, admin summary and processing routes, then serves only an explicit allowlist of browser files. `backend/security.mjs` supplies session, origin/CSRF, rate-limit and input-flow helpers. `backend/db.mjs` owns a `pg.Pool` and transaction/audit helpers. Email/OIDC/signature/job routes live in separate backend modules.
+`server.mjs` creates an Express app; it exposes health, session/logout, email auth, OAuth, signatures, profiles, admin summary, AI and processing routes, then serves only an explicit allowlist of browser files. `backend/ai.mjs` validates same-origin AI requests, applies per-IP rate limits and forwards bounded text to the private Python service. `backend/ai_service.py` loads pinned CPU models lazily and keeps request text in memory only. `backend/security.mjs` supplies session, origin/CSRF, rate-limit and input-flow helpers. `backend/db.mjs` owns a `pg.Pool` and transaction/audit helpers. Email/OIDC/signature/job routes live in separate backend modules.
 
 ## Database architecture
 
@@ -138,4 +149,4 @@ Compose starts PostgreSQL, then migration one-shot service; API, worker and back
 
 ## Current versus proposed
 
-Current: PostgreSQL queue, one or more worker containers, HTTP polling, Compose/Nginx and optional named Tunnel. Proposed only: Redis, real-time pushed progress, object storage, billing, AI services, metrics/alerting and automated production deployment. Do not treat proposals as configured infrastructure.
+Current: PostgreSQL queue, one or more worker containers, HTTP polling, Compose/Nginx, a bounded private Python AI service for self-hosted PDF AI, and Cloudflare Pages/Workers AI adapters for the public site. Cloudflare must enable the `AI` binding and deploy the Functions or Worker adapter; static-only assets return 404 for AI routes. Proposed only: Redis, real-time pushed progress, object storage, billing, metrics/alerting and automated production deployment. Do not treat proposals as configured infrastructure.

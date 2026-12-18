@@ -4,6 +4,7 @@ import {
   FONT_CATEGORIES,
   FONT_LANGUAGES,
   getFontWeight,
+  findFontMatch,
   findGoogleFont,
   nearestGoogleFontWeight,
   matchesUnicodeRange,
@@ -17,7 +18,8 @@ const DATABASE_NAME = "kai-studio-fonts";
 const DATABASE_VERSION = 2;
 const FONT_STORE = "fonts";
 const GOOGLE_CSS = "https://fonts.googleapis.com/css2";
-const FONTKIT_URL = "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js";
+const FONTKIT_URL = "/pdf-runtime/fontkit.umd.min.js";
+const GOOGLE_FONT_COUNT = COMPLETE_FONT_CATALOG.filter((font) => font.source === "google").length;
 const STANDARD_FONTS = new Map([
   ["Arial", "Helvetica"],
   ["Times New Roman", "TimesRoman"],
@@ -26,8 +28,9 @@ const STANDARD_FONTS = new Map([
 const ROOTS = [...document.querySelectorAll("[data-font-manager]")];
 const databasePromise = openDatabase();
 const fontkitPromise = { current: undefined };
-const pdfLibPromise = { current: undefined };
 const googleRequests = new Map();
+const fontFaceLoads = new Map();
+const localFontFiles = new Map();
 
 for (const root of ROOTS) renderFontManager(root);
 
@@ -36,8 +39,17 @@ window.KaiFontManager = Object.freeze({
   loadFontForText,
   loadSourceFonts,
   preparePdfFont,
+  preparePdfFontFromBytes,
+  resolvePdfFont,
+  inspectFontBytes,
+  setSourceFont,
   restoreSelection,
-  resolveFontFamily: (family) => findGoogleFont(family)?.family,
+  getFontWeight,
+  resolveFontFamily: (family) => findFontMatch(family, [
+    ...COMPLETE_FONT_CATALOG,
+    ...(window.__kaiUploadedFonts ?? []),
+    ...(window.__kaiLocalFonts ?? [])
+  ])?.family,
   fontCatalog: COMPLETE_FONT_CATALOG,
   googleFontCatalogCount: COMPLETE_FONT_CATALOG.filter((font) => font.source === "google").length
 });
@@ -77,12 +89,13 @@ function listStoredFonts() {
 function renderFontManager(root) {
   root.classList.add("kai-font-manager");
   root.innerHTML = `
-    <details class="kai-font-manager-details">
-      <summary>Font manager <span data-font-summary></span></summary>
+    <details class="kai-font-manager-details"${root.dataset.fontTarget === "pdf-preview-edit-pages" ? " open" : ""}>
+      <summary>Font manager · ${GOOGLE_FONT_COUNT.toLocaleString()} Google Fonts <span data-font-summary></span><span data-font-source-summary></span></summary>
       <div class="kai-font-manager-body">
+        <p data-font-source class="kai-font-source" hidden></p>
         <div class="kai-font-manager-grid">
           <label>Search fonts
-            <input type="search" data-font-search placeholder="Search families" autocomplete="off">
+            <input type="search" data-font-search placeholder="Search Google, system or uploaded fonts" autocomplete="off">
           </label>
           <label>Category
             <select data-font-category><option value="">All categories</option></select>
@@ -133,11 +146,12 @@ function renderFontManager(root) {
           <label class="kai-font-upload">Add a licensed font
             <input data-font-upload type="file" accept=".ttf,.otf,.woff,.woff2">
           </label>
+          <button type="button" class="signature-button" data-font-local hidden>Access installed fonts</button>
           <button type="button" class="signature-button" data-font-cache>Cache selected font offline</button>
           <button type="button" class="signature-delete" data-font-remove disabled>Remove uploaded font</button>
         </div>
         <p data-font-notice class="kai-font-notice" role="status" aria-live="polite">
-          Google Fonts load on demand. Custom font files remain in this browser; you are responsible for font licensing.
+          Google Fonts load on demand. You may upload authorized Fontsource, Font Library, SIL, Open Foundry or trusted repository font files. Commercial fonts require a valid license.
         </p>
         <p class="kai-font-license-note">Some document formats reference fonts by name rather than embedding them. PDF embedding depends on the selected face and script support; browser preview may differ on other devices.</p>
       </div>
@@ -149,6 +163,8 @@ function renderFontManager(root) {
   for (const value of FONT_LANGUAGES) language.add(new Option(value, value));
 
   const controls = [...root.querySelectorAll("input, select, button")];
+  const localFontButton = root.querySelector("[data-font-local]");
+  localFontButton.hidden = typeof window.queryLocalFonts !== "function";
   const superscript = root.querySelector("[data-font-superscript]");
   const subscript = root.querySelector("[data-font-subscript]");
   const clearSubscript = () => {
@@ -173,12 +189,17 @@ function renderFontManager(root) {
   category.addEventListener("change", () => void refreshFontOptions());
   language.addEventListener("change", () => void refreshFontOptions());
   root.querySelector("[data-font-family]").addEventListener("change", () => {
-    const entry = getCatalogEntry(root.querySelector("[data-font-family]").value);
-    if (entry?.source === "upload") {
+    const familySelect = root.querySelector("[data-font-family]");
+    root.__kaiLastFontValue = familySelect.value;
+    root.__kaiFontCleared = false;
+    const entry = getCatalogEntry(familySelect.value);
+    if (["upload", "local"].includes(entry?.source)) {
       root.querySelector("[data-font-italic]").checked = entry.style === "italic" || entry.italic === true;
     }
     updateWeightOptions(root, entry);
-    if (entry?.source === "upload") root.querySelector("[data-font-weight]").value = String(entry.weight);
+    if (["upload", "local"].includes(entry?.source)) {
+      root.querySelector("[data-font-weight]").value = String(entry.weight);
+    }
     updateFontSummary(root);
     void announceSettings(root);
   });
@@ -195,6 +216,7 @@ function renderFontManager(root) {
   root.querySelector("[data-font-cache]").addEventListener("click", () => cacheSelectedFont(root));
   root.querySelector("[data-font-remove]").addEventListener("click", () => removeSelectedFont(root));
   root.querySelector("[data-font-upload]").addEventListener("change", (event) => addUploadedFont(root, event.currentTarget));
+  localFontButton.addEventListener("click", () => void addLocalFonts(root));
   root.querySelector("[data-font-sample]").addEventListener("input", () => void announceSettings(root));
   root.querySelector("[data-font-italic]").addEventListener("change", () => {
     const family = root.querySelector("[data-font-family]");
@@ -210,7 +232,7 @@ function renderFontManager(root) {
 function getCatalogEntry(value) {
   const [source, ...parts] = value.split(":");
   const family = parts.join(":");
-  return [...COMPLETE_FONT_CATALOG, ...(window.__kaiUploadedFonts ?? [])]
+  return [...COMPLETE_FONT_CATALOG, ...(window.__kaiUploadedFonts ?? []), ...(window.__kaiLocalFonts ?? [])]
     .find((entry) => entry.source === source && (entry.id ? entry.id === family : entry.family === family));
 }
 
@@ -224,6 +246,11 @@ async function refreshFontOptions() {
   }
   window.__kaiUploadedFonts = uploaded.map((font) => ({
     family: font.family,
+    fullName: font.fullName,
+    postScriptName: font.postScriptName,
+    aliases: font.aliases ?? [],
+    identityVerified: font.identityVerified !== false,
+    licenseNote: font.licenseNote,
     category: font.category ?? "Sans Serif",
     languages: font.languages ?? ["English"],
     source: "upload",
@@ -235,7 +262,8 @@ async function refreshFontOptions() {
   for (const root of ROOTS) {
     const select = root.querySelector("[data-font-family]");
     if (!select) continue;
-    const priorValue = select.value || root.dataset.fontFamily || "system:Arial";
+    const priorValue = select.value || root.__kaiLastFontValue || root.dataset.fontFamily
+      || (root.__kaiFontCleared ? "" : "system:Arial");
     const search = root.querySelector("[data-font-search]").value.trim().toLowerCase();
     const selectedCategory = root.querySelector("[data-font-category]").value;
     const selectedLanguage = root.querySelector("[data-font-language]").value;
@@ -245,23 +273,55 @@ async function refreshFontOptions() {
     } catch (error) {
       setNotice(root, error.message, "warning");
     }
-    const families = [...COMPLETE_FONT_CATALOG, ...window.__kaiUploadedFonts]
+    const pdfSource = root.__kaiPdfSourceFont;
+    window.__kaiLocalFonts ??= [];
+    const families = [...COMPLETE_FONT_CATALOG, ...window.__kaiUploadedFonts, ...window.__kaiLocalFonts]
       .filter((font) => (!selectedCategory || font.category === selectedCategory)
         && (!selectedLanguage || font.languages.includes(selectedLanguage))
-        && (!search || font.family.toLowerCase().includes(search)))
+        && (!search || [
+          font.family, font.fullName, font.postScriptName, font.source,
+          font.weight, font.italic ? "italic" : "regular", ...(font.aliases ?? [])
+        ].some((value) => String(value ?? "").toLowerCase().includes(search))))
       .sort((a, b) => a.family.localeCompare(b.family));
-    select.replaceChildren(...families.map((font) => {
-      const variant = font.source === "upload" ? ` · ${font.weight}${font.italic ? " italic" : ""}` : "";
+    const options = families.map((font) => {
+      const variant = ["upload", "local"].includes(font.source) ? ` · ${font.weight}${font.italic ? " italic" : ""}` : "";
       const option = new Option(`${font.family}${variant}${favorites.includes(fontKey(font)) ? " ★" : ""}`, fontKey(font));
       option.style.fontFamily = JSON.stringify(font.family);
       return option;
-    }));
+    });
+    if (pdfSource && (!search || [
+      pdfSource.family, pdfSource.fullName, pdfSource.postScriptName, "embedded PDF",
+      ...(pdfSource.aliases ?? [])
+    ].some((value) => String(value ?? "").toLowerCase().includes(search)))) {
+      const option = new Option(`Original PDF · ${pdfSource.fullName || pdfSource.family}`, pdfSource.key);
+      option.dataset.pdfSource = "true";
+      option.style.fontFamily = JSON.stringify(pdfSource.cssFamily);
+      options.unshift(option);
+    }
+    if (priorValue && !options.some((option) => option.value === priorValue)) {
+      if (priorValue === pdfSource?.key) {
+        const option = new Option(`Original PDF · ${pdfSource.fullName || pdfSource.family}`, pdfSource.key);
+        option.dataset.pdfSource = "true";
+        option.style.fontFamily = JSON.stringify(pdfSource.cssFamily);
+        options.unshift(option);
+      } else {
+        const entry = getCatalogEntry(priorValue);
+        if (entry) {
+          const option = new Option(entry.family, priorValue);
+          option.style.fontFamily = JSON.stringify(entry.family);
+          options.push(option);
+        }
+      }
+    }
+    select.replaceChildren(...options);
     if ([...select.options].some((option) => option.value === priorValue)) select.value = priorValue;
-    else if (select.options.length) select.selectedIndex = 0;
+    else select.selectedIndex = -1;
+    if (select.value) root.__kaiLastFontValue = select.value;
     updateWeightOptions(root, getCatalogEntry(select.value));
     const recent = root.querySelector("[data-font-recent]");
     const recentOptions = readStoredList("kai-font-recent")
-      .filter((value) => [...COMPLETE_FONT_CATALOG, ...window.__kaiUploadedFonts].some((font) => fontKey(font) === value));
+      .filter((value) => [...COMPLETE_FONT_CATALOG, ...window.__kaiUploadedFonts, ...window.__kaiLocalFonts]
+        .some((font) => fontKey(font) === value));
     recent.replaceChildren(new Option("Choose a recent font", ""), ...recentOptions.map((value) => {
       const entry = getCatalogEntry(value);
       return new Option(entry?.family ?? value, value);
@@ -279,7 +339,11 @@ function fontKey(font) {
 function updateWeightOptions(root, entry) {
   const select = root.querySelector("[data-font-weight]");
   const italic = root.querySelector("[data-font-italic]").checked;
-  const supported = italic && entry?.italicWeights?.length
+  const pdfSourceWeight = root.querySelector("[data-font-family]").value === root.__kaiPdfSourceFont?.key
+    ? root.__kaiPdfSourceFont.weight : undefined;
+  const supported = pdfSourceWeight !== undefined
+    ? [...new Set([100, 200, 300, 400, 500, 600, 700, 800, 900, pdfSourceWeight])].sort((a, b) => a - b)
+    : italic && entry?.italicWeights?.length
     ? entry.italicWeights
     : entry?.weights?.length ? entry.weights : [100, 200, 300, 400, 500, 600, 700, 800, 900];
   const priorWeight = Number(select.value) || 400;
@@ -312,8 +376,12 @@ function recordFontChange(root, target) {
 
 function getSettings(root) {
   if (!root) throw new Error("This font control is not connected to a document.");
-  const selected = root.querySelector("[data-font-family]").value || "system:Arial";
-  const entry = getCatalogEntry(selected) ?? FONT_CATALOG[0];
+  const selected = root.querySelector("[data-font-family]").value;
+  if (!selected) throw new Error("Select an available font before applying formatting.");
+  const entry = selected === root.__kaiPdfSourceFont?.key
+    ? root.__kaiPdfSourceFont
+    : getCatalogEntry(selected);
+  if (!entry) throw new Error(`The selected font "${selected}" is no longer available.`);
   const size = Number(root.querySelector("[data-font-size]").value);
   const weight = Number(root.querySelector("[data-font-weight]").value);
   const letterSpacing = Number(root.querySelector("[data-font-letter-spacing]").value);
@@ -323,6 +391,7 @@ function getSettings(root) {
     family: entry.family,
     source: entry.source,
     fontId: entry.id,
+    fontEntry: entry,
     standardFont: STANDARD_FONTS.get(entry.family),
     customized: Boolean(root.__kaiFontModified?.size),
     modified: [...(root.__kaiFontModified ?? [])],
@@ -344,9 +413,20 @@ function getSettings(root) {
 
 function updateFontSummary(root) {
   const settings = getSettings(root);
+  if (root.dataset.fontTarget === "pdf-preview-edit-pages" && settings.source === "system"
+      && STANDARD_FONTS.has(settings.family) && settings.family !== settings.standardFont) {
+    setNotice(root, `PDF export uses the metric-compatible built-in ${settings.standardFont} face for ${settings.family}. Upload the exact licensed font to avoid this substitution.`, "warning");
+  }
+  const sourceFont = root.dataset.sourceFontName;
   const preview = root.querySelector("[data-font-preview]");
   const scriptScale = settings.superscript || settings.subscript ? 0.65 : 1;
   root.querySelector("[data-font-summary]").textContent = ` · ${settings.family}, ${settings.size} pt`;
+  root.querySelector("[data-font-source-summary]").textContent = sourceFont
+    ? ` · PDF text: ${sourceFont}`
+    : "";
+  const sourceLabel = root.querySelector("[data-font-source]");
+  sourceLabel.hidden = !sourceFont;
+  sourceLabel.textContent = sourceFont ? `Selected PDF text font: ${sourceFont}` : "";
   preview.textContent = settings.sample;
   preview.style.fontFamily = JSON.stringify(settings.family);
   preview.style.fontSize = `${settings.size * scriptScale * 4 / 3}px`;
@@ -374,6 +454,74 @@ function updateFontSummary(root) {
   root.__kaiFontLoadTimer = setTimeout(() => {
     void loadFontForText(settings, settings.sample).catch((error) => setNotice(root, error.message, "warning"));
   }, 180);
+}
+
+function setSourceFont(root, fontName, family, weight, italic, source = {}) {
+  if (!root) return;
+  const cleanName = typeof fontName === "string" ? fontName.trim() : "";
+  const familySelect = root.querySelector("[data-font-family]");
+  const previousOption = familySelect.querySelector("[data-pdf-source]");
+  if (!cleanName && !family && !source.resourceId) {
+    const sourceKey = root.__kaiPdfSourceFont?.key;
+    previousOption?.remove();
+    root.__kaiPdfSourceFont = undefined;
+    if (familySelect.value === sourceKey) familySelect.value = "";
+    root.__kaiLastFontValue = familySelect.value;
+    root.__kaiFontCleared = true;
+    root.__kaiFontModified = new Set();
+    delete root.dataset.fontChanged;
+    delete root.dataset.sourceFontName;
+    return;
+  }
+  previousOption?.remove();
+  const familyName = String(source.familyName || family || cleanName || "Unknown PDF font");
+  const resourceId = String(source.resourceId || cleanName || familyName);
+  const key = `pdf:${encodeURIComponent(resourceId)}`;
+  const cssFamily = String(source.cssFamily || familyName);
+  root.__kaiPdfSourceFont = {
+    key,
+    family: familyName,
+    source: "pdf",
+    fullName: source.fullName || familyName,
+    postScriptName: source.postScriptName || cleanName,
+    aliases: source.aliases ?? [],
+    cssFamily,
+    weight: Number.isFinite(Number(weight)) ? Number(weight) : 400,
+    italic: italic === true || italic === "italic"
+  };
+  let sourceOption = [...familySelect.options].find((option) => option.value === key);
+  if (!sourceOption) {
+    sourceOption = new Option(`Original PDF · ${root.__kaiPdfSourceFont.fullName}`, key);
+    sourceOption.dataset.pdfSource = "true";
+    sourceOption.style.fontFamily = JSON.stringify(cssFamily);
+    familySelect.add(sourceOption, 0);
+  }
+  familySelect.value = key;
+  root.__kaiLastFontValue = key;
+  root.__kaiFontCleared = false;
+  root.__kaiFontModified = new Set();
+  delete root.dataset.fontChanged;
+  const numericWeight = Number(weight);
+  const isBold = Number.isFinite(numericWeight)
+    ? numericWeight >= 700
+    : weight === "bold";
+  const isItalic = italic === true || italic === "italic";
+  root.querySelector("[data-font-bold]").checked = isBold;
+  root.querySelector("[data-font-italic]").checked = isItalic;
+  const weightSelect = root.querySelector("[data-font-weight]");
+  const resolvedWeight = Number.isFinite(numericWeight) ? Math.min(900, Math.max(100, numericWeight)) : isBold ? 700 : 400;
+  if (![...weightSelect.options].some((option) => Number(option.value) === resolvedWeight)) {
+    weightSelect.add(new Option(String(resolvedWeight), String(resolvedWeight)));
+  }
+  weightSelect.value = String(resolvedWeight);
+  updateWeightOptions(root, getCatalogEntry(familySelect.value));
+  weightSelect.value = String(resolvedWeight);
+  root.dataset.sourceFontName = [
+    root.__kaiPdfSourceFont.fullName,
+    root.__kaiPdfSourceFont.postScriptName && root.__kaiPdfSourceFont.postScriptName !== familyName
+      ? root.__kaiPdfSourceFont.postScriptName : ""
+  ].filter(Boolean).join(" · ");
+  updateFontSummary(root);
 }
 
 function announceSettings(root) {
@@ -451,35 +599,97 @@ async function addUploadedFont(root, input) {
     const bytes = await file.arrayBuffer();
     const format = detectFontFormat(bytes);
     if (!format) throw new Error("The file is not a supported TTF, OTF, WOFF or WOFF2 font.");
-    const fontkit = await loadFontkit();
-    const parsed = fontkit.create(bytes);
-    const family = String(parsed.familyName || file.name.replace(/\.(ttf|otf|woff2?)$/i, "")).trim();
+    let metadata;
+    try {
+      const fontkit = await loadFontkit();
+      metadata = readFontMetadata(fontkit.create(new Uint8Array(bytes)));
+    } catch (error) {
+      if (!["woff", "woff2"].includes(format)) throw error;
+      const familyName = file.name.replace(/\.(?:woff2?)$/i, "").trim();
+      metadata = {
+        familyName,
+        fullName: familyName,
+        postScriptName: "",
+        subfamilyName: "",
+        weight: 400,
+        italic: false,
+        aliases: [familyName],
+        identityVerified: false
+      };
+    }
+    const family = String(metadata.familyName || file.name.replace(/\.(ttf|otf|woff2?)$/i, "")).trim();
     if (!family || family.length > 100) throw new Error("The font family name is invalid.");
     const existing = await listStoredFonts();
     const totalBytes = existing.reduce((sum, font) => sum + font.bytes.byteLength, 0);
     if (totalBytes + bytes.byteLength > MAX_FONT_STORAGE_BYTES) {
       throw new Error("Local font storage is full (20 MB maximum). Remove an uploaded font first.");
     }
-    const weight = getFontWeight(parsed.subfamilyName);
-    const italic = /italic|oblique/i.test(parsed.subfamilyName ?? "");
-    const id = `upload:${family}:${weight}:${italic ? "italic" : "normal"}`;
+    const weight = metadata.weight;
+    const italic = metadata.italic;
+    const id = `upload:${normalizeFontFamilyName(metadata.postScriptName || family)}:${weight}:${italic ? "italic" : "normal"}`;
     await storeRequest("readwrite", (store) => store.put({
-      id, family, source: "upload", format, weight, italic, category: "Sans Serif",
-      languages: ["English"], bytes, licenseNote: "User-supplied; license not verified"
+      id, ...metadata, family, source: "upload", format, weight, italic, category: "Sans Serif",
+      languages: ["English"], bytes,
+      pdfEmbeddingCompatible: format === "ttf" || format === "otf",
+      licenseNote: "User-supplied; license and embedding permissions must be verified"
     }));
     await refreshFontOptions();
     const select = root.querySelector("[data-font-family]");
     select.value = `upload:${id}`;
+    root.__kaiLastFontValue = select.value;
+    root.__kaiFontCleared = false;
     root.querySelector("[data-font-weight]").value = String(weight);
     root.querySelector("[data-font-italic]").checked = italic;
     root.__kaiFontModified ??= new Set();
     root.__kaiFontModified.add("family");
     root.dataset.fontChanged = "true";
     updateFontSummary(root);
-    setNotice(root, `${family} was saved in this browser. Its license and embedding permissions were not verified.`, "success");
+    const compatibility = format === "ttf" || format === "otf"
+      ? "PDF embedding compatibility detected."
+      : `${format.toUpperCase()} is registered for browser preview only; PDF embedding requires a licensed TTF or OTF file.`;
+    setNotice(root, `${family} was saved in this browser. ${compatibility} Verify its license before embedding.`, "success");
     await announceSettings(root);
   } catch (error) {
     setNotice(root, `Could not add this font. ${error.message}`, "warning");
+  }
+}
+
+async function addLocalFonts(root) {
+  if (typeof window.queryLocalFonts !== "function") {
+    setNotice(root, "This browser does not support authorized local-font access. Upload a licensed font file instead.", "warning");
+    return;
+  }
+  try {
+    const discovered = await window.queryLocalFonts();
+    const localFonts = [];
+    for (const local of discovered) {
+      if (!local.postscriptName || !local.family) continue;
+      const style = String(local.style ?? "");
+      const weight = getFontWeight(style);
+      const italic = /italic|oblique/iu.test(style);
+      const id = `local:${local.postscriptName}:${weight}:${italic ? "italic" : "normal"}`;
+      const entry = {
+        id,
+        family: String(local.family),
+        fullName: String(local.fullName || local.family),
+        postScriptName: String(local.postscriptName),
+        aliases: [...new Set([local.family, local.fullName, local.postscriptName].filter(Boolean))],
+        category: "Sans Serif",
+        languages: ["English"],
+        source: "local",
+        weight,
+        italic,
+        style,
+        format: "local"
+      };
+      localFontFiles.set(id, local);
+      localFonts.push(entry);
+    }
+    window.__kaiLocalFonts = localFonts;
+    await refreshFontOptions();
+    setNotice(root, `Found ${localFonts.length} local font face${localFonts.length === 1 ? "" : "s"}. Font files load only after selection; access depends on browser permission and support.`, "success");
+  } catch (error) {
+    setNotice(root, `Could not access local fonts. ${error.message}`, "warning");
   }
 }
 
@@ -492,6 +702,8 @@ async function removeSelectedFont(root) {
     await storeRequest("readwrite", (store) => store.delete(settings.fontId));
     await refreshFontOptions();
     root.querySelector("[data-font-family]").value = "system:Arial";
+    root.__kaiLastFontValue = "system:Arial";
+    root.__kaiFontCleared = false;
     updateFontSummary(root);
     setNotice(root, `${settings.family} was removed from local font storage.`, "success");
   } catch (error) {
@@ -514,7 +726,15 @@ async function cacheSelectedFont(root) {
 
 async function loadFontForText(settings, text) {
   if (!text.trim()) return;
+  if (settings.source === "pdf") return;
   if (settings.source === "system") return;
+  if (settings.source === "local") {
+    const local = localFontFiles.get(settings.fontId);
+    if (!local) throw new Error("Local font access has expired. Use Access installed fonts again or upload an authorized font file.");
+    const font = await loadLocalFontFile(local, settings.fontEntry);
+    await installFontFace(font, font.unicodeRange);
+    return;
+  }
   if (settings.source === "upload") {
     const font = await storeRequest("readonly", (store) => store.get(settings.fontId));
     if (!font) throw new Error("This uploaded font is no longer available.");
@@ -642,13 +862,22 @@ async function fetchGoogleFontFaces(settings, text) {
 }
 
 async function installFontFace(font, unicodeRange = "") {
+  const key = `${font.id ?? font.family}:${font.weight}:${font.italic}:${unicodeRange}`;
+  if (fontFaceLoads.has(key)) return fontFaceLoads.get(key);
   const face = new FontFace(font.family, font.bytes, {
     style: font.italic ? "italic" : "normal",
     weight: String(font.weight),
     ...(unicodeRange ? { unicodeRange } : {})
   });
-  await face.load();
-  document.fonts.add(face);
+  const loading = face.load().then((loadedFace) => {
+    document.fonts.add(loadedFace);
+    return loadedFace;
+  }).catch((error) => {
+    fontFaceLoads.delete(key);
+    throw error;
+  });
+  fontFaceLoads.set(key, loading);
+  return loading;
 }
 
 async function preparePdfFont(pdf, settings, text) {
@@ -657,31 +886,229 @@ async function preparePdfFont(pdf, settings, text) {
   if (requiresComplexShaping(text)) {
     throw new Error("PDF text export cannot shape right-to-left, Indic, or other complex scripts. Use Word export to preserve text shaping.");
   }
+  if (settings.source === "pdf") {
+    throw new Error("The original PDF font is selected. Its embedded resource is used for the selected PDF text; choose a registered font only to replace it.");
+  }
   if (settings.source === "system" && settings.standardFont) {
+    if (![400, 700].includes(settings.weight)) {
+      throw new Error(`The exact ${settings.weight} weight of "${settings.family}" is unavailable for PDF embedding.`);
+    }
     const family = settings.standardFont;
-    const suffix = settings.bold || settings.weight >= 600
+    const suffix = settings.bold || settings.weight >= 700
       ? family === "TimesRoman" ? "Bold" : "Bold"
       : "";
     const slant = settings.italic ? family === "TimesRoman" ? "Italic" : "Oblique" : "";
     const name = `${family}${suffix}${slant}`;
+    if (settings.family !== family) {
+      const root = ROOTS.find((entry) => entry.dataset.fontTarget === "pdf-preview-edit-pages");
+      if (root) setNotice(root, `PDF export uses the metric-compatible built-in ${family} face for ${settings.family}. Upload the exact licensed font to avoid this substitution.`, "warning");
+    }
     if (StandardFonts[name]) return pdf.embedFont(StandardFonts[name]);
   }
   if (settings.source === "google") await loadFontForText(settings, text);
   const cachedFonts = settings.source === "google" ? await listStoredFonts() : [];
+  if (settings.source === "local") await loadFontForText(settings, text);
   const font = settings.source === "upload"
     ? await storeRequest("readonly", (store) => store.get(settings.fontId))
-    : cachedFonts.find((face) => face.source === "google" && face.family === settings.family
+    : settings.source === "local"
+      ? settings.fontEntry
+      : cachedFonts.find((face) => face.source === "google" && face.family === settings.family
       && face.weight === settings.weight && face.italic === settings.italic
       && [...text].filter((character) => /\S/u.test(character))
         .every((character) => matchesUnicodeRange(face.unicodeRange, character)));
   if (!font) throw new Error("The selected font file is unavailable for PDF embedding.");
+  if (font.pdfEmbeddingCompatible === false || !["ttf", "otf"].includes(font.format)) {
+    throw new Error(`${font.family} can be used for browser preview, but PDF embedding requires an authorized TTF or OTF font file.`);
+  }
+  assertFontEmbeddingAllowed(font);
   if (font.source === "google" && new Set([...text].filter((character) => /\S/u.test(character))
     .map((character) => [...font.unicodeRange.split(",")].find((range) => matchesUnicodeRange(range, character)))).size > 1) {
     throw new Error("PDF export cannot combine multiple script subsets into one font. Use a licensed font file covering the text or export as Word.");
   }
   const fontkit = await loadFontkit();
   pdf.registerFontkit(fontkit);
-  return pdf.embedFont(font.bytes, { subset: true });
+  return pdf.embedFont(font.bytes, { subset: !font.embeddingPermissions?.noSubsetting });
+}
+
+async function resolvePdfFont(family, weight, italic, text) {
+  const fonts = [...COMPLETE_FONT_CATALOG, ...(window.__kaiUploadedFonts ?? []), ...(window.__kaiLocalFonts ?? [])];
+  const requestedWeight = Math.min(900, Math.max(100, Number(weight) || 400));
+  const requestedItalic = Boolean(italic);
+  const normalized = normalizeFontFamilyName(family);
+  const matches = fonts.filter((font) => [
+    font.family, font.fullName, font.postScriptName, ...(font.aliases ?? [])
+  ].some((name) => normalizeFontFamilyName(name) === normalized));
+  const entry = matches.find((font) => ["upload", "local"].includes(font.source)
+      && font.weight === requestedWeight && font.italic === requestedItalic)
+    ?? matches.find((font) => font.source === "system")
+    ?? matches.find((font) => font.source === "google");
+  if (!entry) throw new Error(`The exact font "${family}" is not registered. Upload or locate its licensed font file.`);
+  if (entry.source === "system") {
+    const base = STANDARD_FONTS.get(entry.family);
+    if (!base) throw new Error(`The exact system font "${entry.family}" is not available for PDF embedding.`);
+    if (![400, 700].includes(requestedWeight)) {
+      throw new Error(`The exact ${requestedWeight} weight of "${entry.family}" is unavailable for PDF embedding.`);
+    }
+    const suffix = requestedWeight >= 700 ? "Bold" : "";
+    const slant = requestedItalic ? (base === "TimesRoman" ? "Italic" : "Oblique") : "";
+    return {
+      family: entry.family,
+      editorFamily: entry.family,
+      weight: requestedWeight,
+      italic: requestedItalic,
+      standardFont: `${base}${suffix}${slant}`,
+      ...(entry.family !== base ? {
+        fallbackNotice: `PDF export uses the metric-compatible built-in ${base} face for ${entry.family}. Upload the exact licensed font to avoid this substitution.`
+      } : {})
+    };
+  }
+
+  let font;
+  if (entry.source === "upload") {
+    font = await storeRequest("readonly", (store) => store.get(entry.id));
+  } else if (entry.source === "local") {
+    const local = localFontFiles.get(entry.id);
+    if (!local) throw new Error(`Local access to "${entry.family}" has expired. Use Access installed fonts again.`);
+    font = await loadLocalFontFile(local, entry);
+  } else if (entry.source === "google") {
+    const weights = requestedItalic ? entry.italicWeights : entry.weights;
+    if (!weights?.includes(requestedWeight)) {
+      throw new Error(`Google Fonts does not provide the exact ${requestedWeight}${requestedItalic ? " italic" : ""} weight for "${entry.family}".`);
+    }
+    const settings = { source: "google", family: entry.family, weight: requestedWeight, italic: requestedItalic };
+    await loadFontForText(settings, text);
+    font = (await listStoredFonts()).find((face) => face.source === "google"
+      && face.family === entry.family && face.weight === requestedWeight && face.italic === requestedItalic
+      && [...text].every((character) => !/\S/u.test(character) || matchesUnicodeRange(face.unicodeRange, character)));
+  }
+  if (!font) throw new Error(`The exact ${requestedWeight}${requestedItalic ? " italic" : ""} font face "${entry.family}" could not be loaded.`);
+  if (font.weight !== requestedWeight || font.italic !== requestedItalic) {
+    throw new Error(`The available "${entry.family}" face does not match the requested ${requestedWeight}${requestedItalic ? " italic" : ""} style.`);
+  }
+  if (font.pdfEmbeddingCompatible === false || !["ttf", "otf"].includes(font.format)) {
+    throw new Error(`The selected "${entry.family}" face can be previewed, but PDF embedding requires an authorized TTF or OTF file.`);
+  }
+  assertFontEmbeddingAllowed(font);
+  const missing = await findMissingGlyph(font.bytes, text);
+  if (missing) throw new Error(`The exact font "${entry.family}" does not contain “${missing}”. Upload a full licensed face with the required characters.`);
+  return {
+    family: font.family,
+    editorFamily: font.family,
+    fullName: font.fullName,
+    postScriptName: font.postScriptName,
+    weight: font.weight,
+    italic: font.italic,
+    bytes: new Uint8Array(font.bytes),
+    embeddingPermissions: font.embeddingPermissions
+  };
+}
+
+async function preparePdfFontFromBytes(pdf, bytes, text) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
+    throw new Error("The PDF's embedded font data is unavailable.");
+  }
+  if (requiresComplexShaping(text)) {
+    throw new Error("The embedded PDF font cannot shape this script. Choose a compatible font or use Word export.");
+  }
+  const metadata = await inspectFontBytes(bytes);
+  assertFontEmbeddingAllowed(metadata);
+  const fontkit = await loadFontkit();
+  pdf.registerFontkit(fontkit);
+  return pdf.embedFont(bytes, { subset: !metadata.embeddingPermissions?.noSubsetting });
+}
+
+async function loadLocalFontFile(local, entry) {
+  if (entry.bytes) return entry;
+  if (typeof local.blob !== "function") {
+    throw new Error("This browser does not expose local font bytes. Upload an authorized font file to embed it.");
+  }
+  const bytes = new Uint8Array(await local.blob().then((blob) => blob.arrayBuffer()));
+  const format = detectFontFormat(bytes);
+  if (!format) throw new Error("The selected local font has an unsupported file format.");
+  const metadata = await inspectFontBytes(bytes);
+  if (normalizeFontFamilyName(metadata.postScriptName) !== normalizeFontFamilyName(entry.postScriptName)) {
+    throw new Error("The selected local font file does not match its discovered PostScript name.");
+  }
+  Object.assign(entry, metadata, {
+    format,
+    bytes,
+    pdfEmbeddingCompatible: format === "ttf" || format === "otf"
+  });
+  return entry;
+}
+
+async function findMissingGlyph(bytes, text) {
+  const parsed = (await loadFontkit()).create(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+  for (const character of text) {
+    if (/\s/u.test(character)) continue;
+    const glyph = parsed.glyphForCodePoint(character.codePointAt(0));
+    if (!glyph || glyph.id === 0) return character;
+  }
+  return undefined;
+}
+
+async function inspectFontBytes(bytes) {
+  const fontkit = await loadFontkit();
+  const parsed = fontkit.create(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+  return readFontMetadata(parsed);
+}
+
+function readFontMetadata(parsed) {
+  const subfamilyName = String(parsed.subfamilyName ?? "");
+  const numericWeight = Number(parsed.weight);
+  const weight = Number.isFinite(numericWeight)
+    ? Math.min(900, Math.max(100, numericWeight))
+    : getFontWeight(subfamilyName);
+  const os2 = parsed["OS/2"] ?? parsed.tables?.os2;
+  const fsType = Number.isInteger(os2?.fsType) ? os2.fsType : undefined;
+  const characterSet = Array.isArray(parsed.characterSet)
+    ? [...new Set(parsed.characterSet.filter((codePoint) => Number.isInteger(codePoint)
+      && codePoint >= 0 && codePoint <= 0x10ffff))].sort((a, b) => a - b)
+    : [];
+  const unicodeRanges = [];
+  for (const codePoint of characterSet) {
+    const previous = unicodeRanges.at(-1);
+    if (previous && codePoint === previous.end + 1) previous.end = codePoint;
+    else unicodeRanges.push({ start: codePoint, end: codePoint });
+  }
+  return {
+    familyName: String(parsed.familyName ?? "").trim(),
+    fullName: String(parsed.fullName ?? "").trim(),
+    postScriptName: String(parsed.postscriptName ?? "").trim(),
+    subfamilyName,
+    weight,
+    italic: /italic|oblique/iu.test(subfamilyName) || Number(parsed.italicAngle) !== 0,
+    unitsPerEm: Number(parsed.unitsPerEm) || undefined,
+    ascent: Number(parsed.ascent) || undefined,
+    descent: Number(parsed.descent) || undefined,
+    lineGap: Number(parsed.lineGap) || undefined,
+    stretch: Number.isInteger(os2?.usWidthClass) ? os2.usWidthClass : undefined,
+    glyphCount: characterSet.length || undefined,
+    unicodeRanges: unicodeRanges.map(({ start, end }) => start === end
+      ? `U+${start.toString(16).toUpperCase()}`
+      : `U+${start.toString(16).toUpperCase()}-${end.toString(16).toUpperCase()}`),
+    variationAxes: parsed.variationAxes && typeof parsed.variationAxes === "object"
+      ? Object.entries(parsed.variationAxes).map(([tag, axis]) => ({ tag, ...axis }))
+      : [],
+    identityVerified: true,
+    aliases: [...new Set([parsed.familyName, parsed.fullName, parsed.postscriptName]
+      .filter((name) => typeof name === "string" && name.trim()))],
+    embeddingPermissions: fsType === undefined ? undefined : {
+      fsType,
+      restricted: Boolean(fsType & 0x0002),
+      previewAndPrint: Boolean(fsType & 0x0004),
+      editable: Boolean(fsType & 0x0008),
+      noSubsetting: Boolean(fsType & 0x0100),
+      bitmapOnly: Boolean(fsType & 0x0200)
+    }
+  };
+}
+
+function assertFontEmbeddingAllowed(font) {
+  const permissions = font.embeddingPermissions;
+  if (permissions?.restricted || permissions?.bitmapOnly) {
+    throw new Error("The font license restricts PDF embedding. Choose a font with embedding permission or use the PDF's original embedded face.");
+  }
 }
 
 function loadFontkit() {
@@ -702,20 +1129,7 @@ function loadFontkit() {
 
 async function loadPdfLib() {
   if (window.PDFLib) return window.PDFLib;
-  if (pdfLibPromise.current) return pdfLibPromise.current;
-  pdfLibPromise.current = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
-    script.onload = () => window.PDFLib
-      ? resolve(window.PDFLib)
-      : reject(new Error("The PDF library loaded without its API."));
-    script.onerror = () => reject(new Error("Could not load the PDF library. Check your connection and retry."));
-    document.head.append(script);
-  }).catch((error) => {
-    pdfLibPromise.current = undefined;
-    throw error;
-  });
-  return pdfLibPromise.current;
+  throw new Error("The local PDF engine did not load. Reload the page and try again.");
 }
 
 function setNotice(root, message, state = "") {

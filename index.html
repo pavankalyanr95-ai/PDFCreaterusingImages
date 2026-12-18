@@ -1,866 +1,1684 @@
 <!doctype html>
 <html lang="en">
-  <head>
+<head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#f6f5fc">
-    <meta name="description" content="Convert images and documents to and from PDF and Word with KAI.">
-    <link rel="canonical" href="https://kalstudio.win/">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="KAI Studio — Document Tools">
-    <meta property="og:description" content="Convert images and documents to and from PDF and Word with KAI.">
-    <meta property="og:url" content="https://kalstudio.win/">
-    <meta name="google-adsense-account" content="ca-pub-7244618034069074">
+    <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
+    <meta content="#f6f5fc" name="theme-color">
+    <meta content="Convert images and documents to and from PDF and Word with KAI." name="description">
+    <link href="https://kalstudio.win/" rel="canonical">
+    <meta content="website" property="og:type">
+    <meta content="KAI Studio — Document Tools" property="og:title">
+    <meta content="Convert images and documents to and from PDF and Word with KAI." property="og:description">
+    <meta content="https://kalstudio.win/" property="og:url">
+    <meta content="ca-pub-7244618034069074" name="google-adsense-account">
     <template id="adsense-verification">
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7244618034069074" crossorigin="anonymous"></script>
+        <script async
+                crossorigin="anonymous"
+                src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7244618034069074"></script>
     </template>
     <title>KAI Studio — Document Tools</title>
-    <link rel="icon" type="image/svg+xml" href="icons/kai-mark.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/kai-192.png">
-    <link rel="apple-touch-icon" href="icons/kai-180.png">
-    <link rel="stylesheet" href="styles.css?v=44">
-    <script src="theme.js"></script>
-    <script type="module" src="font-manager.js"></script>
-    <script src="signature-config.js" defer></script>
-    <script src="app.js?v=34" defer></script>
-    <script src="signature-account.js" defer></script>
-    <script src="pdf-tools.js?v=24" defer></script>
-    <script src="pdf-advanced-tools.js?v=4" defer></script>
-    <script src="pdf-preview-editor.js?v=7" defer></script>
-    <script src="text-converter.js?v=21" defer></script>
-    <script src="text-to-word.js?v=21" defer></script>
-    <script src="speech-transcriber.js" defer></script>
-    <script src="audio-transcript.js?v=19" defer></script>
-    <script src="text-dictation.js" defer></script>
-    <script type="module" src="code-tools.js"></script>
-    <script src="ocr.js?v=19" defer></script>
-    <script src="pwa.js" defer></script>
-  </head>
-  <body>
-    <main class="app-shell">
-      <aside class="ad-rail ad-rail-left" aria-label="Advertisement">
+    <link href="/icons/kai-mark.svg" rel="icon" type="image/svg+xml">
+    <link href="/icons/kai-192.png" rel="icon" sizes="192x192" type="image/png">
+    <link href="/icons/kai-180.png" rel="apple-touch-icon">
+    <link href="/styles.css?v=63" rel="stylesheet">
+    <script src="/theme.js"></script>
+    <script src="/pdf-runtime.js?v=1" type="module"></script>
+    <script src="/font-manager.js" type="module"></script>
+    <script defer src="/signature-config.js"></script>
+    <script defer src="/app.js?v=38"></script>
+    <script defer src="/signature-account.js"></script>
+    <script defer src="/pdf-tools.js?v=27"></script>
+    <script defer src="/pdf-advanced-tools.js?v=6"></script>
+    <script defer src="/resume-builder.js?v=4"></script>
+    <script defer src="/document-download-service.js?v=1"></script>
+    <script defer src="/pdf-preview-editor.js?v=33"></script>
+    <script defer src="/pdf-word-editor.js?v=2"></script>
+    <script defer src="/text-converter.js?v=21"></script>
+    <script defer src="/text-to-word.js?v=21"></script>
+    <script defer src="/speech-transcriber.js"></script>
+    <script defer src="/audio-transcript.js?v=19"></script>
+    <script defer src="/text-dictation.js"></script>
+    <script src="/code-tools.js" type="module"></script>
+    <script defer src="/ocr.js?v=20"></script>
+    <script defer src="/pwa.js?v=2"></script>
+    <script src="/react-shell.js?v=2" type="module"></script>
+</head>
+<body>
+<main class="app-shell">
+    <aside aria-label="Advertisement" class="ad-rail ad-rail-left">
         <div class="ad-slot" data-ad-slot="left"></div>
-      </aside>
-      <div class="app-content">
+    </aside>
+    <div class="app-content">
         <header class="topbar">
-          <div class="brand-stack">
-            <button id="signature-logo-open" class="brand" type="button" aria-label="Open sign-in and saved signature features" aria-haspopup="dialog" aria-controls="signature-account-dialog">
-              <img class="brand-mark" src="icons/kai-mark.svg" alt="" width="38" height="38">
-              <span class="brand-name"><span>KAI</span><small>STUDIO</small></span>
-            </button>
-            <span class="brand-account-hint">Sign in · Saved signatures</span>
-          </div>
-          <nav class="workspace-links" aria-label="Workspace"><button id="all-tools-open" class="topbar-action" type="button" aria-controls="tool-home">All tools</button><a class="topbar-action" href="studio.html">My workspace</a><button type="button" data-theme-toggle class="topbar-action">Theme</button></nav>
+            <div class="brand-stack">
+                <button aria-controls="signature-account-dialog" aria-haspopup="dialog" aria-label="Open sign-in and saved signature features"
+                        class="brand" id="signature-logo-open"
+                        type="button">
+                    <img alt="" class="brand-mark" height="38" src="/icons/kai-mark.svg" width="38">
+                    <span class="brand-name"><span>KAI</span><small>STUDIO</small></span>
+                </button>
+                <span class="brand-account-hint">Sign in · Saved signatures</span>
+            </div>
+            <nav aria-label="Workspace" class="workspace-links"><a aria-controls="tool-home" class="topbar-action" href="/"
+                                                                   id="all-tools-open">All tools</a><a
+                    class="topbar-action" href="/workspace">My workspace</a>
+                <button class="topbar-action" data-theme-toggle type="button">Theme</button>
+            </nav>
         </header>
 
-        <section class="hero" aria-labelledby="page-title">
-          <p class="eyebrow">YOUR FILES, YOUR FORMAT</p>
-          <h1 id="page-title">Documents, <span>made simple.</span></h1>
-          <p class="intro">Convert images, Word documents, and PDFs in your browser. Edit document previews before you export.</p>
+        <section aria-labelledby="page-title" class="hero">
+            <p class="eyebrow">YOUR FILES, YOUR FORMAT</p>
+            <h1 id="page-title">Documents, <span>made simple.</span></h1>
+            <p class="intro">Convert images, Word documents, and PDFs in your browser. Edit document previews before you
+                export.</p>
         </section>
 
-      <section id="tool-home" class="tool-home" aria-labelledby="tool-home-title">
-        <div class="tool-home-heading">
-          <h2 id="tool-home-title">Choose a tool</h2>
-          <p>Pick a task to open its workspace. Your files stay on this device.</p>
-        </div>
-        <div class="all-tools-grid">
-          <button class="all-tools-card" type="button" data-open-tool="tab-images">
-            <span class="all-tools-icon all-tools-icon-image" aria-hidden="true">▧</span>
-            <strong>Images to PDF</strong>
-            <span>Arrange, crop and combine images into a PDF.</span>
-            <small>CREATE</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-word">
-            <span class="all-tools-icon all-tools-icon-word" aria-hidden="true">W</span>
-            <strong>Word to PDF</strong>
-            <span>Review a Word document, then print it to PDF.</span>
-            <small>CONVERT</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-pdf">
-            <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
-            <strong>PDF to Word</strong>
-            <span>Extract editable text or keep each page's appearance.</span>
-            <small>CONVERT</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-word-word">
-            <span class="all-tools-icon all-tools-icon-edit" aria-hidden="true">✎</span>
-            <strong>Edit Word</strong>
-            <span>Make changes to a .docx and download an edited copy.</span>
-            <small>EDIT</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-pdf-tools">
-            <span class="all-tools-icon all-tools-icon-pdf" aria-hidden="true">PDF</span>
-            <strong>PDF utilities</strong>
-            <span>Merge, split, reorder, rotate, resize and more.</span>
-            <small>ORGANIZE</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-text-tools">
-            <span class="all-tools-icon all-tools-icon-text" aria-hidden="true">T</span>
-            <strong>Text &amp; voice</strong>
-            <span>Write, dictate or transcribe, then export your text.</span>
-            <small>CREATE</small>
-          </button>
-          <button class="all-tools-card" type="button" data-open-tool="tab-json-compare">
-            <span class="all-tools-icon all-tools-icon-data" aria-hidden="true">{ }</span>
-            <strong>Compare JSON</strong>
-            <span>Inspect and compare two JSON documents side by side.</span>
-            <small>DEVELOPER</small>
-          </button>
-        </div>
-      </section>
+        <section aria-labelledby="tool-home-title" class="tool-home" id="tool-home">
+            <div class="tool-home-heading">
+                <h2 id="tool-home-title" tabindex="-1">Choose a tool</h2>
+                <p>Pick a task to open its workspace. Your files stay on this device.</p>
+            </div>
+            <div class="all-tools-grid" id="react-tool-cards-root"></div>
+        </section>
 
-      <nav class="tool-tabs" aria-label="Choose a conversion" role="tablist" hidden>
-        <button id="tab-images" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="image-panel" data-panel="image-panel" tabindex="-1">Images to PDF</button>
-        <button id="tab-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-panel" data-panel="word-panel">Word to PDF</button>
-        <button id="tab-pdf" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-panel" data-panel="pdf-panel">PDF to Word</button>
-        <button id="tab-word-word" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="word-word-panel" data-panel="word-word-panel">Word to Word</button>
-        <button id="tab-pdf-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="pdf-tools-panel" data-panel="pdf-tools-panel">PDF Tools</button>
-        <button id="tab-text-tools" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="text-tools-panel" data-panel="text-tools-panel">Text tools</button>
-        <button id="tab-json-compare" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="json-compare-panel" data-panel="json-compare-panel">JSON Compare</button>
-      </nav>
+        <nav aria-label="Choose a conversion" class="tool-tabs" hidden role="tablist">
+        </nav>
 
-      <section id="image-panel" class="workspace tool-panel" role="tabpanel" aria-labelledby="tab-images" hidden>
-        <div class="workspace-heading">
-          <div>
-            <h2>Your pages</h2>
-            <p id="image-count" class="image-count">No images added yet</p>
-          </div>
-          <button id="clear-button" class="text-button" type="button" hidden>Clear all</button>
-        </div>
+        <section aria-labelledby="tab-images" class="workspace tool-panel" hidden id="image-panel" role="tabpanel">
+            <div class="workspace-heading">
+                <div>
+                    <h2>Image to Document</h2>
+                    <p class="image-count" id="image-count">No images added yet</p>
+                </div>
+                <button class="text-button" hidden id="clear-button" type="button">Clear all</button>
+            </div>
 
-        <div id="empty-state" class="empty-state">
-          <div class="upload-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <path d="M16 21V7m0 0-5 5m5-5 5 5M7 19v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <h3>Start with your photos</h3>
-          <p>Choose one or more images from your device’s gallery.</p>
-          <button id="choose-button" class="primary-button" type="button">
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            Choose images
-          </button>
-          <button id="camera-open-button" class="camera-button" type="button">
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6.5h3l1.2-2h5.6l1.2 2h3v9H3v-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="11" r="2.7" stroke="currentColor" stroke-width="1.5"/></svg>
-            Use camera
-          </button>
-          <span class="format-note">Original image detail is preserved</span>
-        </div>
+            <div class="empty-state" id="empty-state">
+                <div aria-hidden="true" class="upload-icon">
+                    <svg fill="none" viewBox="0 0 32 32">
+                        <path d="M16 21V7m0 0-5 5m5-5 5 5M7 19v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6"
+                              stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+                    </svg>
+                </div>
+                <h3>Start with your document images</h3>
+                <p>Choose one or more JPG, PNG, WebP or BMP images. Files stay on this device.</p>
+                <button class="primary-button" id="choose-button" type="button">
+                    <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
+                        <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
+                    </svg>
+                    Choose images
+                </button>
+                <button class="camera-button" id="camera-open-button" type="button">
+                    <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
+                        <path d="M3 6.5h3l1.2-2h5.6l1.2 2h3v9H3v-9Z" stroke="currentColor" stroke-linejoin="round"
+                              stroke-width="1.5"/>
+                        <circle cx="10" cy="11" r="2.7" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    Use camera
+                </button>
+                <span class="format-note">Original image detail is preserved</span>
+            </div>
 
-        <div id="image-list" class="image-list" aria-live="polite"></div>
-        <div id="add-more-wrap" class="add-more-wrap" hidden>
-          <button id="add-more-button" class="add-more-button" type="button">
-            <span aria-hidden="true">+</span> Add more images
-          </button>
-          <button id="camera-add-button" class="add-more-button camera-add-button" type="button">
-            <span aria-hidden="true">▣</span> Take a photo
-          </button>
-        </div>
-        <div id="camera-capture-wrap" class="camera-capture-wrap" hidden>
-          <video id="camera-preview" class="camera-preview" autoplay muted playsinline aria-label="Live camera preview"></video>
-          <p id="camera-status" class="camera-status" role="status" aria-live="polite"></p>
-          <div class="camera-actions">
-            <button id="camera-capture-button" class="primary-button" type="button" disabled>Capture photo</button>
-            <button id="camera-close-button" class="signature-button" type="button">Close camera</button>
-          </div>
-        </div>
+            <div aria-live="polite" class="image-list" id="image-list"></div>
+            <div class="add-more-wrap" hidden id="add-more-wrap">
+                <button class="add-more-button" id="add-more-button" type="button">
+                    <span aria-hidden="true">+</span> Add more images
+                </button>
+                <button class="add-more-button camera-add-button" id="camera-add-button" type="button">
+                    <span aria-hidden="true">▣</span> Take a photo
+                </button>
+            </div>
+            <div class="camera-capture-wrap" hidden id="camera-capture-wrap">
+                <video aria-label="Live camera preview" autoplay class="camera-preview" id="camera-preview" muted
+                       playsinline></video>
+                <p aria-live="polite" class="camera-status" id="camera-status" role="status"></p>
+                <div class="camera-actions">
+                    <button class="primary-button" disabled id="camera-capture-button" type="button">Capture photo
+                    </button>
+                    <button class="signature-button" id="camera-close-button" type="button">Close camera</button>
+                </div>
+            </div>
 
-        <label class="crop-option" for="auto-crop">
-          <input id="auto-crop" type="checkbox" checked>
-          <span class="crop-option-copy">
+            <label class="crop-option" for="auto-crop">
+                <input checked id="auto-crop" type="checkbox">
+                <span class="crop-option-copy">
             <strong>Auto-crop paper edges</strong>
             <small>Trim the background around your pages</small>
           </span>
-        </label>
-        <label class="crop-option optimize-option" for="optimize-size">
-          <input id="optimize-size" type="checkbox" checked>
-          <span class="crop-option-copy">
+            </label>
+            <label class="crop-option optimize-option" for="optimize-size">
+                <input checked id="optimize-size" type="checkbox">
+                <span class="crop-option-copy">
             <strong>Lossless optimization</strong>
             <small>Reduce file size where possible without lowering image quality</small>
           </span>
-        </label>
+            </label>
 
-        <div class="workspace-footer">
-          <div class="page-setting">
-            <span class="setting-icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20" fill="none"><path d="M5 2.8h7l3 3v11.4H5V2.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2.8v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <div class="workspace-footer">
+                <div class="page-setting">
+            <span aria-hidden="true" class="setting-icon">
+              <svg fill="none" viewBox="0 0 20 20"><path d="M5 2.8h7l3 3v11.4H5V2.8Z" stroke="currentColor"
+                                                         stroke-linejoin="round" stroke-width="1.4"/><path
+                      d="M12 2.8v3h3" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4"/></svg>
             </span>
-            <span><strong>PDF output</strong><small>Images keep their original resolution</small></span>
-          </div>
-          <div class="export-settings">
-            <label class="export-select-control" for="pdf-page-size">
-              <span>Page size</span>
-              <select id="pdf-page-size">
-                <option value="A3">A3</option>
-                <option value="A4" selected>A4</option>
-                <option value="A5">A5</option>
-                <option value="Letter">Letter</option>
-                <option value="Legal">Legal</option>
-              </select>
-            </label>
-            <label class="export-select-control" for="pdf-target-size">
-              <span>Target PDF size</span>
-              <select id="pdf-target-size">
-                <option value="0" selected>No limit</option>
-                <option value="1048576">Up to 1 MB</option>
-                <option value="2097152">Up to 2 MB</option>
-                <option value="5242880">Up to 5 MB</option>
-                <option value="10485760">Up to 10 MB</option>
-              </select>
-              <small>Best effort; image quality is never reduced.</small>
-            </label>
-          </div>
-          <button id="create-button" class="create-button" type="button" disabled>
-            Create PDF <span aria-hidden="true">→</span>
-          </button>
-        </div>
-        <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
-      </section>
+                    <span><strong>PDF output</strong><small>Images keep their original resolution</small></span>
+                </div>
+                <div class="export-settings">
+                    <label class="export-select-control" for="pdf-page-size">
+                        <span>Page size</span>
+                        <select id="pdf-page-size">
+                            <option value="A3">A3</option>
+                            <option selected value="A4">A4</option>
+                            <option value="A5">A5</option>
+                            <option value="Letter">Letter</option>
+                            <option value="Legal">Legal</option>
+                        </select>
+                    </label>
+                    <label class="export-select-control" for="pdf-target-size">
+                        <span>Target PDF size</span>
+                        <select id="pdf-target-size">
+                            <option selected value="0">No limit</option>
+                            <option value="1048576">Up to 1 MB</option>
+                            <option value="2097152">Up to 2 MB</option>
+                            <option value="5242880">Up to 5 MB</option>
+                            <option value="10485760">Up to 10 MB</option>
+                        </select>
+                        <small>Best effort; image quality is never reduced.</small>
+                    </label>
+                </div>
+                <div class="export-actions">
+                    <label class="export-select-control" for="image-ocr-language">
+                        <span>OCR language</span>
+                        <select id="image-ocr-language">
+                            <option selected value="eng">English</option>
+                            <option value="tel">Telugu</option>
+                            <option value="eng+tel">English + Telugu</option>
+                        </select>
+                    </label>
+                    <button class="create-button" disabled id="create-button" type="button">
+                        Create PDF <span aria-hidden="true">→</span>
+                    </button>
+                    <button class="create-button" disabled id="image-word-button" type="button">
+                        Image to Word <span aria-hidden="true">→</span>
+                    </button>
+                    <button class="create-button" disabled id="image-ocr-word-button" type="button">
+                        Review OCR text <span aria-hidden="true">→</span>
+                    </button>
+                </div>
+            </div>
+            <section aria-labelledby="image-ocr-preview-title" class="image-ocr-preview-wrap" hidden
+                     id="image-ocr-preview-wrap">
+                <div class="workspace-heading image-ocr-preview-heading">
+                    <div>
+                        <h3 id="image-ocr-preview-title">Review and edit OCR text</h3>
+                        <p>Check every page and correct recognition errors before creating the Word file.</p>
+                    </div>
+                </div>
+                <div aria-label="OCR text formatting" class="image-ocr-toolbar" role="toolbar">
+                    <button aria-label="Bold" class="signature-button" data-ocr-command="bold" type="button">Bold
+                    </button>
+                    <button aria-label="Italic" class="signature-button" data-ocr-command="italic" type="button">
+                        Italic
+                    </button>
+                    <button aria-label="Underline" class="signature-button" data-ocr-command="underline" type="button">
+                        Underline
+                    </button>
+                    <button aria-label="Strikethrough" class="signature-button" data-ocr-command="strikeThrough"
+                            type="button">Strike
+                    </button>
+                    <button aria-label="Undo" class="signature-button" data-ocr-command="undo" type="button">Undo
+                    </button>
+                    <button aria-label="Redo" class="signature-button" data-ocr-command="redo" type="button">Redo
+                    </button>
+                    <label>Style <select aria-label="Paragraph style" id="image-ocr-block-style">
+                        <option value="P">Paragraph</option>
+                        <option value="H1">Heading 1</option>
+                        <option value="H2">Heading 2</option>
+                        <option value="H3">Heading 3</option>
+                    </select></label>
+                    <label>Font size <select aria-label="Font size" id="image-ocr-font-size">
+                        <option value="2">10 pt</option>
+                        <option selected value="3">12 pt</option>
+                        <option value="4">14 pt</option>
+                        <option value="5">18 pt</option>
+                    </select></label>
+                    <label>Font <select aria-label="Font family" id="image-ocr-font-family">
+                        <option>Arial</option>
+                        <option>Calibri</option>
+                        <option>Georgia</option>
+                        <option>Times New Roman</option>
+                        <option>Verdana</option>
+                    </select></label>
+                    <label>Text <input aria-label="Text color" id="image-ocr-text-color" type="color"
+                                       value="#172f3b"></label>
+                    <label>Highlight <input aria-label="Text highlight" id="image-ocr-highlight" type="color"
+                                            value="#fff1bc"></label>
+                    <button class="signature-button" data-ocr-command="justifyLeft" type="button">Align left</button>
+                    <button class="signature-button" data-ocr-command="justifyCenter" type="button">Center</button>
+                    <button class="signature-button" data-ocr-command="insertUnorderedList" type="button">Bullets
+                    </button>
+                    <button class="signature-button" data-ocr-command="insertOrderedList" type="button">Numbered list
+                    </button>
+                    <button class="signature-button" id="image-ocr-reset" type="button">Reset OCR text</button>
+                </div>
+                <div class="image-ocr-find">
+                    <label for="image-ocr-find-text">Find</label><input id="image-ocr-find-text" type="search">
+                    <label for="image-ocr-replace-text">Replace</label><input id="image-ocr-replace-text" type="text">
+                    <button class="signature-button" id="image-ocr-find-replace" type="button">Replace all</button>
+                </div>
+                <div class="image-ocr-comparison">
+                    <div aria-label="Original uploaded pages" class="image-ocr-source" id="image-ocr-source"></div>
+                    <div aria-label="Editable OCR document preview" aria-multiline="true" class="document-editor image-ocr-editor"
+                         contenteditable="true"
+                         id="image-ocr-editor" role="textbox" spellcheck="true"></div>
+                </div>
+                <div class="image-ocr-actions">
+                    <label class="export-select-control" for="image-ocr-output-type">
+                        <span>Output format</span>
+                        <select id="image-ocr-output-type">
+                            <option selected value="docx">Editable Word (.docx)</option>
+                            <option value="txt">Plain text (.txt)</option>
+                            <option value="html">HTML (.html)</option>
+                            <option value="markdown">Markdown (.md)</option>
+                        </select>
+                    </label>
+                    <button class="create-button" id="image-ocr-generate" type="button">Generate preview</button>
+                    <button class="signature-button" disabled id="image-ocr-download" type="button">Download reviewed
+                        DOCX
+                    </button>
+                </div>
+                <p class="conversion-note" hidden id="image-ocr-final-note">
+                    Preview rendered from the generated DOCX file. Page breaks and fonts can differ slightly between
+                    Word and browser rendering.
+                </p>
+                <div aria-label="Preview of generated Word document" class="image-ocr-final-preview"
+                     hidden id="image-ocr-final-preview"></div>
+            </section>
+            <section aria-labelledby="image-artifact-preview-title" class="image-ocr-preview-wrap" hidden
+                     id="image-artifact-preview-wrap">
+                <div class="workspace-heading image-ocr-preview-heading">
+                    <div>
+                        <h3 id="image-artifact-preview-title">Generated document preview</h3>
+                        <p id="image-artifact-preview-note">Preview rendered from the generated file.</p>
+                    </div>
+                    <div class="image-ocr-actions">
+                        <button class="signature-button" hidden id="image-artifact-retry" type="button">Retry preview
+                        </button>
+                        <button class="create-button" disabled id="image-artifact-download" type="button">Download
+                            generated file
+                        </button>
+                    </div>
+                </div>
+                <div aria-label="Actual generated document preview" class="image-ocr-final-preview"
+                     id="image-artifact-preview"></div>
+            </section>
+            <p aria-live="polite" class="status-message" id="status-message" role="status"></p>
+        </section>
 
-      <section id="word-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-word" hidden>
-        <div class="workspace-heading">
-          <div><h2>Word to PDF</h2><p class="image-count">Convert a .docx document to a print-ready A4 PDF.</p></div>
-        </div>
-        <div class="conversion-content">
-          <label class="file-picker" for="word-input">
-            <span class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <section aria-labelledby="tab-word" class="workspace tool-panel conversion-panel" hidden
+                 id="word-panel" role="tabpanel">
+            <div class="workspace-heading">
+                <div><h2>Word to PDF</h2>
+                    <p class="image-count">Convert a .docx document to a print-ready A4 PDF.</p></div>
+            </div>
+            <div class="conversion-content">
+                <label class="file-picker" for="word-input">
+            <span aria-hidden="true" class="upload-icon">
+              <svg fill="none" viewBox="0 0 32 32"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor"
+                                                         stroke-linejoin="round" stroke-width="1.7"/><path
+                      d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-linecap="round"
+                      stroke-width="1.7"/></svg>
             </span>
-            <strong id="word-file-name">Choose a Word document</strong>
-            <small>.docx format · Layout is converted for printing</small>
-            <span class="primary-button">Choose .docx file</span>
-          </label>
-          <div id="word-preview-wrap" class="document-preview-wrap" hidden>
-            <div class="preview-heading">
-              <strong>Preview and edit</strong>
-              <span>Tap the document to make changes before converting.</span>
+                    <strong id="word-file-name">Choose a Word document</strong>
+                    <small>.docx format · Layout is converted for printing</small>
+                    <span class="primary-button">Choose .docx file</span>
+                </label>
+                <div class="document-preview-wrap" hidden id="word-preview-wrap">
+                    <div class="preview-heading">
+                        <strong>Preview and edit</strong>
+                        <span>Tap the document to make changes before converting.</span>
+                    </div>
+                    <div class="signature-toolbar">
+                        <button class="signature-button" data-signature-for="word-editor" type="button">Add signature
+                        </button>
+                        <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
+                    </div>
+                    <div data-font-manager data-font-target="word-editor"></div>
+                    <div aria-label="Editable Word document preview" aria-multiline="true" class="document-editor word-editor" contenteditable="true"
+                         id="word-editor" role="textbox" spellcheck="true"></div>
+                </div>
+                <p class="conversion-note">Review and edit your document first. Then choose Save as PDF in your
+                    browser’s print dialog.</p>
+                <button class="create-button conversion-button" disabled id="word-convert-button" type="button">Preview
+                    Word document <span aria-hidden="true">→</span></button>
+                <p aria-live="polite" class="status-message" id="word-status" role="status"></p>
             </div>
-            <div class="signature-toolbar">
-              <button class="signature-button" type="button" data-signature-for="word-editor">Add signature</button>
-              <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
-            </div>
-            <div data-font-manager data-font-target="word-editor"></div>
-            <div id="word-editor" class="document-editor word-editor" contenteditable="true" role="textbox" aria-label="Editable Word document preview" aria-multiline="true" spellcheck="true"></div>
-          </div>
-          <p class="conversion-note">Review and edit your document first. Then choose Save as PDF in your browser’s print dialog. Browser print output cannot be optimized here automatically; use the PDF Compress tool after saving.</p>
-          <button id="word-convert-button" class="create-button conversion-button" type="button" disabled>Preview Word document <span aria-hidden="true">→</span></button>
-          <p id="word-status" class="status-message" role="status" aria-live="polite"></p>
-        </div>
-      </section>
+        </section>
 
-      <section id="pdf-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-pdf" hidden>
-        <div class="workspace-heading">
-          <div><h2>PDF to Word</h2><p class="image-count">Create an editable document or preserve page appearance.</p></div>
-        </div>
-        <div class="conversion-content">
-          <label class="file-picker compact-picker" for="pdf-input">
-            <span class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <section aria-labelledby="tab-pdf" class="workspace tool-panel conversion-panel" hidden id="pdf-panel"
+                 role="tabpanel">
+            <div class="workspace-heading">
+                <div><h2>PDF to Word</h2>
+                    <p class="image-count">Create an editable document or preserve page appearance.</p></div>
+            </div>
+            <div class="conversion-content">
+                <label class="file-picker compact-picker" for="pdf-input">
+            <span aria-hidden="true" class="upload-icon">
+              <svg fill="none" viewBox="0 0 32 32"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor"
+                                                         stroke-linejoin="round" stroke-width="1.7"/><path
+                      d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-linecap="round"
+                      stroke-width="1.7"/></svg>
             </span>
-            <strong id="pdf-file-name">Choose a PDF</strong>
-            <small id="pdf-file-info">PDF pages will be processed on this device.</small>
-            <span class="primary-button">Choose PDF file</span>
-          </label>
-          <fieldset class="output-options">
-            <legend>Word document style</legend>
-            <label class="output-option">
-              <input type="radio" name="pdf-output" value="editable" checked>
-              <span><strong>Editable text</strong><small>Extract text into a Word document. Scanned pages need OCR and can’t be edited by this mode.</small></span>
-            </label>
-            <label class="output-option">
-              <input type="radio" name="pdf-output" value="visual">
-              <span><strong>Keep page appearance</strong><small>Place clear, full-page images in Word. Text in the images won’t be editable.</small></span>
-            </label>
-            <label class="output-option">
-              <input type="radio" name="pdf-output" value="ocr">
-              <span><strong>OCR scanned pages</strong><small>Recognize printed English text from scanned pages and create an editable Word preview. OCR runs on this device.</small></span>
-            </label>
-          </fieldset>
-          <div id="pdf-preview-wrap" class="document-preview-wrap" hidden>
-            <div class="preview-heading">
-              <strong>Preview and edit</strong>
-              <span id="pdf-preview-note">Edit the extracted text before downloading the Word file.</span>
+                    <strong id="pdf-file-name">Choose a PDF</strong>
+                    <small id="pdf-file-info">PDF pages will be processed on this device.</small>
+                    <span class="primary-button">Choose PDF file</span>
+                </label>
+                <fieldset class="output-options">
+                    <legend>Word document style</legend>
+                    <label class="output-option">
+                        <input name="pdf-output" type="radio" value="editable">
+                        <span><strong>Editable text</strong><small>Extract text into Word. Layout, tables, fonts and spacing may differ; scanned pages need OCR.</small></span>
+                    </label>
+                    <label class="output-option">
+                        <input checked name="pdf-output" type="radio" value="visual">
+                        <span><strong>Keep page appearance (recommended)</strong><small>Place each complete PDF page, including blank pages, as a full-page image in Word. Text won’t be editable.</small></span>
+                    </label>
+                    <label class="output-option">
+                        <input name="pdf-output" type="radio" value="ocr">
+                        <span><strong>OCR scanned pages</strong><small>Recognize printed English text from scanned pages and create an editable Word preview. OCR runs on this device.</small></span>
+                    </label>
+                </fieldset>
+                <div class="document-preview-wrap" hidden id="pdf-preview-wrap">
+                    <div class="preview-heading">
+                        <strong>Preview and edit</strong>
+                        <span id="pdf-preview-note">Edit the extracted text before downloading the Word file.</span>
+                    </div>
+                    <div class="signature-toolbar">
+                        <button class="signature-button" data-signature-for="pdf-editor" type="button">Add signature
+                        </button>
+                        <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
+                    </div>
+                    <div data-font-manager data-font-target="pdf-editor"></div>
+                    <div aria-label="Editable PDF conversion preview" aria-multiline="true" class="document-editor" contenteditable="true"
+                         id="pdf-editor" role="textbox" spellcheck="true"></div>
+                </div>
+                <button class="create-button conversion-button" disabled id="pdf-convert-button" type="button">Convert
+                    to Word <span aria-hidden="true">→</span></button>
+                <p aria-live="polite" class="status-message" id="pdf-status" role="status"></p>
             </div>
-            <div class="signature-toolbar">
-              <button class="signature-button" type="button" data-signature-for="pdf-editor">Add signature</button>
-              <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
-            </div>
-            <div data-font-manager data-font-target="pdf-editor"></div>
-            <div id="pdf-editor" class="document-editor" contenteditable="true" role="textbox" aria-label="Editable PDF conversion preview" aria-multiline="true" spellcheck="true"></div>
-          </div>
-          <button id="pdf-convert-button" class="create-button conversion-button" type="button" disabled>Convert to Word <span aria-hidden="true">→</span></button>
-          <p id="pdf-status" class="status-message" role="status" aria-live="polite"></p>
-        </div>
-      </section>
+        </section>
 
-      <section id="word-word-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-word-word" hidden>
-        <div class="workspace-heading">
-          <div><h2>Word to Word</h2><p class="image-count">Edit a Word document and save your changes as a new .docx file.</p></div>
-        </div>
-        <div class="conversion-content">
-          <label class="file-picker compact-picker" for="word-word-input">
-            <span class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <section aria-labelledby="tab-word-word" class="workspace tool-panel conversion-panel" hidden
+                 id="word-word-panel" role="tabpanel">
+            <div class="workspace-heading">
+                <div><h2>Word to Word</h2>
+                    <p class="image-count">Edit a Word document and save your changes as a new .docx file.</p></div>
+            </div>
+            <div class="conversion-content">
+                <label class="file-picker compact-picker" for="word-word-input">
+            <span aria-hidden="true" class="upload-icon">
+              <svg fill="none" viewBox="0 0 32 32"><path d="M9 4.5h9l6 6V27H9V4.5Z" stroke="currentColor"
+                                                         stroke-linejoin="round" stroke-width="1.7"/><path
+                      d="M18 5v6h6M13 17h7m-7 4h7" stroke="currentColor" stroke-linecap="round"
+                      stroke-width="1.7"/></svg>
             </span>
-            <strong id="word-word-file-name">Choose a Word document</strong>
-            <small>.docx format · Preview and edit before downloading</small>
-            <span class="primary-button">Choose .docx file</span>
-          </label>
-          <div id="word-word-preview-wrap" class="document-preview-wrap" hidden>
-            <div class="preview-heading">
-              <strong>Preview and edit</strong>
-              <span>Edit the document below, then download your updated Word file.</span>
-            </div>
-            <div class="word-edit-toolbar" role="toolbar" aria-label="Word document formatting">
-              <button class="word-format-button" type="button" data-word-command="bold" aria-label="Bold"><strong>B</strong></button>
-              <button class="word-format-button" type="button" data-word-command="italic" aria-label="Italic"><em>I</em></button>
-              <button class="word-format-button" type="button" data-word-command="underline" aria-label="Underline"><u>U</u></button>
-              <button class="word-format-button" type="button" data-word-command="insertUnorderedList" aria-label="Bulleted list">• List</button>
-              <button class="word-format-button" type="button" data-word-command="insertOrderedList" aria-label="Numbered list">1. List</button>
-              <label class="word-format-control">Paragraph
-                <select data-word-command="formatBlock" aria-label="Paragraph style">
-                  <option value="P">Normal</option>
-                  <option value="H1">Heading 1</option>
-                  <option value="H2">Heading 2</option>
-                  <option value="H3">Heading 3</option>
-                </select>
-              </label>
-              <label class="word-format-control">Font
-                <select data-word-command="fontName" aria-label="Font family">
-                  <option value="Arial">Arial</option>
-                  <option value="Calibri">Calibri</option>
-                  <option value="Georgia">Georgia</option>
-                  <option value="Times New Roman">Times New Roman</option>
-                </select>
-              </label>
-              <label class="word-format-control">Text size
-                <select id="word-font-size" aria-label="Text size">
-                  <option value="12">12 px</option>
-                  <option value="14">14 px</option>
-                  <option value="16" selected>16 px</option>
-                  <option value="20">20 px</option>
-                  <option value="24">24 px</option>
-                  <option value="32">32 px</option>
-                </select>
-              </label>
-              <label class="word-format-control word-color-control">Text color
-                <input id="word-text-color" type="color" value="#172f3b" aria-label="Text color">
-              </label>
-              <div data-font-manager data-font-target="word-word-editor"></div>
-              <button class="word-format-button" type="button" data-word-command="justifyLeft" aria-label="Align left">Left</button>
-              <button class="word-format-button" type="button" data-word-command="justifyCenter" aria-label="Center align">Center</button>
-              <button class="word-format-button" type="button" data-word-command="justifyRight" aria-label="Align right">Right</button>
-            </div>
-            <div class="word-find-replace">
-              <label>Find <input id="word-find-text" type="search" placeholder="Text to find"></label>
-              <label>Replace with <input id="word-replace-text" type="text" placeholder="Replacement"></label>
-              <button id="word-replace-button" class="signature-button" type="button">Replace all</button>
-              <span id="word-edit-status" role="status" aria-live="polite"></span>
-            </div>
-            <div class="signature-toolbar">
-              <button class="signature-button" type="button" data-signature-for="word-word-editor">Add signature</button>
-              <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
-            </div>
-            <div id="word-word-editor" class="document-editor word-editor" contenteditable="true" role="textbox" aria-label="Editable Word to Word preview" aria-multiline="true" spellcheck="true"></div>
-          </div>
-          <button id="word-word-convert-button" class="create-button conversion-button" type="button" disabled>Preview Word document <span aria-hidden="true">→</span></button>
-          <p id="word-word-status" class="status-message" role="status" aria-live="polite"></p>
-        </div>
-      </section>
-
-      <section id="pdf-tools-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-pdf-tools" hidden>
-        <div class="workspace-heading">
-          <div><h2>PDF utilities</h2><p class="image-count">Choose one PDF task to open its own workspace. Files stay on this device.</p></div>
-        </div>
-        <div id="pdf-tools-home" class="pdf-feature-grid" aria-label="PDF utilities">
-          <button class="pdf-feature-card" type="button" data-pdf-tool="merge"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">＋</span><strong>Merge PDFs</strong><span>Join files and choose their order.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="split"><span class="pdf-feature-icon pdf-feature-icon-split" aria-hidden="true">↗</span><strong>Split PDF</strong><span>Export selected pages as separate files.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="reorder"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">↕</span><strong>Reorder pages</strong><span>Set a new page sequence.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="rotate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⟳</span><strong>Rotate pages</strong><span>Turn selected pages by 90°, 180° or 270°.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="remove"><span class="pdf-feature-icon pdf-feature-icon-remove" aria-hidden="true">−</span><strong>Remove pages</strong><span>Delete unwanted pages from a copy.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="extract"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⤓</span><strong>Extract pages</strong><span>Save selected pages into a new PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="edit"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">✎</span><strong>Edit PDF</strong><span>Annotate, fill and replace visible text.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="compress"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">⇲</span><strong>Compress PDF</strong><span>Reduce file size with best-effort compression.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="resize"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">□</span><strong>Resize pages</strong><span>Fit pages to A4, Letter or Legal paper.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="watermark"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">W</span><strong>Add watermark</strong><span>Stamp text across PDF pages.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="flatten"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">▧</span><strong>Flatten PDF</strong><span>Convert pages to images with a quality choice.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdf-to-pptx"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">P</span><strong>PDF to PowerPoint</strong><span>Make one image slide for each PDF page.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdf-to-excel"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">X</span><strong>PDF to Excel</strong><span>Collect selectable PDF text into workbook sheets.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pptx-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-word" aria-hidden="true">P</span><strong>PowerPoint to PDF</strong><span>Export readable slide text to a PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="xlsx-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-merge" aria-hidden="true">X</span><strong>Excel to PDF</strong><span>Export worksheet cell contents to a PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdf-to-jpg"><span class="pdf-feature-icon pdf-feature-icon-split" aria-hidden="true">JPG</span><strong>PDF to JPG</strong><span>Save each page as an image.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="sign"><span class="pdf-feature-icon pdf-feature-icon-edit" aria-hidden="true">✎</span><strong>Sign PDF</strong><span>Draw and place a signature on a selected page.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="html-to-pdf"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">&lt;/&gt;</span><strong>HTML to PDF</strong><span>Preview a local HTML file and print it to PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="unlock"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">🔓</span><strong>Unlock PDF</strong><span>Use the document password to make an unprotected visual copy.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="pdfa"><span class="pdf-feature-icon pdf-feature-icon-pdf" aria-hidden="true">A</span><strong>PDF to PDF/A</strong><span>Learn about archival requirements and current support.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="repair"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">⌁</span><strong>Repair PDF</strong><span>Rebuild readable pages as a fresh visual PDF.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="page-numbers"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">#</span><strong>Add page numbers</strong><span>Number pages in a new PDF copy.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="ocr"><span class="pdf-feature-icon pdf-feature-icon-word" aria-hidden="true">OCR</span><strong>OCR PDF</strong><span>Recognize scanned pages and download extracted text.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="compare"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">⇄</span><strong>Compare PDFs</strong><span>Compare selectable text page by page.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="crop"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">▣</span><strong>Crop PDF</strong><span>Trim equal margins from page edges.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="forms"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">▤</span><strong>PDF forms</strong><span>Fill supported interactive fields in the editor.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="summarize"><span class="pdf-feature-icon pdf-feature-icon-compress" aria-hidden="true">AI</span><strong>AI summarizer</strong><span>Summarize selectable text locally; model downloads on first use.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="translate"><span class="pdf-feature-icon pdf-feature-icon-pages" aria-hidden="true">文</span><strong>Translate PDF</strong><span>Translate selectable text locally between 37 languages.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="markdown"><span class="pdf-feature-icon pdf-feature-icon-data" aria-hidden="true">MD</span><strong>PDF to Markdown</strong><span>Export selectable page text as Markdown.</span></button>
-          <button class="pdf-feature-card" type="button" data-pdf-tool="workflow"><span class="pdf-feature-icon pdf-feature-icon-image" aria-hidden="true">↗</span><strong>Create a workflow</strong><span>Choose local PDF steps and run them in sequence.</span></button>
-        </div>
-        <div id="pdf-tool-detail" class="pdf-tool-detail" hidden>
-          <div class="pdf-tool-detail-heading">
-            <button id="pdf-tools-back" class="signature-button" type="button">← All PDF utilities</button>
-            <div><h3 id="pdf-feature-title" tabindex="-1">PDF tool</h3><p id="pdf-feature-description"></p></div>
-          </div>
-          <div class="conversion-content pdf-tools-content">
-          <section class="pdf-tool-card" data-pdf-workspace="merge" aria-labelledby="merge-pdf-title" hidden>
-            <h3 id="merge-pdf-title">Merge PDFs</h3>
-            <p class="conversion-note">Add PDFs, set their order, and combine them into one document.</p>
-            <label class="file-picker compact-picker" for="merge-pdf-input">
-              <strong>Choose PDF files</strong>
-              <small id="merge-pdf-info">Select two or more PDF files.</small>
-              <span class="primary-button">Add PDF files</span>
-            </label>
-            <ol id="merge-pdf-list" class="pdf-file-list" aria-label="PDF merge order"></ol>
-            <label class="pdf-output-name" for="merge-pdf-name">
-              <span>Output filename</span>
-              <input id="merge-pdf-name" type="text" value="merged-document" maxlength="100">
-            </label>
-            <button id="merge-pdf-button" class="create-button conversion-button" type="button" disabled>Merge PDFs <span aria-hidden="true">→</span></button>
-            <p id="merge-pdf-status" class="status-message" role="status" aria-live="polite"></p>
-          </section>
-
-          <section class="pdf-tool-card" data-pdf-workspace="split" aria-labelledby="split-pdf-title" hidden>
-            <h3 id="split-pdf-title">Split PDF</h3>
-            <p class="conversion-note">Export page ranges as separate PDFs. Use commas within a group and semicolons between output files.</p>
-            <label class="file-picker compact-picker" for="split-pdf-input">
-              <strong id="split-pdf-file-name">Choose a PDF</strong>
-              <small id="split-pdf-info">For example, 1-3,5; 6-8 creates two PDFs.</small>
-              <span class="primary-button">Choose PDF file</span>
-            </label>
-            <label class="pdf-output-name" for="split-pdf-ranges">
-              <span>Page ranges</span>
-              <input id="split-pdf-ranges" type="text" placeholder="1-3,5; 6-8" inputmode="text" autocomplete="off">
-            </label>
-            <button id="split-pdf-button" class="create-button conversion-button" type="button" disabled>Split PDF <span aria-hidden="true">→</span></button>
-            <p id="split-pdf-status" class="status-message" role="status" aria-live="polite"></p>
-          </section>
-
-          <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="manage" aria-labelledby="manage-pdf-title" hidden>
-            <h3 id="manage-pdf-title">Manage PDF pages</h3>
-            <p id="manage-pdf-description" class="conversion-note">Choose a PDF to get started.</p>
-            <label class="file-picker compact-picker" for="manage-pdf-input">
-              <strong id="manage-pdf-file-name">Choose a PDF</strong>
-              <small id="manage-pdf-info">Select a PDF to organize its pages.</small>
-              <span class="primary-button">Choose PDF file</span>
-            </label>
-            <div data-manage-feature="reorder" hidden>
-              <label class="pdf-output-name" for="manage-pdf-order">
-                <span>New page order</span>
-                <input id="manage-pdf-order" type="text" placeholder="3,1,2" inputmode="text" autocomplete="off">
-                <small>List every page number once, in the order you want. Example: 3,1,2.</small>
-              </label>
-              <button id="organize-pdf-button" class="create-button conversion-button" type="button" disabled>Save reordered PDF <span aria-hidden="true">→</span></button>
-            </div>
-            <div data-manage-feature="rotate remove extract" hidden>
-              <label class="pdf-output-name" for="manage-pdf-ranges">
-                <span>Page numbers</span>
-                <input id="manage-pdf-ranges" type="text" placeholder="1-3,5" inputmode="text" autocomplete="off">
-                <small>Choose pages by number or range. Example: 1-3,5.</small>
-              </label>
-            </div>
-            <div class="pdf-page-actions" data-manage-feature="rotate" hidden>
-              <label class="pdf-rotation-control" for="manage-pdf-rotation">
-                <span>Rotate clockwise</span>
-                <select id="manage-pdf-rotation">
-                  <option value="90">90°</option>
-                  <option value="180">180°</option>
-                  <option value="270">270°</option>
-                </select>
-              </label>
-              <button id="rotate-pdf-button" class="signature-button" type="button" disabled>Rotate pages</button>
-            </div>
-            <div class="pdf-page-actions" data-manage-feature="remove" hidden>
-              <button id="remove-pdf-pages-button" class="signature-delete" type="button" disabled>Remove pages</button>
-            </div>
-            <div class="pdf-page-actions" data-manage-feature="extract" hidden>
-              <button id="extract-pdf-pages-button" class="signature-button" type="button" disabled>Extract pages</button>
-            </div>
-            <p id="manage-pdf-status" class="status-message" role="status" aria-live="polite"></p>
-          </section>
-
-          <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="transform" aria-labelledby="pdf-to-pdf-title" hidden>
-            <h3 id="pdf-to-pdf-title">PDF processing</h3>
-            <p id="pdf-to-pdf-description" class="conversion-note"></p>
-            <label class="file-picker compact-picker" for="pdf-to-pdf-input">
-              <strong id="pdf-to-pdf-file-name">Choose PDF files</strong>
-              <small id="pdf-to-pdf-info">Choose one or more PDFs to process.</small>
-              <span id="pdf-to-pdf-picker-button" class="primary-button">Choose PDF files</span>
-            </label>
-            <label class="pdf-output-name" for="pdf-to-pdf-operation" hidden>
-              <span>PDF operation</span>
-              <select id="pdf-to-pdf-operation">
-                <option value="edit">Edit PDF in preview</option>
-                <option value="compress">Compress PDF</option>
-                <option value="resize">Resize pages to paper size</option>
-                <option value="watermark">Add a text watermark</option>
-                <option value="flatten">Flatten pages to images</option>
-              </select>
-            </label>
-            <label id="pdf-to-pdf-size-control" class="pdf-output-name" hidden>
-              <span>Paper size</span>
-              <select id="pdf-to-pdf-paper-size">
-                <option value="A4">A4</option>
-                <option value="Letter">Letter</option>
-                <option value="Legal">Legal</option>
-              </select>
-            </label>
-            <label id="pdf-to-pdf-watermark-control" class="pdf-output-name" hidden>
-              <span>Watermark text</span>
-              <input id="pdf-to-pdf-watermark" type="text" maxlength="80" placeholder="CONFIDENTIAL">
-            </label>
-            <label id="pdf-to-pdf-quality-control" class="pdf-output-name" hidden>
-              <span>Flatten quality</span>
-              <select id="pdf-to-pdf-quality">
-                <option value="0.72">Smaller file</option>
-                <option value="0.88" selected>Balanced</option>
-                <option value="0.96">Higher quality</option>
-              </select>
-            </label>
-            <label id="pdf-to-pdf-compression-control" class="pdf-output-name" hidden>
-              <span>Compression method</span>
-              <select id="pdf-to-pdf-compression-mode">
-                <option value="structure">Preserve text and vector quality</option>
-                <option value="images">Stronger image compression (rasterizes pages)</option>
-              </select>
-            </label>
-            <label id="pdf-to-pdf-compression-quality-control" class="pdf-output-name" hidden>
-              <span>Image quality</span>
-              <select id="pdf-to-pdf-compression-quality">
-                <option value="0.58">Smaller file</option>
-                <option value="0.72" selected>Balanced</option>
-                <option value="0.86">Higher quality</option>
-              </select>
-            </label>
-            <label id="pdf-to-pdf-batch-name" class="pdf-output-name" for="pdf-to-pdf-name">
-              <span>Output filename</span>
-              <input id="pdf-to-pdf-name" type="text" value="converted-document" maxlength="100">
-            </label>
-            <button id="pdf-to-pdf-button" class="create-button conversion-button" type="button" disabled>Process PDFs <span aria-hidden="true">→</span></button>
-            <p id="pdf-to-pdf-status" class="status-message" role="status" aria-live="polite"></p>
-            <div id="pdf-preview-editor" hidden>
-              <p class="conversion-note">Click horizontal text on an unrotated page to replace it, fill highlighted form fields, or add and position new text. Replacement keeps the text baseline and approximates the original font; custom font/color may differ. The white overlay works best on plain backgrounds and does not erase original text or metadata.</p>
-              <small id="pdf-preview-edit-info"></small>
-              <div class="pdf-edit-toolbar">
-                <label class="pdf-output-name" for="pdf-preview-edit-page">
-                  <span>Page</span>
-                  <select id="pdf-preview-edit-page" disabled><option value="">Choose PDF first</option></select>
+                    <strong id="word-word-file-name">Choose a Word document</strong>
+                    <small>.docx format · Preview and edit before downloading</small>
+                    <span class="primary-button">Choose .docx file</span>
                 </label>
-                <label class="pdf-output-name" for="pdf-preview-edit-size">
-                  <span>Font size</span>
-                  <input id="pdf-preview-edit-size" type="number" min="4" max="72" step="0.5" value="12">
-                </label>
-                <label class="pdf-output-name" for="pdf-preview-edit-align">
-                  <span>Alignment</span>
-                  <select id="pdf-preview-edit-align">
-                    <option value="left">Left</option>
-                    <option value="center">Center</option>
-                    <option value="right">Right</option>
-                    <option value="justify">Justify</option>
-                  </select>
-                </label>
-                <label class="pdf-output-name" for="pdf-preview-edit-color">
-                  <span>Text color</span>
-                  <input id="pdf-preview-edit-color" type="color" value="#202033">
-                </label>
-                <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
-                <label class="pdf-output-name pdf-edit-text-setting" for="pdf-preview-edit-text">
-                  <span>Text to add</span>
-                  <textarea id="pdf-preview-edit-text" rows="2" maxlength="500"></textarea>
-                </label>
-                <button id="pdf-preview-edit-add" class="signature-button" type="button" disabled>Add text to preview</button>
-              </div>
-              <div class="pdf-edit-replace-toolbar">
-                <label class="pdf-output-name" for="pdf-preview-edit-original">
-                  <span>Selected PDF text</span>
-                  <input id="pdf-preview-edit-original" type="text" readonly placeholder="Click text on the page preview">
-                </label>
-                <label class="pdf-output-name" for="pdf-preview-edit-replacement">
-                  <span>Replace with</span>
-                  <input id="pdf-preview-edit-replacement" type="text" maxlength="300" autocomplete="off">
-                </label>
-                <button id="pdf-preview-edit-replace" class="signature-button" type="button" disabled>Replace selected text</button>
-                <button id="pdf-preview-edit-clear" class="signature-delete" type="button" disabled>Clear selection</button>
-              </div>
-              <p id="pdf-preview-edit-status" class="status-message" role="status" aria-live="polite"></p>
-              <div id="pdf-preview-edit-pages" class="pdf-edit-pages" aria-label="Editable PDF page preview"></div>
-              <label class="pdf-output-name" for="pdf-preview-edit-name">
-                <span>Output filename</span>
-                <input id="pdf-preview-edit-name" type="text" value="edited-document" maxlength="100">
-              </label>
-              <button id="pdf-preview-edit-export" class="create-button conversion-button" type="button" disabled>Download edited PDF <span aria-hidden="true">→</span></button>
-            </div>
-          </section>
-          <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="extended" hidden>
-            <div id="pdf-advanced-controls" class="pdf-advanced-controls"></div>
-            <div id="pdf-advanced-files" class="pdf-advanced-files"></div>
-            <div id="pdf-advanced-settings" class="pdf-advanced-settings"></div>
-            <div id="pdf-advanced-preview" hidden></div>
-            <button id="pdf-advanced-run" class="create-button conversion-button" type="button" disabled>Choose a PDF first</button>
-            <p id="pdf-advanced-status" class="status-message" role="status" aria-live="polite"></p>
-          </section>
-          </div>
-        </div>
-      </section>
-
-      <section id="text-tools-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-text-tools" hidden>
-        <div class="workspace-heading">
-          <div><h2>Text to PDF &amp; Word</h2><p class="image-count">Write, dictate, or transcribe text, then preview and export as a PDF or Word document.</p></div>
-        </div>
-        <div class="conversion-content text-converter-content">
-          <div class="text-converter-settings">
-            <label class="pdf-output-name" for="text-document-title">
-              <span>Document title</span>
-              <input id="text-document-title" type="text" maxlength="100" value="my-document">
-            </label>
-            <label class="pdf-output-name" for="text-page-size">
-              <span>Page size</span>
-              <select id="text-page-size">
-                <option value="A4" selected>A4</option>
-                <option value="Letter">Letter</option>
-                <option value="A5">A5</option>
-                <option value="Legal">Legal</option>
-              </select>
-            </label>
-            <div data-font-manager data-font-target="text"></div>
-            <label class="pdf-output-name" for="text-alignment">
-              <span>Text alignment</span>
-              <select id="text-alignment">
-                <option value="left" selected>Left</option>
-                <option value="center">Center</option>
-                <option value="right">Right</option>
-                <option value="justify">Justify paragraphs</option>
-              </select>
-            </label>
-          </div>
-          <label class="pdf-output-name text-source-label" for="text-source">
-            <span>Your text</span>
-            <textarea id="text-source" rows="12" maxlength="50000" placeholder="Type or paste your text here. Separate paragraphs with a blank line."></textarea>
-          </label>
-          <div class="text-preview-heading">
-            <div class="preview-heading">
-              <strong id="text-preview-heading">PDF page preview</strong>
-              <span>Word may reflow text using the selected page and paragraph settings.</span>
-            </div>
-            <button id="text-preview-edit" class="signature-button" type="button" aria-expanded="false" aria-controls="text-preview-editor">Edit preview</button>
-          </div>
-          <div id="text-preview" class="text-document-preview">
-            <p id="text-preview-message" role="status">Enter text to preview your PDF.</p>
-            <button id="text-preview-sheet" class="text-preview-sheet" type="button" aria-label="Edit text in preview" aria-controls="text-preview-editor" hidden>
-              <canvas id="text-preview-page" aria-hidden="true"></canvas>
-              <span class="text-preview-sheet-action" aria-hidden="true">Edit text on the page</span>
-            </button>
-            <textarea id="text-preview-editor" aria-label="Edit document text in preview" placeholder="Type or paste your text here." rows="12" spellcheck="true" hidden></textarea>
-          </div>
-          <div id="text-preview-navigation" class="text-preview-navigation" hidden>
-            <button id="text-preview-previous" class="signature-button" type="button">Previous page</button>
-            <span id="text-preview-page-number" aria-live="polite"></span>
-            <button id="text-preview-next" class="signature-button" type="button">Next page</button>
-          </div>
-          <div class="text-export-actions">
-            <button id="text-to-pdf-button" class="create-button" type="button" disabled>Download PDF <span aria-hidden="true">→</span></button>
-            <button id="text-to-word-button" class="signature-button" type="button" disabled>Download Word document</button>
-          </div>
-          <p id="text-converter-status" class="status-message" role="status" aria-live="polite"></p>
-          <section class="speech-tools" aria-labelledby="speech-tools-title">
-            <div class="speech-tools-heading">
-              <h3 id="speech-tools-title">Voice to text</h3>
-              <label class="pdf-output-name" for="speech-language">
-                <span>Spoken language</span>
-                <select id="speech-language">
-                  <option value="en-IN">English (India)</option>
-                  <option value="en-US">English (US)</option>
-                  <option value="hi-IN">Hindi</option>
-                  <option value="te-IN">Telugu</option>
-                  <option value="ta-IN">Tamil</option>
-                  <option value="kn-IN">Kannada</option>
-                  <option value="ml-IN">Malayalam</option>
-                  <option value="mr-IN">Marathi</option>
-                  <option value="bn-IN">Bengali</option>
-                  <option value="gu-IN">Gujarati</option>
-                  <option value="pa-IN">Punjabi</option>
-                  <option value="es-ES">Spanish</option>
-                  <option value="fr-FR">French</option>
-                  <option value="de-DE">German</option>
-                </select>
-              </label>
-            </div>
-            <p class="speech-note">Recordings are transcribed on this device. Live dictation may send audio to your browser’s speech service.</p>
-            <div class="speech-actions">
-              <button id="text-dictation-toggle" class="signature-button" type="button">Start live dictation</button>
-              <button id="text-recording-toggle" class="signature-button" type="button">Record audio</button>
-              <a id="text-recording-download" class="signature-button" download hidden>Save recording</a>
-            </div>
-            <p id="text-dictation-status" class="speech-status" role="status"></p>
-            <p id="text-dictation-interim" class="speech-note"></p>
-            <p id="text-recording-status" class="speech-status" role="status"></p>
-            <audio id="text-recording-playback" controls hidden></audio>
-            <div class="speech-file-actions">
-              <label class="pdf-output-name" for="audio-transcript-file">
-                <span>Choose an audio recording</span>
-                <input id="audio-transcript-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac">
-              </label>
-              <div class="speech-actions">
-                <button id="audio-transcript-start" class="signature-button" type="button" disabled>Transcribe recording</button>
-                <button id="audio-transcript-cancel" class="signature-button" type="button" hidden>Cancel transcription</button>
-              </div>
-            </div>
-            <p id="audio-transcript-selected" class="speech-note"></p>
-            <p id="audio-transcript-status" class="speech-status" role="status"></p>
-            <div id="audio-transcript-result-wrap" hidden>
-              <label class="pdf-output-name text-source-label" for="audio-transcript-result">
-                <span>Review transcript</span>
-                <textarea id="audio-transcript-result" rows="5" maxlength="50000"></textarea>
-              </label>
-              <div class="speech-actions">
-                <button id="audio-transcript-insert" class="signature-button" type="button">Add transcript to text</button>
-                <button id="audio-transcript-download" class="signature-button" type="button">Download transcript (.txt)</button>
-              </div>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <section id="json-compare-panel" class="workspace tool-panel conversion-panel" role="tabpanel" aria-labelledby="tab-json-compare" hidden>
-        <div class="workspace-heading">
-          <div><h2>JSON Compare</h2><p class="image-count">Compare two JSON documents side by side. Files stay on this device.</p></div>
-        </div>
-        <div class="conversion-content json-compare-content">
-          <section class="json-compare-section" aria-labelledby="json-compare-title">
-            <div class="json-compare-heading">
-              <div>
-                <h3 id="json-compare-title">Compare JSON documents</h3>
-                <p class="conversion-note">Load two JSON documents, compare their values, and copy selected differences.</p>
-              </div>
-            </div>
-            <div class="json-compare-grid">
-              <div class="json-document">
-                <div class="json-document-heading">
-                  <strong>JSON A</strong>
-                  <label class="signature-button" for="json-file-a">Choose file</label>
-                  <input id="json-file-a" class="visually-hidden" type="file" accept=".json,application/json,text/json">
+                <div class="document-preview-wrap" hidden id="word-word-preview-wrap">
+                    <div class="preview-heading">
+                        <strong>Preview and edit</strong>
+                        <span>Edit the document below, then download your updated Word file.</span>
+                    </div>
+                    <div aria-label="Word document formatting" class="word-edit-toolbar" role="toolbar">
+                        <button aria-label="Bold" class="word-format-button" data-word-command="bold" type="button">
+                            <strong>B</strong></button>
+                        <button aria-label="Italic" class="word-format-button" data-word-command="italic" type="button">
+                            <em>I</em></button>
+                        <button aria-label="Underline" class="word-format-button" data-word-command="underline"
+                                type="button"><u>U</u></button>
+                        <button aria-label="Bulleted list" class="word-format-button" data-word-command="insertUnorderedList"
+                                type="button">• List
+                        </button>
+                        <button aria-label="Numbered list" class="word-format-button" data-word-command="insertOrderedList"
+                                type="button">1. List
+                        </button>
+                        <label class="word-format-control">Paragraph
+                            <select aria-label="Paragraph style" data-word-command="formatBlock">
+                                <option value="P">Normal</option>
+                                <option value="H1">Heading 1</option>
+                                <option value="H2">Heading 2</option>
+                                <option value="H3">Heading 3</option>
+                            </select>
+                        </label>
+                        <label class="word-format-control">Font
+                            <select aria-label="Font family" data-word-command="fontName">
+                                <option value="Arial">Arial</option>
+                                <option value="Calibri">Calibri</option>
+                                <option value="Georgia">Georgia</option>
+                                <option value="Times New Roman">Times New Roman</option>
+                            </select>
+                        </label>
+                        <label class="word-format-control">Text size
+                            <select aria-label="Text size" id="word-font-size">
+                                <option value="12">12 px</option>
+                                <option value="14">14 px</option>
+                                <option selected value="16">16 px</option>
+                                <option value="20">20 px</option>
+                                <option value="24">24 px</option>
+                                <option value="32">32 px</option>
+                            </select>
+                        </label>
+                        <label class="word-format-control word-color-control">Text color
+                            <input aria-label="Text color" id="word-text-color" type="color" value="#172f3b">
+                        </label>
+                        <div data-font-manager data-font-target="word-word-editor"></div>
+                        <button aria-label="Align left" class="word-format-button" data-word-command="justifyLeft"
+                                type="button">Left
+                        </button>
+                        <button aria-label="Center align" class="word-format-button" data-word-command="justifyCenter"
+                                type="button">Center
+                        </button>
+                        <button aria-label="Align right" class="word-format-button" data-word-command="justifyRight"
+                                type="button">Right
+                        </button>
+                    </div>
+                    <div class="word-find-replace">
+                        <label>Find <input id="word-find-text" placeholder="Text to find" type="search"></label>
+                        <label>Replace with <input id="word-replace-text" placeholder="Replacement" type="text"></label>
+                        <button class="signature-button" id="word-replace-button" type="button">Replace all</button>
+                        <span aria-live="polite" id="word-edit-status" role="status"></span>
+                    </div>
+                    <div class="signature-toolbar">
+                        <button class="signature-button" data-signature-for="word-word-editor" type="button">Add
+                            signature
+                        </button>
+                        <span>Sign with a stylus, finger, or mouse, then drag to position.</span>
+                    </div>
+                    <div aria-label="Editable Word to Word preview" aria-multiline="true" class="document-editor word-editor" contenteditable="true"
+                         id="word-word-editor" role="textbox" spellcheck="true"></div>
                 </div>
-                <div class="json-editor-with-lines">
-                  <pre id="json-lines-a" class="json-line-numbers" aria-hidden="true">1</pre>
-                  <textarea id="json-source-a" class="json-editor" rows="10" spellcheck="false" placeholder="{&#10;  &quot;name&quot;: &quot;Example&quot;&#10;}"></textarea>
-                </div>
-              </div>
-              <div id="json-copy-arrows" class="json-copy-arrows is-empty" role="group" aria-label="Copy differences between JSON files" aria-hidden="true">
-                <div class="json-copy-arrows-heading" aria-hidden="true"></div>
-                <div id="json-copy-arrow-track" class="json-copy-arrow-track"></div>
-              </div>
-              <div class="json-document">
-                <div class="json-document-heading">
-                  <strong>JSON B</strong>
-                  <label class="signature-button" for="json-file-b">Choose file</label>
-                  <input id="json-file-b" class="visually-hidden" type="file" accept=".json,application/json,text/json">
-                </div>
-                <div class="json-editor-with-lines">
-                  <pre id="json-lines-b" class="json-line-numbers" aria-hidden="true">1</pre>
-                  <textarea id="json-source-b" class="json-editor" rows="10" spellcheck="false" placeholder="{&#10;  &quot;name&quot;: &quot;Changed&quot;&#10;}"></textarea>
-                </div>
-              </div>
+                <button class="create-button conversion-button" disabled id="word-word-convert-button" type="button">
+                    Preview Word document <span aria-hidden="true">→</span></button>
+                <p aria-live="polite" class="status-message" id="word-word-status" role="status"></p>
             </div>
-            <div class="json-compare-actions">
-              <button id="json-compare-button" class="create-button" type="button">Compare JSON</button>
-            </div>
-            <div id="json-validation" class="json-validation" role="status" aria-live="polite"></div>
-            <div id="json-diff" class="json-diff" aria-live="polite"></div>
-          </section>
-        </div>
-      </section>
+        </section>
 
-      <footer class="footer-note">
-        <span class="lock-icon" aria-hidden="true">◈</span>
-        <span>On-device tools</span>
-        <nav aria-label="Help and policies">
-          <a href="guide.html">Tool guide</a>
-          <a href="policies.html#about">About</a>
-          <a href="policies.html#contact">Contact</a>
-          <a href="policies.html#privacy">Privacy</a>
-          <a href="policies.html#advertising">Privacy choices</a>
-          <a href="policies.html#terms">Terms</a>
-        </nav>
-      </footer>
-      </div>
-      <aside class="ad-rail ad-rail-right" aria-label="Advertisement">
+        <section aria-labelledby="tab-pdf-tools" class="workspace tool-panel conversion-panel" hidden
+                 id="pdf-tools-panel" role="tabpanel">
+            <div class="workspace-heading">
+                <div><h2>PDF utilities</h2>
+                    <p class="image-count">Choose one PDF task to open its own workspace. Files stay on this device.</p>
+                </div>
+            </div>
+            <div aria-label="PDF utilities" class="pdf-feature-grid" id="pdf-tools-home">
+                <a class="pdf-feature-card" data-pdf-tool="merge" href="/tools/pdf/merge"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-merge">＋</span><strong>Merge
+                    PDFs</strong><span>Join files and choose their order.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="split" href="/tools/pdf/split"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-split">↗</span><strong>Split
+                    PDF</strong><span>Export selected pages as separate files.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="reorder" href="/tools/pdf/reorder"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">↕</span><strong>Reorder
+                    pages</strong><span>Set a new page sequence.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="rotate" href="/tools/pdf/rotate"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">⟳</span><strong>Rotate
+                    pages</strong><span>Turn selected pages by 90°, 180° or 270°.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="remove" href="/tools/pdf/remove"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-remove">−</span><strong>Remove
+                    pages</strong><span>Delete unwanted pages from a copy.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="extract" href="/tools/pdf/extract"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">⤓</span><strong>Extract
+                    pages</strong><span>Save selected pages into a new PDF.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="edit" href="/tools/pdf/edit"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-edit">✎</span><strong>Edit
+                    PDF</strong><span>Annotate, fill and replace visible text.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="compress" href="/tools/pdf/compress"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-compress">⇲</span><strong>Compress
+                    PDF</strong><span>Reduce file size with best-effort compression.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="resize" href="/tools/pdf/resize"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">□</span><strong>Resize
+                    pages</strong><span>Fit pages to A4, Letter or Legal paper.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="watermark" href="/tools/pdf/watermark"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-edit">W</span><strong>Add
+                    watermark</strong><span>Stamp text across PDF pages.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="flatten" href="/tools/pdf/flatten"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-compress">▧</span><strong>Flatten
+                    PDF</strong><span>Convert pages to images with a quality choice.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="pdf-to-pptx" href="/tools/pdf/pdf-to-pptx"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-edit">P</span><strong>PDF to
+                    PowerPoint</strong><span>Make one image slide for each PDF page.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="pdf-to-excel" href="/tools/pdf/pdf-to-excel"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-merge">X</span><strong>PDF to
+                    Excel</strong><span>Collect selectable PDF text into workbook sheets.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="pptx-to-pdf" href="/tools/pdf/pptx-to-pdf"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-word">P</span><strong>PowerPoint to
+                    PDF</strong><span>Export readable slide text to a PDF.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="xlsx-to-pdf" href="/tools/pdf/xlsx-to-pdf"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-merge">X</span><strong>Excel to
+                    PDF</strong><span>Export worksheet cell contents to a PDF.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="pdf-to-jpg" href="/tools/pdf/pdf-to-jpg"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-split">JPG</span><strong>PDF to
+                    JPG</strong><span>Save each page as an image.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="sign" href="/tools/pdf/sign"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-edit">✎</span><strong>Sign
+                    PDF</strong><span>Draw and place a signature on a selected page.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="html-to-pdf" href="/tools/pdf/html-to-pdf"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">&lt;/&gt;</span><strong>HTML
+                    to PDF</strong><span>Preview a local HTML file and print it to PDF.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="unlock" href="/tools/pdf/unlock"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">🔓</span><strong>Unlock
+                    PDF</strong><span>Use the document password to make an unprotected visual copy.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="pdfa" href="/tools/pdf/pdfa"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pdf">A</span><strong>PDF to
+                    PDF/A</strong><span>Learn about archival requirements and current support.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="repair" href="/tools/pdf/repair"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-compress">⌁</span><strong>Repair
+                    PDF</strong><span>Rebuild readable pages as a fresh visual PDF.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="page-numbers" href="/tools/pdf/page-numbers"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">#</span><strong>Add page
+                    numbers</strong><span>Number pages in a new PDF copy.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="ocr" href="/tools/pdf/ocr"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-word">OCR</span><strong>OCR
+                    PDF</strong><span>Recognize scanned pages and download extracted text.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="compare" href="/tools/pdf/compare"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">⇄</span><strong>Compare
+                    PDFs</strong><span>Compare selectable text page by page.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="crop" href="/tools/pdf/crop"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-image">▣</span><strong>Crop
+                    PDF</strong><span>Trim equal margins from page edges.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="forms" href="/tools/pdf/forms"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-data">▤</span><strong>PDF
+                    forms</strong><span>Fill supported interactive fields in the editor.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="summarize" href="/tools/pdf/summarize"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-compress">AI</span><strong>AI
+                    summarizer</strong><span>Summarize text you enter or selectable text from a PDF, with consent.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="translate" href="/tools/pdf/translate"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-pages">文</span><strong>Translate
+                    PDF</strong><span>Translate selectable text with optional Cloudflare AI consent.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="markdown" href="/tools/pdf/markdown"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-data">MD</span><strong>PDF to
+                    Markdown</strong><span>Export selectable page text as Markdown.</span></a>
+                <a class="pdf-feature-card" data-pdf-tool="workflow" href="/tools/pdf/workflow"><span
+                        aria-hidden="true" class="pdf-feature-icon pdf-feature-icon-image">↗</span><strong>Create a
+                    workflow</strong><span>Choose local PDF steps and run them in sequence.</span></a>
+            </div>
+            <div class="pdf-tool-detail" hidden id="pdf-tool-detail">
+                <div class="pdf-tool-detail-heading">
+                    <a class="signature-button" href="/tools/pdf" id="pdf-tools-back">← All PDF utilities</a>
+                    <div><h3 id="pdf-feature-title" tabindex="-1">PDF tool</h3>
+                        <p id="pdf-feature-description"></p></div>
+                </div>
+                <div class="conversion-content pdf-tools-content">
+                    <section aria-labelledby="merge-pdf-title" class="pdf-tool-card" data-pdf-workspace="merge" hidden>
+                        <h3 id="merge-pdf-title">Merge PDFs</h3>
+                        <p class="conversion-note">Add PDFs, set their order, and combine them into one document.</p>
+                        <label class="file-picker compact-picker" for="merge-pdf-input">
+                            <strong>Choose PDF files</strong>
+                            <small id="merge-pdf-info">Select two or more PDF files.</small>
+                            <span class="primary-button">Add PDF files</span>
+                        </label>
+                        <ol aria-label="PDF merge order" class="pdf-file-list" id="merge-pdf-list"></ol>
+                        <label class="pdf-output-name" for="merge-pdf-name">
+                            <span>Output filename</span>
+                            <input id="merge-pdf-name" maxlength="100" type="text" value="merged-document">
+                        </label>
+                        <button class="create-button conversion-button" disabled id="merge-pdf-button" type="button">
+                            Merge PDFs <span aria-hidden="true">→</span></button>
+                        <p aria-live="polite" class="status-message" id="merge-pdf-status" role="status"></p>
+                    </section>
+
+                    <section aria-labelledby="split-pdf-title" class="pdf-tool-card" data-pdf-workspace="split" hidden>
+                        <h3 id="split-pdf-title">Split PDF</h3>
+                        <p class="conversion-note">Export page ranges as separate PDFs. Use commas within a group and
+                            semicolons between output files.</p>
+                        <label class="file-picker compact-picker" for="split-pdf-input">
+                            <strong id="split-pdf-file-name">Choose a PDF</strong>
+                            <small id="split-pdf-info">For example, 1-3,5; 6-8 creates two PDFs.</small>
+                            <span class="primary-button">Choose PDF file</span>
+                        </label>
+                        <label class="pdf-output-name" for="split-pdf-ranges">
+                            <span>Page ranges</span>
+                            <input autocomplete="off" id="split-pdf-ranges" inputmode="text" placeholder="1-3,5; 6-8"
+                                   type="text">
+                        </label>
+                        <button class="create-button conversion-button" disabled id="split-pdf-button" type="button">
+                            Split PDF <span aria-hidden="true">→</span></button>
+                        <p aria-live="polite" class="status-message" id="split-pdf-status" role="status"></p>
+                    </section>
+
+                    <section aria-labelledby="manage-pdf-title" class="pdf-tool-card pdf-tool-card-wide"
+                             data-pdf-workspace="manage" hidden>
+                        <h3 id="manage-pdf-title">Manage PDF pages</h3>
+                        <p class="conversion-note" id="manage-pdf-description">Choose a PDF to get started.</p>
+                        <label class="file-picker compact-picker" for="manage-pdf-input">
+                            <strong id="manage-pdf-file-name">Choose a PDF</strong>
+                            <small id="manage-pdf-info">Select a PDF to organize its pages.</small>
+                            <span class="primary-button">Choose PDF file</span>
+                        </label>
+                        <div data-manage-feature="reorder" hidden>
+                            <label class="pdf-output-name" for="manage-pdf-order">
+                                <span>New page order</span>
+                                <input autocomplete="off" id="manage-pdf-order" inputmode="text" placeholder="3,1,2"
+                                       type="text">
+                                <small>List every page number once, in the order you want. Example: 3,1,2.</small>
+                            </label>
+                            <button class="create-button conversion-button" disabled id="organize-pdf-button"
+                                    type="button">Save reordered PDF <span aria-hidden="true">→</span></button>
+                        </div>
+                        <div data-manage-feature="rotate remove extract" hidden>
+                            <label class="pdf-output-name" for="manage-pdf-ranges">
+                                <span>Page numbers</span>
+                                <input autocomplete="off" id="manage-pdf-ranges" inputmode="text" placeholder="1-3,5"
+                                       type="text">
+                                <small>Choose pages by number or range. Example: 1-3,5.</small>
+                            </label>
+                        </div>
+                        <div class="pdf-page-actions" data-manage-feature="rotate" hidden>
+                            <label class="pdf-rotation-control" for="manage-pdf-rotation">
+                                <span>Rotate clockwise</span>
+                                <select id="manage-pdf-rotation">
+                                    <option value="90">90°</option>
+                                    <option value="180">180°</option>
+                                    <option value="270">270°</option>
+                                </select>
+                            </label>
+                            <button class="signature-button" disabled id="rotate-pdf-button" type="button">Rotate
+                                pages
+                            </button>
+                        </div>
+                        <div class="pdf-page-actions" data-manage-feature="remove" hidden>
+                            <button class="signature-delete" disabled id="remove-pdf-pages-button" type="button">Remove
+                                pages
+                            </button>
+                        </div>
+                        <div class="pdf-page-actions" data-manage-feature="extract" hidden>
+                            <button class="signature-button" disabled id="extract-pdf-pages-button" type="button">
+                                Extract pages
+                            </button>
+                        </div>
+                        <p aria-live="polite" class="status-message" id="manage-pdf-status" role="status"></p>
+                    </section>
+
+                    <section aria-labelledby="pdf-to-pdf-title" class="pdf-tool-card pdf-tool-card-wide"
+                             data-pdf-workspace="transform" hidden>
+                        <h3 id="pdf-to-pdf-title">PDF processing</h3>
+                        <p class="conversion-note" id="pdf-to-pdf-description"></p>
+                        <label class="file-picker compact-picker" for="pdf-to-pdf-input">
+                            <strong id="pdf-to-pdf-file-name">Choose PDF files</strong>
+                            <small id="pdf-to-pdf-info">Choose one or more PDFs to process.</small>
+                            <span class="primary-button" id="pdf-to-pdf-picker-button">Choose PDF files</span>
+                        </label>
+                        <label class="pdf-output-name" for="pdf-to-pdf-operation" hidden>
+                            <span>PDF operation</span>
+                            <select id="pdf-to-pdf-operation">
+                                <option value="edit">Edit PDF in preview</option>
+                                <option value="compress">Compress PDF (best effort)</option>
+                                <option value="resize">Resize pages to paper size</option>
+                                <option value="watermark">Add a text watermark</option>
+                                <option value="flatten">Flatten pages to images</option>
+                            </select>
+                        </label>
+                        <label class="pdf-output-name" hidden id="pdf-to-pdf-size-control">
+                            <span>Paper size</span>
+                            <select id="pdf-to-pdf-paper-size">
+                                <option value="A4">A4</option>
+                                <option value="Letter">Letter</option>
+                                <option value="Legal">Legal</option>
+                            </select>
+                        </label>
+                        <label class="pdf-output-name" hidden id="pdf-to-pdf-watermark-control">
+                            <span>Watermark text</span>
+                            <input id="pdf-to-pdf-watermark" maxlength="80" placeholder="CONFIDENTIAL" type="text">
+                        </label>
+                        <label class="pdf-output-name" hidden id="pdf-to-pdf-quality-control">
+                            <span>Flatten quality</span>
+                            <select id="pdf-to-pdf-quality">
+                                <option value="0.72">Smaller file</option>
+                                <option selected value="0.88">Balanced</option>
+                                <option value="0.96">Higher quality</option>
+                            </select>
+                        </label>
+                        <label class="pdf-output-name" for="pdf-to-pdf-name" id="pdf-to-pdf-batch-name">
+                            <span>Output filename</span>
+                            <input id="pdf-to-pdf-name" maxlength="100" type="text" value="converted-document">
+                        </label>
+                        <button class="create-button conversion-button" disabled id="pdf-to-pdf-button" type="button">
+                            Process PDFs <span aria-hidden="true">→</span></button>
+                        <p aria-live="polite" class="status-message" id="pdf-to-pdf-status" role="status"></p>
+                        <div hidden id="pdf-preview-editor">
+                            <p class="conversion-note">Edit reconstructed paragraphs directly in the browser-first
+                                structured workspace. Original-page text selection remains available for fixed-position
+                                edits and forms; the original PDF is never sent to a service by this workflow.</p>
+                            <section aria-label="Structured PDF editor" class="structured-pdf-workspace" hidden
+                                     id="structured-pdf-workspace">
+                                <div class="structured-pdf-toolbar">
+                                    <button class="signature-button" id="structured-pdf-insert-paragraph" type="button">Insert text</button>
+                                    <button class="signature-button" id="structured-pdf-undo" type="button">Undo</button>
+                                    <button class="signature-button" id="structured-pdf-redo" type="button">Redo</button>
+                                    <button class="signature-button" data-document-command="bold" type="button">Bold</button>
+                                    <button class="signature-button" data-document-command="italic" type="button">Italic</button>
+                                    <button class="signature-button" data-document-command="underline" type="button">Underline</button>
+                                    <button class="signature-button" data-document-command="strike" type="button">Strikethrough</button>
+                                    <button class="signature-button" data-document-command="orderedList" type="button">Numbered list</button>
+                                    <button class="signature-button" data-document-command="bulletList" type="button">Bulleted list</button>
+                                    <button class="signature-button" data-document-command="table" type="button">Insert table</button>
+                                    <button class="create-button conversion-button" id="structured-pdf-save"
+                                            type="button">Save Changes and Preview</button>
+                                    <button class="create-button conversion-button" id="structured-pdf-download-pdf-top"
+                                            type="button" disabled>Download Edited PDF</button>
+                                    <button class="signature-button" id="structured-pdf-download-docx-top"
+                                            type="button" disabled>Download Editable DOCX</button>
+                                </div>
+                                <div class="structured-pdf-layout-controls">
+                                    <label class="pdf-output-name" for="structured-pdf-font-family">
+                                        <span>Font family</span>
+                                        <select id="structured-pdf-font-family">
+                                            <option value="Liberation Sans">Liberation Sans</option>
+                                            <option value="Liberation Serif">Liberation Serif</option>
+                                            <option value="Liberation Mono">Liberation Mono</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-font-size">
+                                        <span>Font size</span><input id="structured-pdf-font-size" type="number" min="6" max="72" value="12">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-color">
+                                        <span>Text color</span><input id="structured-pdf-color" type="color" value="#202033">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-align">
+                                        <span>Alignment</span>
+                                        <select id="structured-pdf-align">
+                                            <option value="left">Left</option><option value="center">Center</option>
+                                            <option value="right">Right</option><option value="justify">Justify</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-line-spacing">
+                                        <span>Line spacing</span><input id="structured-pdf-line-spacing" type="number" min="1" max="3" step="0.1" value="1.4">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-space-after">
+                                        <span>Paragraph spacing (pt)</span><input id="structured-pdf-space-after" type="number" min="0" max="72" step="1" value="0">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-paper-size">
+                                        <span>Paper size</span>
+                                        <select id="structured-pdf-paper-size">
+                                            <option value="original">Keep original size</option><option value="a3">A3</option>
+                                            <option value="a4">A4</option><option value="a5">A5</option>
+                                            <option value="letter">Letter</option><option value="legal">Legal</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-orientation">
+                                        <span>Orientation</span>
+                                        <select id="structured-pdf-orientation">
+                                            <option value="original">Original</option><option value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-target-preset">
+                                        <span>Target PDF size</span>
+                                        <select id="structured-pdf-target-preset">
+                                            <option value="0">No limit</option><option value="1048576">Up to 1 MB</option>
+                                            <option value="2097152">Up to 2 MB</option><option value="5242880">Up to 5 MB</option>
+                                            <option value="10485760">Up to 10 MB</option><option value="custom">Custom</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-target-size" hidden
+                                           id="structured-pdf-target-custom-control">
+                                        <span>Custom size</span><input id="structured-pdf-target-size" type="number" min="1" value="5">
+                                    </label>
+                                    <label class="pdf-output-name" for="structured-pdf-target-unit" hidden
+                                           id="structured-pdf-target-unit-control">
+                                        <span>Unit</span><select id="structured-pdf-target-unit"><option>MB</option><option>KB</option></select>
+                                    </label>
+                                </div>
+                                <div class="structured-pdf-export">
+                                    <label class="pdf-output-name" for="structured-pdf-name">
+                                        <span>Output filename</span><input id="structured-pdf-name" maxlength="100" value="edited-document">
+                                    </label>
+                                    <button class="create-button conversion-button" id="structured-pdf-export-pdf"
+                                            type="button">Export PDF and Preview</button>
+                                    <button class="signature-button" id="structured-pdf-export-docx"
+                                            type="button">Prepare Editable DOCX</button>
+                                    <button class="signature-button" id="structured-pdf-download-pdf"
+                                            type="button" disabled>Download Edited PDF</button>
+                                    <button class="signature-button" id="structured-pdf-download-docx"
+                                            type="button" disabled>Download Editable DOCX</button>
+                                    <a class="pdf-preview-download-link" hidden download id="structured-pdf-pdf-link">Download PDF artifact</a>
+                                    <a class="pdf-preview-download-link" hidden download id="structured-pdf-docx-link">Download DOCX artifact</a>
+                                    <span id="structured-pdf-file-info"></span>
+                                </div>
+                                <p aria-live="polite" class="status-message" id="structured-pdf-status" role="status"></p>
+                                <ul class="document-warning-list" id="structured-pdf-warnings"></ul>
+                                <div class="structured-pdf-workbench">
+                                    <aside aria-label="PDF pages" class="structured-pdf-sidebar">
+                                        <button class="signature-button" id="structured-pdf-sidebar-toggle" type="button">Collapse pages</button>
+                                        <p id="structured-pdf-page-count"></p>
+                                        <nav aria-label="Page thumbnails" id="structured-pdf-thumbnails"></nav>
+                                    </aside>
+                                    <main class="structured-pdf-canvas">
+                                        <div aria-label="Document preview mode" class="pdf-editor-mode-switch">
+                                            <button aria-pressed="true" data-document-mode="original" type="button">Original</button>
+                                            <button aria-pressed="false" data-document-mode="edit" type="button">Edit original PDF</button>
+                                            <button aria-pressed="false" data-document-mode="structure" type="button">Reconstructed text (experimental)</button>
+                                            <button aria-pressed="false" data-document-mode="preview" type="button">Final PDF preview</button>
+                                        </div>
+                                        <label class="structured-pdf-zoom" for="structured-pdf-zoom">
+                                            Zoom <input id="structured-pdf-zoom" type="range" min="50" max="150" step="10" value="100">
+                                            <output id="structured-pdf-zoom-value">100%</output>
+                                        </label>
+                                        <div class="structured-pdf-view" data-document-panel="edit">
+                                            <p class="conversion-note">This editing view renders the uploaded PDF as its background. Click a source text line to select it; replacement controls appear here above the page. Selection boundaries are temporary and do not appear in exports.</p>
+                                            <div id="structured-pdf-inline-edit"></div>
+                                            <div aria-label="Original PDF with editable text selections" class="structured-pdf-source-page"
+                                                 id="structured-pdf-source-page"></div>
+                                        </div>
+                                        <div class="structured-pdf-view" data-document-panel="structure" hidden>
+                                            <p class="conversion-note">Experimental text reconstruction: edit extracted paragraphs here. This re-typeset view does not preserve every source graphic or text position.</p>
+                                            <div class="kai-structured-editor-host" id="structured-pdf-editor"></div>
+                                        </div>
+                                        <div class="structured-pdf-view" data-document-panel="original" hidden
+                                             id="structured-pdf-original"></div>
+                                        <div class="structured-pdf-view" data-document-panel="preview" hidden
+                                             id="structured-pdf-final-preview"></div>
+                                    </main>
+                                    <aside aria-label="Document formatting" class="structured-pdf-properties">
+                                        <h4>Text formatting</h4>
+                                        <p>Select text in the document to apply formatting.</p>
+                                        <label><input type="checkbox" data-format-command="bold"> Bold</label>
+                                        <label><input type="checkbox" data-format-command="italic"> Italic</label>
+                                        <label><input type="checkbox" data-format-command="underline"> Underline</label>
+                                        <label><input type="checkbox" data-format-command="strike"> Strikethrough</label>
+                                        <button class="signature-button" data-document-command="indent" type="button">Indent paragraph</button>
+                                        <label class="pdf-output-name" for="structured-pdf-find"><span>Find text</span><input id="structured-pdf-find"></label>
+                                        <label class="pdf-output-name" for="structured-pdf-replace"><span>Replace with</span><input id="structured-pdf-replace"></label>
+                                        <button class="signature-button" id="structured-pdf-replace-button" type="button">Find and replace</button>
+                                        <button class="signature-button" id="structured-pdf-ocr" type="button">Run OCR on scanned pages</button>
+                                        <label class="pdf-output-name" for="structured-pdf-image-input">
+                                            <span>Insert image</span><input accept="image/png,image/jpeg" id="structured-pdf-image-input" type="file">
+                                        </label>
+                                    </aside>
+                                </div>
+                                <div class="structured-pdf-bottom-downloads">
+                                    <button class="create-button conversion-button" id="structured-pdf-save-bottom"
+                                            type="button">Save Changes and Preview</button>
+                                    <button class="create-button conversion-button" id="structured-pdf-download-pdf-bottom"
+                                            type="button" disabled>Download Edited PDF</button>
+                                    <button class="signature-button" id="structured-pdf-download-docx-bottom"
+                                            type="button" disabled>Download Editable DOCX</button>
+                                </div>
+                            </section>
+                            <p class="conversion-note">In “Edit original PDF” mode, click text directly on the page and
+                                edit the selected line using the controls above it. Search all 1,961 Google Fonts or
+                                choose a system/uploaded font in Font Manager. The editor also supports form fields and
+                                added text. PDF text replacement uses a visual overlay; it does not remove the original
+                                text from the PDF.</p>
+                            <div aria-label="PDF editing mode" class="pdf-editor-mode-switch">
+                                <button aria-pressed="true" class="signature-button" id="pdf-editor-direct-mode"
+                                        type="button">Direct PDF edits</button>
+                                <button aria-pressed="false" class="signature-button" id="pdf-editor-reflow-mode"
+                                        type="button">Full-document text reflow</button>
+                                <button aria-pressed="false" class="signature-button" id="pdf-editor-word-mode"
+                                        type="button">Word-like editing (self-hosted)</button>
+                            </div>
+                            <p class="conversion-note">Full-document text reflow creates a new text-focused PDF from
+                                extracted text. It supports paragraph expansion and automatic pagination, but does not
+                                preserve original images, tables, or complex page layout. Your uploaded PDF remains
+                                unchanged.</p>
+                            <div id="pdf-preview-direct-mode">
+                            <p class="conversion-note">The original embedded font is reused when available and contains
+                                the replacement characters. Missing fonts or subset glyphs require an explicit font
+                                choice; longer replacements are rejected rather than silently shrunk. Text colour is not
+                                exposed by the current PDF text extractor. Scanned pages have no selectable text, and
+                                individual rotated text can be selected but cannot be safely replaced by this overlay
+                                exporter.</p>
+                            <small id="pdf-preview-edit-info"></small>
+                            <div class="pdf-edit-toolbar">
+                                <label class="pdf-output-name" for="pdf-preview-edit-page">
+                                    <span>Page</span>
+                                    <select disabled id="pdf-preview-edit-page">
+                                        <option value="">Choose PDF first</option>
+                                    </select>
+                                </label>
+                                <fieldset class="pdf-page-manager">
+                                    <legend>Manage pages</legend>
+                                    <div class="pdf-page-manager-actions">
+                                        <button class="signature-button" disabled id="pdf-page-insert-blank"
+                                                type="button">Insert blank after</button>
+                                        <button class="signature-button" disabled id="pdf-page-move-up"
+                                                type="button">Move earlier</button>
+                                        <button class="signature-button" disabled id="pdf-page-move-down"
+                                                type="button">Move later</button>
+                                        <button class="signature-delete" disabled id="pdf-page-delete"
+                                                type="button">Delete page</button>
+                                    </div>
+                                    <small id="pdf-page-manager-status" aria-live="polite">Open a PDF to manage its pages.</small>
+                                </fieldset>
+                                <label class="pdf-output-name" for="pdf-preview-edit-size">
+                                    <span>Font size</span>
+                                    <input id="pdf-preview-edit-size" max="72" min="4" step="0.5" type="number"
+                                           value="12">
+                                </label>
+                                <label class="pdf-output-name" for="pdf-preview-edit-align">
+                                    <span>Alignment</span>
+                                    <select id="pdf-preview-edit-align">
+                                        <option value="left">Left</option>
+                                        <option value="center">Center</option>
+                                        <option value="right">Right</option>
+                                        <option value="justify">Justify</option>
+                                    </select>
+                                </label>
+                                <label class="pdf-output-name" for="pdf-preview-edit-color">
+                                    <span>Replacement text color</span>
+                                    <input id="pdf-preview-edit-color" type="color" value="#202033">
+                                </label>
+                                <div data-font-manager data-font-target="pdf-preview-edit-pages"></div>
+                                <label class="pdf-output-name pdf-edit-text-setting" for="pdf-preview-edit-text">
+                                    <span>Text to add</span>
+                                    <textarea id="pdf-preview-edit-text" maxlength="500" rows="2"></textarea>
+                                </label>
+                                <button class="signature-button" disabled id="pdf-preview-edit-add" type="button">Add
+                                    text to preview
+                                </button>
+                            </div>
+                            <div class="pdf-edit-replace-toolbar">
+                                <label class="pdf-output-name" for="pdf-preview-edit-original">
+                                    <span>Selected Text</span>
+                                    <input id="pdf-preview-edit-original" placeholder="Click text on the page preview" readonly
+                                           type="text">
+                                </label>
+                                <label class="pdf-output-name" for="pdf-preview-edit-replacement">
+                                    <span>Replace With</span>
+                                    <input autocomplete="off" disabled id="pdf-preview-edit-replacement"
+                                           maxlength="300" type="text">
+                                </label>
+                                <button class="signature-button" disabled id="pdf-preview-edit-replace" type="button">
+                                    Replace selected text
+                                </button>
+                                <button class="signature-delete" disabled id="pdf-preview-edit-clear" type="button">
+                                    Clear selection
+                                </button>
+                            </div>
+                            <fieldset class="pdf-edit-original-formatting">
+                                <legend>Original formatting</legend>
+                                <label><input checked id="pdf-preview-preserve-formatting" type="checkbox"> Preserve
+                                    Original Formatting</label>
+                                <dl>
+                                    <div>
+                                        <dt>Font family</dt>
+                                        <dd id="pdf-preview-original-font-family">Select text to inspect</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font resource</dt>
+                                        <dd id="pdf-preview-original-font-resource">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font size</dt>
+                                        <dd id="pdf-preview-original-font-size">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font style</dt>
+                                        <dd id="pdf-preview-original-font-style">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Font colour</dt>
+                                        <dd id="pdf-preview-original-font-color">Unavailable</dd>
+                                    </div>
+                                </dl>
+                            </fieldset>
+                            <div class="pdf-edit-history">
+                                <button class="signature-button" disabled id="pdf-preview-edit-undo" type="button">
+                                    Undo
+                                </button>
+                                <button class="signature-button" disabled id="pdf-preview-edit-redo" type="button">
+                                    Redo
+                                </button>
+                            </div>
+                            <p aria-live="polite" class="status-message" id="pdf-preview-edit-status" role="status"></p>
+                            <div aria-label="Editable PDF page preview" class="pdf-edit-pages"
+                                 id="pdf-preview-edit-pages"></div>
+                            <label class="pdf-output-name" for="pdf-preview-edit-name">
+                                <span>Output filename</span>
+                                <input id="pdf-preview-edit-name" maxlength="100" type="text" value="edited-document">
+                            </label>
+                            <button class="create-button conversion-button" disabled id="pdf-preview-edit-export"
+                                    type="button">Download edited PDF <span aria-hidden="true">→</span></button>
+                            <a class="create-button conversion-button pdf-preview-download-link" hidden
+                               id="pdf-preview-edit-download-link">Download edited PDF</a>
+                            </div>
+                            <section aria-labelledby="pdf-reflow-heading" hidden id="pdf-preview-reflow-mode">
+                                <h4 id="pdf-reflow-heading">Full-document text reflow</h4>
+                                <p class="conversion-note">Edit the extracted text below. Longer paragraphs wrap
+                                    automatically and continue onto new pages. Review the generated PDF preview before
+                                    downloading. This mode reconstructs text only; it cannot preserve source images,
+                                    tables, or exact formatting.</p>
+                                <div aria-label="Reflow page layout" class="pdf-edit-toolbar">
+                                    <label class="pdf-output-name" for="pdf-reflow-paper-size">
+                                        <span>Page size</span>
+                                        <select id="pdf-reflow-paper-size">
+                                            <option value="original">Original page size</option>
+                                            <option value="a3">A3</option>
+                                            <option value="a4">A4</option>
+                                            <option value="a5">A5</option>
+                                            <option value="letter">Letter</option>
+                                            <option value="legal">Legal</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="pdf-reflow-orientation">
+                                        <span>Orientation</span>
+                                        <select id="pdf-reflow-orientation">
+                                            <option value="original">Original</option>
+                                            <option value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <label class="pdf-output-name" for="pdf-reflow-document-text">
+                                    <span>Editable document text</span>
+                                    <textarea id="pdf-reflow-document-text" maxlength="200000" rows="20"
+                                              spellcheck="true"></textarea>
+                                </label>
+                                <p aria-live="polite" class="status-message" id="pdf-reflow-status" role="status"></p>
+                                <div aria-label="Generated PDF preview" class="pdf-reflow-preview"
+                                     id="pdf-reflow-preview"></div>
+                                <button class="create-button conversion-button" disabled id="pdf-reflow-export"
+                                        type="button">Create reflowed PDF <span aria-hidden="true">→</span></button>
+                                <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                   id="pdf-reflow-download">Download reflowed PDF</a>
+                            </section>
+                            <section aria-labelledby="pdf-word-heading" hidden id="pdf-preview-word-mode">
+                                <h4 id="pdf-word-heading">Reconstruct and edit as a Word document</h4>
+                                <p class="conversion-note" id="pdf-word-privacy">
+                                    This optional mode sends your PDF to the self-hosted KAI document services.
+                                    Conversion is heuristic; inspect the reconstruction and font report before editing.
+                                    PDF.js remains responsible for the final PDF preview and page navigation.
+                                </p>
+                                <div class="pdf-word-settings">
+                                    <label class="pdf-output-name" for="pdf-word-paper-size">
+                                        <span>Paper size</span>
+                                        <select id="pdf-word-paper-size">
+                                            <option selected value="original">Keep reconstructed size</option>
+                                            <option value="a3">A3</option>
+                                            <option value="a4">A4</option>
+                                            <option value="a5">A5</option>
+                                            <option value="letter">Letter</option>
+                                            <option value="legal">Legal</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="pdf-word-orientation">
+                                        <span>Orientation</span>
+                                        <select id="pdf-word-orientation">
+                                            <option selected value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </select>
+                                    </label>
+                                    <label class="pdf-output-name" for="pdf-word-target-size">
+                                        <span>Target PDF size</span>
+                                        <select id="pdf-word-target-size">
+                                            <option selected value="0">No target</option>
+                                            <option value="1048576">1 MB</option>
+                                            <option value="2097152">2 MB</option>
+                                            <option value="5242880">5 MB</option>
+                                            <option value="10485760">10 MB</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <div class="pdf-word-actions">
+                                    <button class="create-button conversion-button" disabled id="pdf-word-start"
+                                            type="button">Reconstruct PDF for editing</button>
+                                    <button class="signature-button" disabled id="pdf-word-ocr" type="button">Run scanned-page OCR</button>
+                                    <button class="signature-button" disabled id="pdf-word-export-docx" type="button">Download DOCX</button>
+                                    <button class="create-button conversion-button" disabled id="pdf-word-export-pdf"
+                                            type="button">Export PDF and preview</button>
+                                </div>
+                                <p aria-live="polite" class="status-message" id="pdf-word-status" role="status"></p>
+                                <div class="pdf-word-report" hidden id="pdf-word-report"></div>
+                                <div class="pdf-word-workspace">
+                                    <section aria-labelledby="pdf-word-source-heading" class="pdf-word-source">
+                                        <h4 id="pdf-word-source-heading">Original PDF (PDF.js)</h4>
+                                        <label class="pdf-output-name" for="pdf-word-source-page">
+                                            <span>Page</span>
+                                            <select disabled id="pdf-word-source-page"></select>
+                                        </label>
+                                        <canvas aria-label="Original PDF page rendered with PDF.js"
+                                                class="pdf-reflow-page-canvas" id="pdf-word-source-canvas"></canvas>
+                                    </section>
+                                    <div aria-label="ONLYOFFICE document editor" class="pdf-word-editor" hidden
+                                         id="pdf-word-editor"></div>
+                                </div>
+                                <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                   id="pdf-word-docx-download">Download edited DOCX</a>
+                                <section aria-labelledby="pdf-word-final-preview-heading" class="pdf-word-final-preview"
+                                         hidden id="pdf-word-final-preview">
+                                    <h4 id="pdf-word-final-preview-heading">Final PDF preview</h4>
+                                    <label class="pdf-output-name" for="pdf-word-preview-page">
+                                        <span>Page</span>
+                                        <select id="pdf-word-preview-page"></select>
+                                    </label>
+                                    <canvas aria-label="PDF.js final document page" class="pdf-reflow-page-canvas"
+                                            id="pdf-word-preview-canvas"></canvas>
+                                    <a class="create-button conversion-button pdf-preview-download-link" hidden
+                                       id="pdf-word-download">Download final PDF</a>
+                                </section>
+                            </section>
+                        </div>
+                    </section>
+                    <section class="pdf-tool-card pdf-tool-card-wide" data-pdf-workspace="extended" hidden>
+                        <div class="pdf-advanced-controls" id="pdf-advanced-controls"></div>
+                        <div class="pdf-advanced-files" id="pdf-advanced-files"></div>
+                        <div class="pdf-advanced-settings" id="pdf-advanced-settings"></div>
+                        <div hidden id="pdf-advanced-preview"></div>
+                        <button class="create-button conversion-button" disabled id="pdf-advanced-run" type="button">
+                            Choose a PDF first
+                        </button>
+                        <p aria-live="polite" class="status-message" id="pdf-advanced-status" role="status"></p>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <section aria-labelledby="tab-text-tools" class="workspace tool-panel conversion-panel" hidden
+                 id="text-tools-panel" role="tabpanel">
+            <div class="workspace-heading">
+                <div><h2>Text to PDF &amp; Word</h2>
+                    <p class="image-count">Write, dictate, or transcribe text, then preview and export as a PDF or Word
+                        document.</p></div>
+            </div>
+            <div class="conversion-content text-converter-content">
+                <div class="text-converter-settings">
+                    <label class="pdf-output-name" for="text-document-title">
+                        <span>Document title</span>
+                        <input id="text-document-title" maxlength="100" type="text" value="my-document">
+                    </label>
+                    <label class="pdf-output-name" for="text-page-size">
+                        <span>Page size</span>
+                        <select id="text-page-size">
+                            <option selected value="A4">A4</option>
+                            <option value="Letter">Letter</option>
+                            <option value="A5">A5</option>
+                            <option value="Legal">Legal</option>
+                        </select>
+                    </label>
+                    <div data-font-manager data-font-target="text"></div>
+                    <label class="pdf-output-name" for="text-alignment">
+                        <span>Text alignment</span>
+                        <select id="text-alignment">
+                            <option selected value="left">Left</option>
+                            <option value="center">Center</option>
+                            <option value="right">Right</option>
+                            <option value="justify">Justify paragraphs</option>
+                        </select>
+                    </label>
+                </div>
+                <label class="pdf-output-name text-source-label" for="text-source">
+                    <span>Your text</span>
+                    <textarea id="text-source" maxlength="50000" placeholder="Type or paste your text here. Separate paragraphs with a blank line."
+                              rows="12"></textarea>
+                </label>
+                <div class="text-preview-heading">
+                    <div class="preview-heading">
+                        <strong id="text-preview-heading">PDF page preview</strong>
+                        <span>Word may reflow text using the selected page and paragraph settings.</span>
+                    </div>
+                    <button aria-controls="text-preview-editor" aria-expanded="false" class="signature-button" id="text-preview-edit"
+                            type="button">Edit preview
+                    </button>
+                </div>
+                <div class="text-document-preview" id="text-preview">
+                    <p id="text-preview-message" role="status">Enter text to preview your PDF.</p>
+                    <button aria-controls="text-preview-editor" aria-label="Edit text in preview" class="text-preview-sheet"
+                            hidden id="text-preview-sheet" type="button">
+                        <canvas aria-hidden="true" id="text-preview-page"></canvas>
+                        <span aria-hidden="true" class="text-preview-sheet-action">Edit text on the page</span>
+                    </button>
+                    <textarea aria-label="Edit document text in preview" hidden
+                              id="text-preview-editor" placeholder="Type or paste your text here." rows="12" spellcheck="true"></textarea>
+                </div>
+                <div class="text-preview-navigation" hidden id="text-preview-navigation">
+                    <button class="signature-button" id="text-preview-previous" type="button">Previous page</button>
+                    <span aria-live="polite" id="text-preview-page-number"></span>
+                    <button class="signature-button" id="text-preview-next" type="button">Next page</button>
+                </div>
+                <div class="text-export-actions">
+                    <button class="create-button" disabled id="text-to-pdf-button" type="button">Download PDF <span
+                            aria-hidden="true">→</span></button>
+                    <button class="signature-button" disabled id="text-to-word-button" type="button">Download Word
+                        document
+                    </button>
+                </div>
+                <p aria-live="polite" class="status-message" id="text-converter-status" role="status"></p>
+                <section aria-labelledby="speech-tools-title" class="speech-tools">
+                    <div class="speech-tools-heading">
+                        <h3 id="speech-tools-title">Voice to text</h3>
+                        <label class="pdf-output-name" for="speech-language">
+                            <span>Spoken language</span>
+                            <select id="speech-language">
+                                <option value="en-IN">English (India)</option>
+                                <option value="en-US">English (US)</option>
+                                <option value="hi-IN">Hindi</option>
+                                <option value="te-IN">Telugu</option>
+                                <option value="ta-IN">Tamil</option>
+                                <option value="kn-IN">Kannada</option>
+                                <option value="ml-IN">Malayalam</option>
+                                <option value="mr-IN">Marathi</option>
+                                <option value="bn-IN">Bengali</option>
+                                <option value="gu-IN">Gujarati</option>
+                                <option value="pa-IN">Punjabi</option>
+                                <option value="es-ES">Spanish</option>
+                                <option value="fr-FR">French</option>
+                                <option value="de-DE">German</option>
+                            </select>
+                        </label>
+                    </div>
+                    <p class="speech-note">Recordings are transcribed on this device. Live dictation may send audio to
+                        your browser’s speech service.</p>
+                    <div class="speech-actions">
+                        <button class="signature-button" id="text-dictation-toggle" type="button">Start live dictation
+                        </button>
+                        <button class="signature-button" id="text-recording-toggle" type="button">Record audio</button>
+                        <a class="signature-button" download hidden id="text-recording-download">Save recording</a>
+                    </div>
+                    <p class="speech-status" id="text-dictation-status" role="status"></p>
+                    <p class="speech-note" id="text-dictation-interim"></p>
+                    <p class="speech-status" id="text-recording-status" role="status"></p>
+                    <audio controls hidden id="text-recording-playback"></audio>
+                    <div class="speech-file-actions">
+                        <label class="pdf-output-name" for="audio-transcript-file">
+                            <span>Choose an audio recording</span>
+                            <input accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac" id="audio-transcript-file"
+                                   type="file">
+                        </label>
+                        <div class="speech-actions">
+                            <button class="signature-button" disabled id="audio-transcript-start" type="button">
+                                Transcribe recording
+                            </button>
+                            <button class="signature-button" hidden id="audio-transcript-cancel" type="button">Cancel
+                                transcription
+                            </button>
+                        </div>
+                    </div>
+                    <p class="speech-note" id="audio-transcript-selected"></p>
+                    <p class="speech-status" id="audio-transcript-status" role="status"></p>
+                    <div hidden id="audio-transcript-result-wrap">
+                        <label class="pdf-output-name text-source-label" for="audio-transcript-result">
+                            <span>Review transcript</span>
+                            <textarea id="audio-transcript-result" maxlength="50000" rows="5"></textarea>
+                        </label>
+                        <div class="speech-actions">
+                            <button class="signature-button" id="audio-transcript-insert" type="button">Add transcript
+                                to text
+                            </button>
+                            <button class="signature-button" id="audio-transcript-download" type="button">Download
+                                transcript (.txt)
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <section aria-labelledby="tab-json-compare" class="workspace tool-panel conversion-panel" hidden
+                 id="json-compare-panel" role="tabpanel">
+            <div class="workspace-heading">
+                <div><h2>JSON Compare</h2>
+                    <p class="image-count">Compare two JSON documents side by side. Files stay on this device.</p></div>
+            </div>
+            <div class="conversion-content json-compare-content">
+                <section aria-labelledby="json-compare-title" class="json-compare-section">
+                    <div class="json-compare-heading">
+                        <div>
+                            <h3 id="json-compare-title">Compare JSON documents</h3>
+                            <p class="conversion-note">Load two JSON documents, compare their values, and copy selected
+                                differences.</p>
+                        </div>
+                    </div>
+                    <div class="json-compare-grid">
+                        <div class="json-document">
+                            <div class="json-document-heading">
+                                <strong>JSON A</strong>
+                                <label class="signature-button" for="json-file-a">Choose file</label>
+                                <input accept=".json,application/json,text/json" class="visually-hidden" id="json-file-a"
+                                       type="file">
+                            </div>
+                            <div class="json-editor-with-lines">
+                                <pre aria-hidden="true" class="json-line-numbers" id="json-lines-a">1</pre>
+                                <textarea class="json-editor" id="json-source-a" placeholder="{&#10;  &quot;name&quot;: &quot;Example&quot;&#10;}" rows="10"
+                                          spellcheck="false"></textarea>
+                            </div>
+                        </div>
+                        <div aria-hidden="true" aria-label="Copy differences between JSON files" class="json-copy-arrows is-empty"
+                             id="json-copy-arrows" role="group">
+                            <div aria-hidden="true" class="json-copy-arrows-heading"></div>
+                            <div class="json-copy-arrow-track" id="json-copy-arrow-track"></div>
+                        </div>
+                        <div class="json-document">
+                            <div class="json-document-heading">
+                                <strong>JSON B</strong>
+                                <label class="signature-button" for="json-file-b">Choose file</label>
+                                <input accept=".json,application/json,text/json" class="visually-hidden" id="json-file-b"
+                                       type="file">
+                            </div>
+                            <div class="json-editor-with-lines">
+                                <pre aria-hidden="true" class="json-line-numbers" id="json-lines-b">1</pre>
+                                <textarea class="json-editor" id="json-source-b" placeholder="{&#10;  &quot;name&quot;: &quot;Changed&quot;&#10;}" rows="10"
+                                          spellcheck="false"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="json-compare-actions">
+                        <button class="create-button" id="json-compare-button" type="button">Compare JSON</button>
+                    </div>
+                    <div aria-live="polite" class="json-validation" id="json-validation" role="status"></div>
+                    <div aria-live="polite" class="json-diff" id="json-diff"></div>
+                </section>
+            </div>
+        </section>
+
+        <section aria-labelledby="tab-resume" class="workspace tool-panel conversion-panel" hidden
+                 id="resume-panel" role="tabpanel">
+            <div class="workspace-heading">
+                <div><h2>Resume builder</h2>
+                    <p class="image-count">Build a resume in your browser, preview templates, and export a PDF or Word
+                        document.</p></div>
+            </div>
+            <div class="conversion-content resume-builder-layout">
+                <div class="resume-form">
+                    <section aria-labelledby="resume-import-title" class="resume-ai-tools">
+                        <h3 id="resume-import-title">Import an existing resume</h3>
+                        <label class="pdf-output-name" for="resume-pdf-file"><span>Choose a resume file</span>
+                            <input accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,image/webp" id="resume-pdf-file"
+                                   type="file">
+                            <small>PDF, Word, text or image · extracted locally · review fields before applying.</small>
+                        </label>
+                        <div hidden id="resume-pdf-review">
+                            <label class="pdf-output-name" for="resume-pdf-text"><span>Extracted text</span>
+                                <textarea aria-describedby="resume-pdf-help" id="resume-pdf-text" rows="7"></textarea>
+                                <small id="resume-pdf-help">Edit or correct the extracted text. Nothing is sent to AI
+                                    during import.</small>
+                            </label>
+                            <label class="pdf-output-name" for="resume-import-mode"><span>How to apply fields</span>
+                                <select id="resume-import-mode">
+                                    <option value="fill-empty">Fill blank fields only</option>
+                                    <option value="replace">Replace existing fields</option>
+                                </select>
+                            </label>
+                            <div aria-live="polite" class="resume-import-mapping" id="resume-import-mapping"></div>
+                            <div class="resume-ai-actions">
+                                <button class="signature-button" id="resume-import-analyze" type="button">Review
+                                    extracted fields
+                                </button>
+                                <button class="create-button" disabled id="resume-import-apply" type="button">Apply
+                                    fields to resume
+                                </button>
+                            </div>
+                            <label class="pdf-output-name" for="resume-pdf-section"><span>Or add selected text to one section</span>
+                                <select id="resume-pdf-section">
+                                    <option value="summary">Professional summary</option>
+                                    <option value="experience">Experience</option>
+                                    <option value="education">Education</option>
+                                    <option value="skills">Skills</option>
+                                </select>
+                            </label>
+                            <button class="signature-button" id="resume-pdf-add" type="button">Add text to section
+                            </button>
+                        </div>
+                        <p aria-live="polite" id="resume-pdf-status" role="status"></p>
+                    </section>
+                    <form class="resume-form" id="resume-form">
+                        <div class="resume-builder-subheading"><h3>Choose a template</h3><span>Switch any time; your resume details are preserved.</span>
+                        </div>
+                        <label class="pdf-output-name" for="resume-template-search"><span>Search templates</span>
+                            <input id="resume-template-search" placeholder="Search by name or category" type="search">
+                        </label>
+                        <div aria-label="Resume templates" class="resume-template-gallery"
+                             id="resume-template-gallery"></div>
+                        <label class="pdf-output-name" for="resume-template"><span>Selected template</span>
+                            <select id="resume-template" name="template">
+                                <option value="classic-professional">Classic Professional</option>
+                                <option value="modern-emerald">Modern Emerald</option>
+                                <option value="executive-navy">Executive Navy</option>
+                                <option value="technical-specialist">Technical Specialist</option>
+                                <option value="elegant-green">Elegant Green</option>
+                                <option value="creative-portfolio">Creative Portfolio</option>
+                                <option value="corporate-slate">Corporate Slate</option>
+                                <option value="minimal-blue">Minimal Blue</option>
+                                <option value="contemporary-gray">Contemporary Gray</option>
+                                <option value="executive-infographic">Executive Infographic</option>
+                            </select>
+                        </label>
+                        <div class="resume-design-controls">
+                            <label class="pdf-output-name" for="resume-accent"><span>Accent color</span><input
+                                    id="resume-accent" name="accent" type="color" value="#167d67"></label>
+                            <label class="pdf-output-name" for="resume-photo-shape"><span>Photo shape</span>
+                                <select id="resume-photo-shape" name="photoShape">
+                                    <option value="circle">Circle</option>
+                                    <option value="oval">Oval</option>
+                                    <option value="square">Square</option>
+                                    <option value="rounded">Rounded rectangle</option>
+                                    <option value="rectangle">Rectangle</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label class="pdf-output-name" for="resume-photo-file"><span>Profile photo (optional)</span>
+                            <input accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" id="resume-photo-file"
+                                   type="file">
+                        </label>
+                        <div class="resume-design-controls">
+                            <label class="pdf-output-name" for="resume-photo-zoom"><span>Photo zoom</span><input
+                                    id="resume-photo-zoom" max="200" min="100" name="photoZoom" type="range"
+                                    value="100"></label>
+                            <label class="pdf-output-name" for="resume-photo-rotation"><span>Photo rotation</span><input
+                                    id="resume-photo-rotation" max="180" min="-180" name="photoRotation" type="range"
+                                    value="0"></label>
+                        </div>
+                        <button class="signature-button" hidden id="resume-photo-remove" type="button">Remove profile
+                            photo
+                        </button>
+                        <div class="resume-draft-actions">
+                            <button class="signature-button" id="resume-save-draft" type="button">Save draft on this
+                                device
+                            </button>
+                            <button class="signature-button" hidden id="resume-load-draft" type="button">Restore saved
+                                draft
+                            </button>
+                        </div>
+                        <label class="pdf-output-name" for="resume-name"><span>Name</span><input autocomplete="name"
+                                                                                                 id="resume-name"
+                                                                                                 maxlength="120"
+                                                                                                 name="name"></label>
+                        <label class="pdf-output-name" for="resume-role"><span>Target role</span><input id="resume-role"
+                                                                                                        maxlength="160"
+                                                                                                        name="role"
+                                                                                                        placeholder="e.g. Operations analyst"></label>
+                        <label class="pdf-output-name" for="resume-email"><span>Email</span><input autocomplete="email"
+                                                                                                   id="resume-email"
+                                                                                                   name="email"
+                                                                                                   type="email"></label>
+                        <label class="pdf-output-name" for="resume-phone"><span>Phone</span><input autocomplete="tel"
+                                                                                                   id="resume-phone"
+                                                                                                   name="phone"
+                                                                                                   type="tel"></label>
+                        <label class="pdf-output-name" for="resume-location"><span>Location</span><input
+                                autocomplete="address-level2" id="resume-location" name="location"></label>
+                        <label class="pdf-output-name" for="resume-linkedin"><span>LinkedIn</span><input
+                                autocomplete="url" id="resume-linkedin" name="linkedIn" type="url"></label>
+                        <label class="pdf-output-name" for="resume-github"><span>GitHub / portfolio</span><input
+                                autocomplete="url" id="resume-github" name="github" type="url"></label>
+                        <label class="pdf-output-name" for="resume-summary"><span>Professional summary</span><textarea
+                                id="resume-summary" maxlength="4000" name="summary" placeholder="Briefly describe your experience and strengths."
+                                rows="4"></textarea></label>
+                        <label class="pdf-output-name" for="resume-experience"><span>Experience</span><textarea
+                                id="resume-experience" maxlength="8000" name="experience" placeholder="Separate each role with a blank line. Include role, employer, dates, and achievements."
+                                rows="7"></textarea></label>
+                        <label class="pdf-output-name" for="resume-education"><span>Education</span><textarea
+                                id="resume-education" maxlength="4000" name="education" placeholder="Add qualifications, institutions, and dates."
+                                rows="4"></textarea></label>
+                        <label class="pdf-output-name" for="resume-skills"><span>Skills</span><textarea
+                                id="resume-skills" maxlength="2000" name="skills" placeholder="Separate skills with commas or new lines."
+                                rows="3"></textarea></label>
+                        <label class="pdf-output-name" for="resume-projects"><span>Projects</span><textarea
+                                id="resume-projects" maxlength="4000" name="projects" rows="3"></textarea></label>
+                        <label class="pdf-output-name" for="resume-certifications"><span>Certifications</span><textarea
+                                id="resume-certifications" maxlength="3000" name="certifications"
+                                rows="3"></textarea></label>
+                        <label class="pdf-output-name" for="resume-languages"><span>Languages</span><textarea
+                                id="resume-languages" maxlength="1500" name="languages" rows="2"></textarea></label>
+                        <label class="pdf-output-name" for="resume-achievements"><span>Achievements and additional information</span><textarea
+                                id="resume-achievements" maxlength="3000" name="achievements"
+                                rows="3"></textarea></label>
+                        <label class="pdf-output-name" for="resume-job-description"><span>Target job description (optional)</span><textarea
+                                id="resume-job-description" maxlength="3000" name="jobDescription" placeholder="Paste a job description to get more relevant analysis and suggestions."
+                                rows="5"></textarea></label>
+                        <section aria-labelledby="resume-ai-title" class="resume-ai-tools">
+                            <h3 id="resume-ai-title">AI resume assistant</h3>
+                            <p>Get feedback on your resume sections. Review their text for personal details before
+                                sharing it with Cloudflare.</p>
+                            <label class="pdf-output-name" for="resume-ai-field"><span>Text to proofread</span>
+                                <select id="resume-ai-field">
+                                    <option value="summary">Professional summary</option>
+                                    <option value="experience">Experience</option>
+                                    <option value="education">Education</option>
+                                    <option value="skills">Skills</option>
+                                </select>
+                            </label>
+                            <label class="pdf-ai-consent" for="resume-ai-consent">
+                                <input id="resume-ai-consent" type="checkbox">
+                                <span>I agree to send resume text to Cloudflare Workers AI. The name, email, phone, and location fields are excluded.</span>
+                            </label>
+                            <div class="resume-ai-actions">
+                                <button class="signature-button" id="resume-ai-analyze" type="button">Analyze resume
+                                </button>
+                                <button class="signature-button" id="resume-ai-proofread" type="button">Fix grammar
+                                </button>
+                                <button class="signature-button" id="resume-ai-suggest" type="button">Get suggestions
+                                </button>
+                            </div>
+                            <label class="pdf-output-name" for="resume-ai-result"><span>AI result</span>
+                                <textarea id="resume-ai-result" placeholder="AI feedback appears here. Review every suggestion before using it." readonly
+                                          rows="8"></textarea>
+                            </label>
+                            <button class="signature-button" hidden id="resume-ai-apply" type="button">Apply corrected
+                                text to selected section
+                            </button>
+                            <p aria-live="polite" class="status-message" id="resume-ai-status" role="status"></p>
+                        </section>
+                    </form>
+                </div>
+                <div class="resume-preview-column">
+                    <div class="resume-preview-heading"><strong>Live preview</strong><span>Your content stays in this browser unless you explicitly use the AI assistant.</span>
+                    </div>
+                    <article aria-label="Resume preview" class="resume-preview" id="resume-preview"></article>
+                    <div class="resume-export-actions">
+                        <button class="create-button" disabled id="resume-print" type="button">Print / save as PDF
+                        </button>
+                        <button class="signature-button" disabled id="resume-word" type="button">Download Word (.docx)
+                        </button>
+                    </div>
+                    <p aria-live="polite" class="status-message" id="resume-status" role="status"></p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="footer-note">
+            <span aria-hidden="true" class="lock-icon">◈</span>
+            <span>On-device tools</span>
+            <nav aria-label="Help and policies">
+                <a href="/guide">Tool guide</a>
+                <a href="/policies#about">About</a>
+                <a href="/policies#contact">Contact</a>
+                <a href="/policies#privacy">Privacy</a>
+                <a href="/policies#advertising">Privacy choices</a>
+                <a href="/policies#terms">Terms</a>
+            </nav>
+            <small>Version test.1.0.0.0</small>
+        </footer>
+    </div>
+    <aside aria-label="Advertisement" class="ad-rail ad-rail-right">
         <div class="ad-slot" data-ad-slot="right"></div>
-      </aside>
-    </main>
+    </aside>
+</main>
 
-    <dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title">
-      <h2 id="image-crop-title">Review paper edges</h2>
-      <p id="image-crop-name" class="image-crop-name"></p>
-      <p class="image-crop-help">Check the full page before using it. Drag the numbered corners to the paper edges, or use arrow keys for fine adjustments. The PDF keeps the complete selected page.</p>
-      <div class="image-crop-previews">
+<dialog aria-labelledby="image-crop-title" class="image-crop-dialog" id="image-crop-dialog">
+    <h2 id="image-crop-title">Review paper edges</h2>
+    <p class="image-crop-name" id="image-crop-name"></p>
+    <p class="image-crop-help">Check the full page before using it. Drag the numbered corners to the paper edges, or use
+        arrow keys for fine adjustments. The PDF keeps the complete selected page.</p>
+    <div class="image-crop-previews">
         <figure>
-          <figcaption>Original image · adjustable paper corners</figcaption>
-          <div class="image-crop-edit-stage">
-            <img id="image-crop-original" alt="Original image with adjustable paper corners">
-            <svg id="image-crop-edge-overlay" class="image-crop-edge-overlay" viewBox="0 0 1 1" role="group" aria-label="Adjust the four paper corners"></svg>
-          </div>
-          <p id="image-crop-edge-status" class="image-crop-edge-status" role="status" aria-live="polite"></p>
+            <figcaption>Original image · adjustable paper corners</figcaption>
+            <div class="image-crop-edit-stage">
+                <img alt="Original image with adjustable paper corners" id="image-crop-original">
+                <svg aria-label="Adjust the four paper corners" class="image-crop-edge-overlay" id="image-crop-edge-overlay" role="group"
+                     viewBox="0 0 1 1"></svg>
+            </div>
+            <p aria-live="polite" class="image-crop-edge-status" id="image-crop-edge-status" role="status"></p>
         </figure>
         <figure>
-          <figcaption>Complete page preview</figcaption>
-          <img id="image-crop-result" alt="Preview of the detected paper crop">
+            <figcaption>Complete page preview</figcaption>
+            <img alt="Preview of the detected paper crop" id="image-crop-result">
         </figure>
-      </div>
-      <div class="image-crop-actions">
-        <button id="image-crop-reset-edges" class="signature-button" type="button">Reset detected edges</button>
-        <button id="image-crop-keep-original" class="signature-button" type="button">Keep original</button>
-        <button id="image-crop-apply" class="create-button" type="button">Use adjusted crop</button>
-      </div>
-    </dialog>
+    </div>
+    <div class="image-crop-actions">
+        <button class="signature-button" id="image-crop-reset-edges" type="button">Reset detected edges</button>
+        <button class="signature-button" id="image-crop-keep-original" type="button">Keep original</button>
+        <button class="create-button" id="image-crop-apply" type="button">Use adjusted crop</button>
+    </div>
+</dialog>
 
-    <dialog id="signature-account-dialog" class="signature-account-dialog" aria-labelledby="signature-account-title">
-      <div class="signature-account-header">
+<dialog aria-labelledby="signature-account-title" class="signature-account-dialog" id="signature-account-dialog">
+    <div class="signature-account-header">
         <div>
-          <p class="eyebrow">YOUR SIGNATURES</p>
-          <h2 id="signature-account-title">Signature library</h2>
+            <p class="eyebrow">YOUR SIGNATURES</p>
+            <h2 id="signature-account-title">Signature library</h2>
         </div>
-        <button id="signature-account-close" class="signature-account-close" type="button" aria-label="Close signature library">×</button>
-      </div>
-      <p class="signature-account-description">Sign in to save signatures and reuse them across devices.</p>
-      <div id="signature-account-status" class="signature-account-status" role="status" aria-live="polite">Account sync is not configured. Local signatures continue to work.</div>
-      <a id="signature-workspace-login" href="studio.html" hidden>Sign in with email</a>
-      <div class="signature-account-auth">
-        <button id="signature-google-button" class="signature-provider-button" type="button" disabled>Continue with Google</button>
-        <button id="signature-apple-button" class="signature-provider-button" type="button" disabled>Continue with Apple</button>
-      </div>
-      <div id="signature-account-user" class="signature-account-user" hidden>
+        <button aria-label="Close signature library" class="signature-account-close" id="signature-account-close"
+                type="button">×
+        </button>
+    </div>
+    <p class="signature-account-description">Sign in to save signatures and reuse them across devices.</p>
+    <div aria-live="polite" class="signature-account-status" id="signature-account-status" role="status">Account sync is
+        not configured. Local signatures continue to work.
+    </div>
+    <a hidden href="/workspace" id="signature-workspace-login">Sign in with email</a>
+    <div class="signature-account-auth">
+        <button class="signature-provider-button" disabled id="signature-google-button" type="button">Continue with
+            Google
+        </button>
+        <button class="signature-provider-button" disabled id="signature-apple-button" type="button">Continue with
+            Apple
+        </button>
+    </div>
+    <div class="signature-account-user" hidden id="signature-account-user">
         <span id="signature-account-user-name"></span>
-        <button id="signature-account-signout" class="signature-button" type="button">Sign out</button>
-      </div>
-      <div class="signature-library-actions">
+        <button class="signature-button" id="signature-account-signout" type="button">Sign out</button>
+    </div>
+    <div class="signature-library-actions">
         <label class="pdf-output-name" for="signature-account-name">
-          <span>Signature name</span>
-          <input id="signature-account-name" type="text" maxlength="60" placeholder="For example, Personal signature">
+            <span>Signature name</span>
+            <input id="signature-account-name" maxlength="60" placeholder="For example, Personal signature" type="text">
         </label>
-        <button id="signature-account-save" class="create-button signature-account-save" type="button" disabled>Save selected signature</button>
-      </div>
-      <p id="signature-account-editor-hint" class="signature-account-hint">To save a signature, open a document preview and select one of your signatures first.</p>
-      <div id="signature-account-list" class="signature-account-list" aria-label="Saved signatures"></div>
-      <p class="signature-account-legal">Saved signatures are reusable electronic signature images. They are not certificate-backed digital signatures or identity verification.</p>
-    </dialog>
+        <button class="create-button signature-account-save" disabled id="signature-account-save" type="button">Save
+            selected signature
+        </button>
+    </div>
+    <p class="signature-account-hint" id="signature-account-editor-hint">To save a signature, open a document preview
+        and select one of your signatures first.</p>
+    <div aria-label="Saved signatures" class="signature-account-list" id="signature-account-list"></div>
+    <p class="signature-account-legal">Saved signatures are reusable electronic signature images. They are not
+        certificate-backed digital signatures or identity verification.</p>
+</dialog>
 
-    <input id="image-input" class="visually-hidden" type="file" accept="image/*" multiple>
-    <input id="camera-file-input" class="visually-hidden" type="file" accept="image/*" capture="environment">
-    <input id="word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-    <input id="word-word-input" class="visually-hidden" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-    <input id="pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
-    <input id="merge-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" multiple>
-    <input id="split-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
-    <input id="manage-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf">
-    <input id="pdf-to-pdf-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" multiple>
-    <div id="print-document" class="print-document" hidden></div>
-  </body>
+<input accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,image/jpeg,image/png,image/webp,image/bmp,image/tiff" class="visually-hidden" id="image-input"
+       multiple type="file">
+<input accept="image/*" capture="environment" class="visually-hidden" id="camera-file-input" type="file">
+<input accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden" id="word-input"
+       type="file">
+<input accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden" id="word-word-input"
+       type="file">
+<input accept=".pdf,application/pdf" class="visually-hidden" id="pdf-input" type="file">
+<input accept=".pdf,application/pdf" class="visually-hidden" id="merge-pdf-input" multiple type="file">
+<input accept=".pdf,application/pdf" class="visually-hidden" id="split-pdf-input" type="file">
+<input accept=".pdf,application/pdf" class="visually-hidden" id="manage-pdf-input" type="file">
+<input accept=".pdf,application/pdf" class="visually-hidden" id="pdf-to-pdf-input" multiple type="file">
+<div class="print-document" hidden id="print-document"></div>
+</body>
 </html>

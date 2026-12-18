@@ -13,10 +13,10 @@
     "ocr-text": { label: "Recognize English text (OCR)", mimeTypes: ["application/pdf", "image/jpeg", "image/png"] }
   };
   const studioLinks = [
-    ["PDF Studio", "Edit, merge and organize pages", "index.html#tab-pdf-tools"],
-    ["Image Studio", "Build a PDF from photos", "index.html#tab-images"],
-    ["OCR Studio", "Recognize text in scans", "#conversions/ocr-text"],
-    ["JSON Compare", "Compare two JSON documents", "index.html#tab-json-compare"],
+    ["PDF Studio", "Edit, merge and organize pages", "/tools/pdf"],
+    ["Image to Document", "Convert images to PDF or Word, or review OCR text", "/tools/image-to-document"],
+    ["OCR Studio", "Recognize text in scans", "/workspace/conversions/ocr-text"],
+    ["JSON Compare", "Compare two JSON documents", "/tools/json-compare"],
     ...["AI Studio", "Data Studio", "Automation Studio"].map((name) => [name, "Planned"])
   ];
   const authModes = {
@@ -26,7 +26,13 @@
     forgot: ["Reset your password", "Enter your account email to request a reset code.", "Send reset code"],
     reset: ["Set a new password", "Enter the code from your email and choose a new password of at least 12 characters.", "Reset password"]
   };
-  let authMode = "login";
+  const pages = [...document.querySelectorAll("[data-page]")];
+  const accountPaths = new Set([
+    "/workspace",
+    ...pages.map((page) => "/workspace/" + page.id),
+    ...Object.keys(conversions).map((kind) => "/workspace/conversions/" + kind)
+  ]);
+  let authMode;
   let session;
   let files = [];
   let jobs = [];
@@ -43,6 +49,24 @@
   function report(message = "", error = false) {
     notice.textContent = message;
     notice.classList.toggle("error", error);
+  }
+  function navigate(path, replace = false) {
+    if (window.KaiNavigation) {
+      window.KaiNavigation.navigate(path, { replace });
+    } else {
+      window.history[replace ? "replaceState" : "pushState"](null, "", path);
+      renderRoute();
+    }
+  }
+  function accountDestination() {
+    const path = location.pathname.replace(/\/$/, "");
+    if (accountPaths.has(path)) return path;
+    const next = new URLSearchParams(location.search).get("next");
+    return accountPaths.has(next) ? next : "/workspace";
+  }
+  function authPath(mode) {
+    const destination = accountDestination();
+    return "/workspace/" + mode + (destination === "/workspace" ? "" : "?next=" + encodeURIComponent(destination));
   }
   async function request(path, method = "GET", body, extraHeaders = {}) {
     const headers = { Accept: "application/json", ...extraHeaders };
@@ -64,6 +88,7 @@
     return payload;
   }
   function displayAuth(mode) {
+    if (authMode !== mode) authForm.elements.password.value = authForm.elements.code.value = "";
     authMode = mode;
     const [title, hint, action] = authModes[mode];
     $("#auth-title").textContent = title;
@@ -77,7 +102,6 @@
     fields.name.required = !fields.name.disabled;
     fields.code.required = !fields.code.disabled;
     fields.password.required = passwordNeeded;
-    fields.password.value = fields.code.value = "";
     fields.password.autocomplete = mode === "login" ? "current-password" : "new-password";
     fields.password.minLength = mode === "login" ? 1 : 12;
     $("#password-label").textContent = mode === "reset" ? "New password" : "Password";
@@ -87,7 +111,7 @@
       for (const provider of window.KAI_SIGNATURE_CONFIG?.providers || []) {
         if (!["google", "apple"].includes(provider)) continue;
         const link = node("a", provider === "google" ? "Continue with Google" : "Continue with Apple", "provider");
-        link.href = "/api/auth/" + provider + "?return_to=" + encodeURIComponent("/studio.html");
+        link.href = "/api/auth/" + provider + "?return_to=" + encodeURIComponent(accountDestination());
         providers.append(link);
       }
     }
@@ -99,10 +123,10 @@
       reset: [["forgot", "Request another code"], ["login", "Back to sign in"]]
     };
     $("#auth-actions").replaceChildren(...actions[mode].map(([next, label]) => {
-      const button = node("button", label);
-      button.type = "button";
-      button.addEventListener("click", () => { report(); displayAuth(next); });
-      return button;
+      const link = node("a", label);
+      link.href = authPath(next);
+      link.addEventListener("click", () => report());
+      return link;
     }));
   }
   function clearAccount() {
@@ -120,7 +144,7 @@
     $("#profile-email").textContent = "";
     jobForm.elements.fileId.replaceChildren();
     for (const form of [authForm, profileForm, uploadForm, $("#delete-form")]) form.reset();
-    displayAuth("login");
+    renderRoute();
   }
   async function establishAccount() {
     const current = await request("auth/session");
@@ -133,7 +157,7 @@
     profileForm.elements.name.value = current.user.name || "";
     $("#profile-email").textContent = current.user.email || "Managed by your sign-in provider";
     $("#welcome").textContent = current.user.name ? "Welcome, " + current.user.name : "Your workspace";
-    route();
+    renderRoute();
     await refreshLists();
   }
   function submit(form, work) {
@@ -159,13 +183,13 @@
     }
     await request("auth/" + mode, "POST", data);
     if (mode === "register") {
-      displayAuth("verify");
+      navigate(authPath("verify"));
       report("Check your email for your verification code.");
     } else if (mode === "forgot") {
-      displayAuth("reset");
+      navigate(authPath("reset"));
       report("If this address has an eligible account, a reset code is on its way.");
     } else if (mode === "reset") {
-      displayAuth("login");
+      navigate(authPath("login"));
       report("Password reset. You can sign in now.");
       broadcast?.postMessage("changed");
     } else {
@@ -299,18 +323,25 @@
       ["Application health", data.healthy ? "Healthy" : "Degraded"]
     ]));
   }
-  function route() {
-    if (!session) return;
-    const [page, kind] = location.hash.slice(1).split("/");
-    const pages = [...document.querySelectorAll("[data-page]")];
-    const visible = pages.some((p) => p.id === page) && (page !== "admin" || session.user.role === "ADMIN") ? page : "dashboard";
+  function renderRoute() {
+    const [, , page, kind] = location.pathname.split("/");
+    if (!session) {
+      displayAuth(Object.hasOwn(authModes, page) ? page : "login");
+      document.title = authModes[authMode][0] + " · KAI Studio";
+      return;
+    }
+    if (Object.hasOwn(authModes, page)) return navigate(accountDestination(), true);
+    if (page === "admin" && session.user.role !== "ADMIN") return navigate("/workspace/dashboard", true);
+    const visible = page || "dashboard";
     pages.forEach((element) => { element.hidden = element.id !== visible; });
     document.querySelectorAll("[data-view]").forEach((link) => {
-      if (link.dataset.view === visible) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
+      if (link.dataset.view === visible) {
+        link.setAttribute("aria-current", "page");
+        document.title = link.textContent + " · KAI Studio";
+      } else link.removeAttribute("aria-current");
     });
-    if (visible === "conversions" && Object.hasOwn(conversions, kind)) {
-      jobForm.elements.kind.value = kind;
+    if (visible === "conversions") {
+      jobForm.elements.kind.value = Object.hasOwn(conversions, kind) ? kind : "pdf-text";
       syncSourceChoices();
     }
     if (visible === "admin") refreshAdmin().catch((error) => report(error.message, true));
@@ -322,10 +353,12 @@
     return tile;
   }));
   for (const [kind, { label }] of Object.entries(conversions)) jobForm.elements.kind.add(new Option(label, kind));
-  jobForm.elements.kind.addEventListener("change", syncSourceChoices);
+  jobForm.elements.kind.addEventListener("change", () => {
+    navigate("/workspace/conversions/" + jobForm.elements.kind.value);
+  });
   submit(jobForm, async () => {
     await request("jobs", "POST", Object.fromEntries(new FormData(jobForm)));
-    location.hash = "history";
+    navigate("/workspace/history");
     report("Conversion queued.");
     await refreshLists();
   });
@@ -359,7 +392,6 @@
     } catch (error) { report(error.message, true); }
   });
   $("#refresh-admin").addEventListener("click", () => refreshAdmin().catch((error) => report(error.message, true)));
-  window.addEventListener("hashchange", () => { route(); });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) clearTimeout(pollTimer);
     else if (session) refreshLists().catch((error) => report(error.message, true));
@@ -379,5 +411,11 @@
     url.searchParams.delete("signature_auth");
     history.replaceState(null, "", url.pathname + url.search + url.hash);
   }
+  if (["/studio", "/studio/", "/studio.html"].includes(location.pathname)) {
+    const legacyPath = "/workspace/" + location.hash.slice(1);
+    const destination = accountPaths.has(legacyPath) ? legacyPath : "/workspace";
+    history.replaceState(null, "", destination + location.search);
+  }
+  window.KaiWorkspace = Object.freeze({ renderRoute });
   init();
 })();

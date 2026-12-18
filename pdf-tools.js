@@ -44,18 +44,14 @@ const pdfToPdfName = document.querySelector("#pdf-to-pdf-name");
 const pdfToPdfStatus = document.querySelector("#pdf-to-pdf-status");
 const pdfToolsHome = document.querySelector("#pdf-tools-home");
 const pdfToolDetail = document.querySelector("#pdf-tool-detail");
-const pdfToolCards = Array.from(document.querySelectorAll("[data-pdf-tool]"));
 const pdfToolWorkspaces = Array.from(document.querySelectorAll("[data-pdf-workspace]"));
 const pdfFeatureTitle = document.querySelector("#pdf-feature-title");
 const pdfFeatureDescription = document.querySelector("#pdf-feature-description");
 const pdfToPdfDescription = document.querySelector("#pdf-to-pdf-description");
 const manageFeatureControls = Array.from(document.querySelectorAll("[data-manage-feature]"));
-const pdfToolBackButton = document.querySelector("#pdf-tools-back");
-let activePdfToolCard;
 
 /** @type {File[]} */
 let mergePdfFiles = [];
-let pdfLibPromise;
 let splitPdfFile;
 let managePdfFile;
 /** @type {File[]} */
@@ -75,8 +71,8 @@ const pdfToolFeatures = {
   rotate: { title: "Rotate pages", description: "Turn selected pages clockwise by 90°, 180° or 270°." },
   remove: { title: "Remove pages", description: "Remove selected pages and save the remaining pages as a new PDF." },
   extract: { title: "Extract pages", description: "Copy selected pages into a separate PDF." },
-  edit: { title: "Edit PDF", description: "Add text, fill highlighted form fields or replace visible text. Replacement is an overlay, not secure redaction." },
-  compress: { title: "Compress PDF", description: "Preserve text by default, or use optional image compression that rasterizes pages when it produces a smaller file." },
+  edit: { title: "Edit PDF", description: "Reconstruct PDF text into a browser-based document editor with paragraph reflow, pagination and local exports." },
+  compress: { title: "Compress PDF", description: "Reduce PDF file size using best-effort image compression." },
   resize: { title: "Resize pages", description: "Resize PDF pages to a common paper size." },
   watermark: { title: "Add watermark", description: "Add a text watermark across the pages in your PDF." },
   flatten: { title: "Flatten PDF", description: "Convert PDF pages to images. Choose a balance between size and image quality." },
@@ -95,19 +91,11 @@ const pdfToolFeatures = {
   compare: { title: "Compare PDFs", description: "Compare selectable text page by page. Scanned images are not compared.", workspace: "extended" },
   crop: { title: "Crop PDF", description: "Trim an equal margin from each page in a new PDF copy.", workspace: "extended" },
   forms: { title: "PDF forms", description: "Open the PDF editor to fill supported interactive fields.", workspace: "transform" },
-  summarize: { title: "AI summarizer", description: "Create a summary from selectable PDF text using a browser-local model. The first run downloads model files; document text stays on this device.", workspace: "extended" },
-  translate: { title: "Translate PDF", description: "Translate selectable PDF text locally between 37 languages. The first run downloads model files; document text stays on this device.", workspace: "extended" },
+  summarize: { title: "AI summarizer", description: "Choose a PDF to summarize its selectable text.", workspace: "extended" },
+  translate: { title: "Translate PDF", description: "Choose a PDF and the language you want to translate it into.", workspace: "extended" },
   markdown: { title: "PDF to Markdown", description: "Export selectable page text as a Markdown document.", workspace: "extended" },
   workflow: { title: "Create a workflow", description: "Choose a sequence of local PDF operations to apply to one file.", workspace: "extended" }
 };
-
-pdfToolCards.forEach((card) => {
-  card.addEventListener("click", () => {
-    activePdfToolCard = card;
-    selectPdfTool(card.dataset.pdfTool);
-  });
-});
-pdfToolBackButton.addEventListener("click", showPdfToolHome);
 
 function selectPdfTool(feature) {
   const details = pdfToolFeatures[feature];
@@ -134,13 +122,11 @@ function selectPdfTool(feature) {
     updatePdfToPdfMode();
   }
   window.dispatchEvent(new CustomEvent("kai:pdf-tool-selected", { detail: { feature } }));
-  pdfFeatureTitle.focus();
 }
 
 function showPdfToolHome() {
   pdfToolDetail.hidden = true;
   pdfToolsHome.hidden = false;
-  activePdfToolCard?.focus();
 }
 
 mergePdfInput.addEventListener("change", () => {
@@ -302,22 +288,7 @@ function moveMergePdf(index, offset) {
 
 async function loadPdfLib() {
   if (window.PDFLib) return window.PDFLib;
-  if (!pdfLibPromise) {
-    pdfLibPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
-      script.onload = () => {
-        if (window.PDFLib) resolve(window.PDFLib);
-        else reject(new Error("PDF processing library loaded without its API."));
-      };
-      script.onerror = () => reject(new Error("Could not load the PDF processing library. Check your internet connection and reload."));
-      document.head.append(script);
-    }).catch((error) => {
-      pdfLibPromise = undefined;
-      throw error;
-    });
-  }
-  return pdfLibPromise;
+  throw new Error("The local PDF engine did not load. Reload the page and try again.");
 }
 
 async function mergePdfs() {
@@ -701,17 +672,19 @@ async function watermarkPdf(bytes, watermark) {
 }
 
 async function loadPdfJsForTools() {
-  const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc =
-    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  const pdfjs = window.KaiPdfRuntime?.pdfjs;
+  if (!pdfjs) throw new Error("The local PDF engine did not load. Reload the page and try again.");
   return pdfjs;
 }
 
 async function flattenPdf(bytes, quality) {
   const { PDFDocument } = await loadPdfLib();
   const pdfjs = await loadPdfJsForTools();
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
-  let source;
+  const loadingTask = pdfjs.getDocument({
+    ...window.KaiPdfRuntime.documentOptions,
+    data: new Uint8Array(bytes)
+  });
+  const source = await loadingTask.promise;
   try {
     source = await loadingTask.promise;
     if (source.numPages > 100) throw new Error("This tool supports PDFs with up to 100 pages.");

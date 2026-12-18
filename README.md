@@ -1,27 +1,46 @@
 # KAI Studio
 
-KAI Studio combines private, on-device document tools with an optional self-hosted account workspace. The browser tools do not upload selected files. Files are sent to the server only when a signed-in user explicitly uploads them to **My files** or starts an account-backed conversion.
+KAI Studio combines browser-local document tools with an optional self-hosted account workspace. Selected files are processed locally unless a user explicitly starts an account-backed conversion or consents to send extracted text to Cloudflare Workers AI.
 
-The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). Its public pages use canonical URLs on that domain, and `sitemap.xml` lists the home, guide and policy pages. The account workspace is marked `noindex` and is intentionally excluded from the sitemap.
+The public browser app is hosted at [kalstudio.win](https://kalstudio.win/). The app currently displays the introductory test version `test.1.0.0.0` in its page footers. Its public pages use canonical URLs on that domain, and `sitemap.xml` lists the home, guide and policy pages. The account workspace is marked `noindex` and is intentionally excluded from the sitemap.
 
 ## Technical documentation
 
-This repository's technical documentation is under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) defines maintenance expectations for future coding agents.
+This repository's primary source navigation and architecture index is [`documents/PROJECT_INFRA.md`](documents/PROJECT_INFRA.md). Consult it first for feature IDs, source symbols, dependencies, routes and tests, then read the relevant source and the detailed technical docs under [`docs/`](docs/00_APPLICATION_OVERVIEW.md). Begin with the [master technical reference](docs/20_MASTER_TECHNICAL_DOCUMENTATION.md), then consult the [architecture](docs/01_SYSTEM_ARCHITECTURE.md), [feature inventory](docs/04_IMPLEMENTED_FEATURES.md), [setup](docs/05_INSTALLATION_SETUP.md), [runbook](docs/07_APPLICATION_RUNBOOK.md), [security guide](docs/13_SECURITY_AND_PRIVACY.md), and [backup/recovery guide](docs/16_BACKUP_AND_RECOVERY.md). [`AGENTS.md`](AGENTS.md) and [Copilot instructions](.github/copilot-instructions.md) define maintenance expectations.
 
 The documentation distinguishes behavior verified from source/configuration from unverified local execution and proposed work. In the latest local setup check, Node.js 22.24 and `cloudflared` 2026.12.0 were available; Docker and PostgreSQL client tools were not installed.
 
 ## Features
 
-- **Image and PDF tools:** create PDFs from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; merge, split, reorder, rotate, extract, remove, resize, watermark, content-preserving or image-based compression, flatten, and edit PDFs. Separate browser-local utilities also cover PDF/JPG, PDF/PowerPoint, text extraction to Excel/Markdown, basic text-only Office-to-PDF, signing, OCR text, comparison, cropping, numbering, password-authorized visual unlocking, repair, sequential workflows, AI summarization and translation. Downloadable outputs offer an optional on-device optimization step for PDFs, images and Office/archive packages; text outputs can be compressed into ZIP files. Original downloads are preserved, and a result is only offered as optimized when it is smaller. AI runs in the browser; selectable PDF text is not uploaded, but first use downloads model files from jsDelivr and Hugging Face. Scanned PDFs require OCR first, and AI results download as text. Certified PDF/A is not available.
-- **Word and text tools:** edit DOCX previews, convert Word documents to PDF or Word, extract PDF text, and create PDF/Word files from text.
-- **Font manager:** search all 1,961 Google Font families plus system fonts, filter by category/language, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows. Word/PDF conversions automatically recognize matching source family names and load the corresponding preview fonts when available.
+- **Image and PDF tools:** create PDFs, image-preserving Word files, or editable English-OCR Word files from images and camera captures with local four-corner paper detection, perspective correction, and per-image crop previews; OCR approximates text indentation and spacing and requires review. Merge, split, reorder, rotate, extract, remove, resize, watermark, optimize, flatten, and edit PDFs.
+- **Quality-first target size:** opt in to size requirements for generated downloads. Current shared optimization supports lossless DOCX ZIP recompression with byte-verified package entries; unsupported formats are retained unchanged and report when the target cannot be met. PDF and other formats are not universally optimized, expansion is unsupported, and DOCX visual layout is not independently rendered and compared.
+- **Word and text tools:** edit DOCX previews with embedded-font support, convert Word documents to PDF or Word, convert PDFs to appearance-preserving or editable Word documents, select and replace PDF text while preserving page positions and reusing embedded PDF fonts when available, extract PDF text, and create PDF/Word files from text.
+- **Font manager:** search a catalog of 1,961 Google font families plus system fonts, filter by style/language, see the source font when selecting PDF text, preview and format text, favorite/reuse families, cache Google font subsets locally, and upload licensed TTF/OTF/WOFF/WOFF2 files for supported PDF and Word workflows.
 - **JSON comparison:** compare two local JSON documents, inspect highlighted line differences, and copy selected values between them entirely in the browser.
+- **Resume builder:** create and switch among ten resume layouts without clearing entered data; import PDF, DOCX, TXT, JPG, PNG or WebP locally, review heuristic field mapping, customize accent/photo appearance, save drafts in this browser, and export PDF/Word. Scanned-PDF OCR, database-backed drafts, exact Word template parity and advanced crop/pagination tools are not included. The optional AI assistant excludes dedicated contact fields from requests.
+- In **PDF utilities**, **AI summarizer** accepts either pasted text or selectable text from a local PDF; **Translate PDF** accepts a local PDF. Both send text after consent. Translation supports 38 languages, including Telugu.
 - **OCR and voice:** browser OCR uses Tesseract.js with English data loaded on demand; local audio transcription and live dictation are available in supported browsers. Server-side jobs support PDF/image OCR in English.
 - **Accounts and workspace:** Google OIDC and email/password registration with email OTP verification and password reset; private sessions, profile management, file library, saved signature library, conversion history, and account deletion. Apple sign-in remains optional.
 - **Server conversions:** asynchronous PDF text extraction, OCR, image-to-PDF, and image-to-PNG jobs, with progress, cancellation, failure reporting, and bounded retries.
 - **Appearance and offline use:** responsive layout, a centered main column capped at 960px with centered 160×600 left/right ad slots from 1440px viewport width, light/dark theme, and an offline service-worker cache. The PWA manifest and app-install metadata have been removed; generic browser shortcuts remain browser-controlled.
 
 The workspace dashboard also reserves navigation for AI, Data, Developer, and Automation studios; those tiles are placeholders, not implemented services. Subscriptions are currently a basic per-user plan record and do not provide billing.
+
+## Project index maintenance
+
+After installing dependencies, run `npm run docs:update` to refresh generated source-code mappings in `documents/PROJECT_INFRA.md`, `documents/PROJECT_SOURCE_INDEX.md` and its feature-group indexes under `documents/source-index/`. Run `npm run docs:check` to verify the generated index is current; CI runs this check. Update manually maintained feature and architecture notes in the same change as application behavior. The index uses `@babel/parser` and Python's built-in AST; it excludes source bodies, secrets, generated files and dependency lockfile contents.
+
+## Page URLs
+
+| Destination | Path |
+| --- | --- |
+| Tool chooser | `/` |
+| Browser tools | `/tools/images-to-pdf`, `/tools/word-to-pdf`, `/tools/pdf-to-word`, `/tools/edit-word`, `/tools/text`, `/tools/json-compare`, `/tools/resume` |
+| PDF utilities | `/tools/pdf` lists the utilities. Each has a link such as `/tools/pdf/merge` or `/tools/pdf/edit`. |
+| Account workspace | `/workspace` opens the workspace. Individual pages include `/workspace/files`, `/workspace/history` and `/workspace/conversions/ocr-text`. |
+| Guide and policies | `/guide`, `/policies`, and section links such as `/policies#privacy` |
+
+Bookmark or share a page URL to reopen that view. Refreshing a local tool opens it with a fresh editor. Existing bookmarks such as `/index.html#tab-pdf-tools` and `/studio.html#history` still work.
 
 ## Requirements
 
@@ -33,17 +52,18 @@ The workspace dashboard also reserves navigation for AI, Data, Developer, and Au
 
 ## Run the on-device tools only
 
-The document tools can run without the account backend:
+The document tools can run without the account backend. Install dependencies and start the allowlisted preview, which builds the React navigation and static assets.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci
+npm run preview
 ```
 
-Open `http://localhost:8000`. This is for local use only: Python's server exposes repository files. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. The allowlisted preview excludes repository metadata and account/API routes. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. Browser conversion libraries, OCR data and optional AI model files are downloaded from their configured CDN on first use; an internet connection is needed for those downloads. AI models may require hundreds of megabytes of local storage and substantial device memory. Camera and microphone access require browser permission and HTTPS or localhost.
+Open `http://127.0.0.1:8001`. The preview serves the page routes and browser assets. Account operations require the self-hosted API. For a temporary public browser-only preview, use `npm run preview` and, in a second terminal, `cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate`. Anyone with the temporary URL can access it until the tunnel is stopped; do not use it for private documents or production accounts. The PDF editor reconstructs selectable PDF text in-browser and exports from a structured editor; PDF.js, PDF-lib, Tiptap, DOCX generation code, workers and PDF fonts are bundled or served locally. OCR language data and some other conversion libraries are downloaded from configured CDNs on first use. Camera and microphone access require browser permission and HTTPS or localhost.
 
 ## Build for Cloudflare Workers
 
-Run `npm run build` to assemble the public browser application in `dist/`. The output includes the tool guide, policies, Cloudflare response headers and the root `ads.txt`. Use this directory as the static assets source for the existing Worker. Accounts and server conversions still require a separately hosted API and worker.
+Run `npm run deploy:cloudflare` to deploy the configured Workers Static Assets Worker. Wrangler first runs `npm run build` automatically using the `build.command` in `wrangler.jsonc`, which type-checks the React source and creates the `dist/` assets directory, including the React navigation bundle. The config targets the existing `kaistudio` Worker, routes `/api/ai/*` through `cloudflare-worker.mjs`, binds `dist/` as `ASSETS`, and enables the Workers AI binding as `AI`. The existing Cloudflare Workers Builds deploy command `npx wrangler deploy` can remain unchanged; Wrangler now builds `dist/` before deployment. Keep the existing custom domain attached to the `kaistudio` Worker. A static-only asset deployment without the Worker entrypoint returns 404 for AI routes. Accounts and server conversions still require a separately hosted API and worker.
 
 The homepage and tool guide carry the Google publisher meta tag. An inert HTML template holds the AdSense snippet pending site approval and consent setup. Verification uses the meta tag or seller file. The browser tools and exports have no active ad units. See the [Workers deployment and AdSense instructions](docs/18_DEPLOYMENT_GUIDE.md#cloudflare-workers-static-site).
 
@@ -75,7 +95,7 @@ Compose stores PostgreSQL data and backup archives in persistent Docker volumes 
    docker compose --env-file "$HOME/.config/kai-studio/compose.env" up -d --build
    ```
 
-   Visit `http://localhost:8080` for on-device tools and `http://localhost:8080/studio.html` for the account workspace. The first run creates a new `kai_studio` database in the persistent `pgdata` volume and applies SQL migrations. Later restarts reuse that volume.
+   Visit `http://localhost:8080` for on-device tools and `http://localhost:8080/workspace` for the account workspace. The first run creates a new `kai_studio` database in the persistent `pgdata` volume and applies SQL migrations. Later restarts reuse that volume.
 
 3. Configure email and Google sign-in when ready. Put SMTP connection details in the `smtp_url` secret file and its sender address in `SMTP_FROM`. Set `GOOGLE_CLIENT_ID` in `compose.env` and put the client secret in `google_client_secret`. Never put credentials in the repository or browser code. Email registration/reset returns a configuration error until OTP and SMTP are configured. Google sign-in is hidden until both Google values are configured.
 
@@ -94,7 +114,7 @@ Do not use `docker compose down -v` unless you intentionally want to permanently
 
 The native scripts place PostgreSQL data outside the repository: on macOS, `~/Library/Application Support/KAI Studio/postgres`; on Linux, `${XDG_DATA_HOME:-~/.local/share}/kai-studio/postgres`. You can choose a different absolute path with `KAI_STATE_DIR`.
 
-Install PostgreSQL 17 tools and the server conversion dependencies, then initialize only if the selected data directory does not already exist:
+Install PostgreSQL 17 tools and the server conversion dependencies, then run `npm ci` and `npm run build` to prepare the browser assets. Initialize the native database only if the selected data directory does not already exist.
 
 ```sh
 ops/local.sh init
@@ -102,7 +122,7 @@ ops/local.sh init
 
 The script refuses to initialize an existing cluster. It creates `kai_studio`, applies migrations, and keeps secrets and backups outside the project. Configure optional values in `~/.config/kai-studio/native.env`; secret values should be referenced through the supported `*_FILE` settings, not pasted into source files.
 
-Run the API and worker in separate terminals:
+Run the API and worker in separate terminals.
 
 ```sh
 ops/local.sh api
@@ -130,6 +150,9 @@ Compose reads the non-secret values from the file passed with `--env-file`; the 
 | `SMTP_FROM` | Verified sender address for OTP and password-reset email. SMTP credentials belong in the `smtp_url` secret. |
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_FILE` | Optional Sign in with Apple OIDC configuration. |
 | `MAX_STORAGE_MB` | Per-user stored-file quota; defaults to 256 MiB. |
+| `AI_CPUS` | CPU limit for the self-hosted AI container; defaults to 4. Set it within the CPU capacity available to Docker. |
+| `DOC_PROCESSOR_URL` | Optional self-hosted document processor; defaults to `http://docproc:8002`. Use `http://docproc-ocr:8002` with the OCR profile. |
+| `ONLYOFFICE_PUBLIC_URL`, `ONLYOFFICE_INTERNAL_URL`, `DOCUMENT_EDIT_INTERNAL_API_URL` | Optional self-hosted ONLYOFFICE editor URLs; the public hostname must be routed through the Nginx `docs.example.com` server block. |
 | `WORKER_TEMP_DIR` | Worker scratch root; defaults to an OS temporary directory, or the configured Compose `/tmp` location. |
 | `TEMP_TTL_HOURS` | Minimum retention before stale worker scratch directories are deleted. |
 | `JOB_TIMEOUT_SECONDS` | Maximum time for one server conversion. |
@@ -138,6 +161,8 @@ Compose reads the non-secret values from the file passed with `--env-file`; the 
 | `TRUST_PROXY` | Trust one configured reverse proxy only. Compose sets this for the internal Nginx hop. |
 
 `ops/init-secrets.mjs` generates required passwords and the OTP HMAC key. Optional secret files are created empty and must be filled using a secure local method. Do not commit `.env`, secret files, OAuth keys, database dumps, or tunnel tokens.
+
+The PDF browser editor does not need these services. For optional native reconstruction/ONLYOFFICE support, configure `ONLYOFFICE_PUBLIC_URL` in the private `compose.env`, update `server_name docs.example.com` in `ops/nginx.conf`, then start with `docker compose --env-file "$HOME/.config/kai-studio/compose.env" --profile document-editing up -d --build`. The separate `document-ocr` profile uses PaddleOCR and requires `DOC_PROCESSOR_URL=http://docproc-ocr:8002`; these resource-intensive services are opt-in and are not available in the Cloudflare static deployment.
 
 ## Google OAuth / OpenID Connect
 
@@ -199,9 +224,9 @@ npm ci
 npm test
 ```
 
-Unit tests run without PostgreSQL. To enable PostgreSQL integration tests, create a disposable test database and set `TEST_DATABASE_URL` to it before running `npm test`. Tests create and remove a uniquely named schema inside that database; do not point this variable at a production database. OCR integration tests additionally require Python 3 with Pillow, Poppler, and Tesseract with English language data.
+Unit tests run without PostgreSQL. To run the PDF editor browser scenarios, install Playwright's Chromium once with `npx playwright install chromium` (macOS uses installed Google Chrome), then run `npm run test:e2e`. The browser tests create synthetic PDFs, build and start the local static preview server, and exercise long-text reflow, pagination, text/date/number edits, unaffected content, final PDF preview/download and DOCX output. To enable PostgreSQL integration tests, create a disposable test database and set `TEST_DATABASE_URL` to it before running `npm test`. Tests create and remove a uniquely named schema inside that database; do not point this variable at a production database. OCR integration tests additionally require Python 3 with Pillow, Poppler, and Tesseract with English language data.
 
-The GitHub Actions workflow runs tests, starts the Compose services, checks health, and exercises backup/restore into a separate recovery database. It does not contain production OAuth, SMTP, or tunnel credentials. To run migrations manually against a configured local PostgreSQL instance, use `npm run migrate`; the API refuses to start until migrations are applied.
+The GitHub Actions workflow runs unit and Playwright browser tests, starts the Compose services, checks health, and exercises backup/restore into a separate recovery database. It does not contain production OAuth, SMTP, or tunnel credentials. To run migrations manually against a configured local PostgreSQL instance, use `npm run migrate`; the API refuses to start until migrations are applied.
 
 ## Optional Render configuration
 
