@@ -106,7 +106,7 @@ Feature IDs are permanent identifiers; retain them when files or routes move. De
 | INFRA-API-001 | Express API and static allowlist | Implemented | `/api/*` | `server.mjs`, `backend/*.mjs` | `tests/ai-api.test.mjs`, `tests/identity.integration.test.mjs` |
 | INFRA-DATABASE-001 | PostgreSQL schema, migrations and audit helpers | Implemented | Backend internal | `backend/db.mjs`, `backend/migrate.mjs`, `migrations/*.sql` | `tests/identity.integration.test.mjs`, `tests/processing.test.mjs` |
 | INFRA-CLOUDFLARE-001 | Workers Static Assets and Workers AI | Configured; production binding/deployment operator-managed | Public site, `/api/ai/*` | `wrangler.jsonc`, `cloudflare-worker.mjs`, `cloudflare-ai.mjs` | `tests/cloudflare-ai.test.mjs`, `tests/adsense.test.mjs` |
-| INFRA-CI-001 | GitHub Actions verification and tagged image publication | Implemented | Pull requests, main pushes, `v*` tags | `.github/workflows/platform.yml` | Workflow itself |
+| INFRA-CI-001 | GitHub Actions verification and tagged image publication, including regenerating and checking the source index | Implemented | Pull requests, main pushes, `v*` tags | `.github/workflows/platform.yml` | Workflow itself |
 
 ### Feature processing notes
 
@@ -402,6 +402,7 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 
 - `npm run docs:update` refreshes generated source/dependency mappings in this file and the linked source indexes.
 - `npm run docs:check` exits non-zero if the generated mapping is missing or stale.
+- CI runs `docs:update` before `docs:check`, ensuring the generated index reflects the exact merged checkout rather than requiring every contributing branch to have refreshed it.
 - Source indexing is an inexpensive deterministic pass over the repository's eligible source files; it only writes this Markdown file when the generated section changes. Feature prose remains deliberately manual.
 - When a documented feature or shared service changes, update its feature mapping and relevant architecture/test notes, then run `npm run docs:update`; run `npm run docs:check` before completion. If a location was manually documented and a source moves, update the path.
 - The generated index does not claim a complete static call graph. It does not execute code or claim runtime routes/calls from naming alone.
@@ -421,9 +422,9 @@ Tests establish only the behaviors they exercise. Current coverage does not prov
 
 <!-- PROJECT-INDEX:START -->
 - Last indexed: 2026-12-18
-- Indexed Git Commit: `3ae117e6b044af2fd9375c3581ad818a744bcf6b` (base revision; indexed content also includes current working-tree changes)
+- Indexed Git Commit: `33564abc0d0e49a41e4bb4e02c04edeb4c990486` (base revision; indexed content also includes current working-tree changes)
 - Index Schema Version: 1
-- Source Index Status: 7a4ceebec658391a147250deebca254f483466f20de28218ce7bbf35a274e187
+- Source Index Status: c3a235166d803fbecb072576fbbf1bf5c8c793063e45aa4511fc2aa56faed9b0
 - Indexed files: 127; AST symbols: 1263; imports: 328; HTTP routes: 53
 - Full [source-file, symbol, import and dependency index](PROJECT_SOURCE_INDEX.md#source-file-lookup) is maintained separately to keep this primary navigation document focused.
 

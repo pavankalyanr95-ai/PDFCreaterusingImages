@@ -73,6 +73,11 @@
 - Add model, worker-routing, download-service and Playwright download tests. Structured reconstruction does not yet retain source images, vector artwork, page backgrounds or exact embedded fonts; see feature notes and test evidence.
 - Validation: 70 Node tests passed and 3 dependency-gated tests skipped; all 58 Playwright tests and the focused 19-test PDF editor rerun passed in Chromium. Production build and documentation checks passed. Firefox, Safari and live Cloudflare production verification were not run.
 
+## 2026-12-18 — Prevent stale source index from failing CI
+
+- Regenerate the derived project source index in GitHub Actions before running `docs:check`, so the check runs against the merged checkout and does not fail because a contributing branch omitted generated index updates.
+- Document the CI behavior under `INFRA-CI-001` and index maintenance.
+
 ## 2026-12-17 — Add centralized project source index
 
 - Create `documents/PROJECT_INFRA.md` as the primary feature, architecture, source, dependency, route and test navigation reference, with stable feature IDs and architecture diagrams.
